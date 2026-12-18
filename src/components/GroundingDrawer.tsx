@@ -1,0 +1,78 @@
+interface GroundingDrawerProps {
+  onClose: () => void;
+}
+
+const GROUNDING_STEPS = [
+  'Keep your eyes open and look gently around the room.',
+  'Notice three ordinary shapes or colors near you.',
+  'Listen quietly for five sounds—near or far.',
+  'Feel the solid weight of your feet on the floor and the chair beneath you.',
+  'If an anxious or unwanted thought shows up, remember: a passing thought is not a choice. You can stop here for today.',
+];
+
+export function GroundingDrawer({ onClose }: GroundingDrawerProps) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="grounding-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-charcoal/40 p-4 sm:items-center"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-border-warm bg-paper p-6 shadow-lg">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold tracking-wider uppercase text-sage">
+              Open-eyes grounding
+            </p>
+            <h2
+              id="grounding-title"
+              className="mt-1 font-serif text-2xl font-normal text-charcoal"
+            >
+              Take a steadying pause
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close grounding guide"
+            className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+            </svg>
+          </button>
+        </div>
+
+        <p className="mt-2 text-sm leading-relaxed text-stone-muted">
+          Stillness can sometimes let buried tension surface. You never need to push through discomfort.
+        </p>
+
+        <ol className="mt-4 space-y-2.5">
+          {GROUNDING_STEPS.map((step, idx) => (
+            <li
+              key={idx}
+              className="flex items-start gap-3 rounded-xl border border-border-warm bg-card px-3.5 py-2.5 text-sm leading-relaxed text-charcoal"
+            >
+              <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-sage-soft text-xs font-semibold text-sage">
+                {idx + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+
+        <p className="mt-4 text-xs leading-relaxed text-stone-muted">
+          This app supports everyday prayer rhythm and is not a substitute for clinical care (such as ERP for OCD or trauma therapy). In the US, you can call or text <strong className="font-semibold text-charcoal">988</strong> anytime for free, confidential support.
+        </p>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-5 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sage px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+        >
+          Return calmly
+        </button>
+      </div>
+    </div>
+  );
+}

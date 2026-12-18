@@ -1,0 +1,686 @@
+{
+  "courseTitle": "Foundations of Quiet Prayer",
+  "traditionVoice": "Scripture-Anchored Christocentric (V1)",
+  "scripturePolicy": "No Scripture quotes included in V1 stub. Any future Scripture additions must use the public-domain Berean Standard Bible (BSB) only.",
+  "foundations": [
+    {
+      "id": "day-01",
+      "category": "foundation",
+      "dayNumber": 1,
+      "title": "Arriving in Stillness",
+      "focus": "Notice that you do not need to hurry or perform to enter Christ's presence.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Settle into a comfortable posture, eyes gently open or closed. Let your shoulders drop and your jaw soften.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 25
+        },
+        {
+          "type": "voice",
+          "text": "You do not have to bring polished words or empty your mind. Simply arrive as you are, before a God who already knows you.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "If your mind drifts to tasks waiting for you, notice the thought without judgment and return gently to stillness.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "Offer one quiet sentence once and rest: Lord, I am here. Thank you for meeting me in this pause.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-02",
+      "category": "foundation",
+      "dayNumber": 2,
+      "title": "Rhythmic Breath Prayer",
+      "focus": "Follow a slow, steady six-breaths-per-minute rhythm to quiet your body and focus on God.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Follow the gentle ring: inhale slowly for about four seconds, and exhale smoothly for five or six seconds.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "With each quiet inhale, pray silently: Lord Jesus, be near. With each slow exhale: steady my heart.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Keep the cadence unhurried and light. If your breathing feels tight, simply return to your natural pace.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Take one more unhurried breath before stepping back into your day, held by God's steady faithfulness.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-03",
+      "category": "foundation",
+      "dayNumber": 3,
+      "title": "Name & Release",
+      "focus": "Name one weight on your mind, offer it to God once, and let yourself rest.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Pause and notice what is sitting heaviest on your mind or chest today—without trying to fix it right now.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 30
+        },
+        {
+          "type": "voice",
+          "text": "Name that single concern plainly before God. You do not need to repeat it until you feel a certain emotion.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "Offer it once with open hands and let the prayer stand. God heard you the first time.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Rest here for a final moment, trusting that you are not left to figure everything out by yourself.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-04",
+      "category": "foundation",
+      "dayNumber": 4,
+      "title": "Listening Without Hurry",
+      "focus": "Make room for quiet attentiveness, welcoming whatever surfaces without forcing calm.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Begin by letting the noise of the day settle around you. Notice the support of the chair beneath you.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 26
+        },
+        {
+          "type": "voice",
+          "text": "Sometimes slowing down lets buried stress or tiredness rise to the surface. That is normal, not a sign of failure.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 50
+        },
+        {
+          "type": "voice",
+          "text": "Stay gently attentive to Christ's presence. If nothing dramatic happens in the quiet, quiet faithfulness is enough.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 40
+        },
+        {
+          "type": "voice",
+          "text": "Give thanks for these unhurried minutes and ask for an attentive ear in the conversations ahead.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-05",
+      "category": "foundation",
+      "dayNumber": 5,
+      "title": "Simple Gratitude",
+      "focus": "Recall one ordinary mercy from the past day and linger over it in thanksgiving.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Slow down and look back over the last twenty-four hours with gentle, unhurried eyes.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "Bring to mind one small, concrete mercy—warm light, a shared meal, a kind word, or a steady breath.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Rather than rushing through a checklist, stay with that single gift and offer a quiet thank you.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 43
+        },
+        {
+          "type": "voice",
+          "text": "Ask God to help you notice ordinary graces that are easy to overlook when life moves quickly.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-06",
+      "category": "foundation",
+      "dayNumber": 6,
+      "title": "Holding One Person in Prayer",
+      "focus": "Bring one person you know before God with simplicity, compassion, and care.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Take a calm breath and let the face or name of one person come gently to mind.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "Hold them before God. You do not need to solve their struggles—simply entrust them to God's faithful care.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Quietly ask for what they need most today: steadiness, comfort, courage, or peace.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 43
+        },
+        {
+          "type": "voice",
+          "text": "Release them into God's keeping, grateful that they are known and loved far beyond what you can offer.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-07",
+      "category": "foundation",
+      "dayNumber": 7,
+      "title": "Honest Lament",
+      "focus": "Speak plainly about what feels heavy or unresolved without forcing false cheer.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "You do not have to pretend everything is fine when you pray. Come with quiet honesty.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "Acknowledge one ache, grief, or unanswered question you have been carrying beneath the surface.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Let that honest sorrow sit in the open without rushing past it. God is not intimidated by your grief.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Close with a simple prayer: Lord, be near in what remains unfinished, and steady my heart today.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-08",
+      "category": "foundation",
+      "dayNumber": 8,
+      "title": "Receiving Mercy",
+      "focus": "Rest in the steady kindness of God rather than your own perfection or scorekeeping.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Notice any harsh inner voice keeping score of what you missed or got wrong this week.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "You do not need an exhaustive audit of every flaw. Bring your weariness into the light to be met with mercy.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Sit quietly for a moment and let yourself be forgiven, welcomed, and unburdened in Christ.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Receive this mercy as a clean beginning, and ask to extend the same patience to others today.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-09",
+      "category": "foundation",
+      "dayNumber": 9,
+      "title": "Peace for the Hours Ahead",
+      "focus": "Offer the next few hours to God and ask for grace for only the step in front of you.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Briefly picture the next few hours of your day—the work, conversations, and ordinary duties waiting for you.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 27
+        },
+        {
+          "type": "voice",
+          "text": "Offer those hours to God. Ask for clarity where things feel tangled and gentleness where tension may rise.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Remember that you only need grace for the step in front of you, not certainty about the entire month at once.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Take a quiet breath and step forward with an unhurried, attentive spirit.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "day-10",
+      "category": "foundation",
+      "dayNumber": 10,
+      "title": "Returning to Quiet",
+      "focus": "Practice returning gently whenever thoughts wander, without frustration or self-blame.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Over these ten sessions, you have practiced pausing. Today, notice how simple returning can be.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "A passing or distracting thought is not a deliberate choice or a failed prayer. Let it sit there and return gently.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 48
+        },
+        {
+          "type": "voice",
+          "text": "Stay here in quiet companionship, resting without striving to hold silence perfectly.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 41
+        },
+        {
+          "type": "voice",
+          "text": "Give thanks for the quiet rhythm you are building—and remember that Sabbath rest belongs in it too.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    }
+  ],
+  "rightNow": [
+    {
+      "id": "reset-anxiety",
+      "category": "right-now",
+      "title": "Anxiety",
+      "focus": "Pace your breathing at six breaths per minute and release the demand for immediate certainty.",
+      "defaultDurationMin": 3,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Keep your eyes softly open if that feels steadier. Unclench your hands and follow the slow inhale and exhale.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "silence",
+          "baseSec": 25
+        },
+        {
+          "type": "voice",
+          "text": "Your mind is trying to protect you by rehearsing every outcome. Name the worry once, and let it sit without solving it.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Feel the ground beneath your feet and breathe slowly: Lord, give me grace to live with uncertainty today.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 50
+        },
+        {
+          "type": "voice",
+          "text": "Offer this moment once and rest: Lord, steady my body and show me only the next faithful step.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "reset-exhaustion",
+      "category": "right-now",
+      "title": "Exhaustion",
+      "focus": "Stop pushing for three quiet minutes and rest without needing to produce anything.",
+      "defaultDurationMin": 3,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Let the weight of your body sink into the chair. You do not need to summon energy or emotion for this prayer.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 28
+        },
+        {
+          "type": "voice",
+          "text": "Be honest about how tired you are—in body, mind, or spirit. Bring your low capacity without apology.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "There is nothing to prove right now. Rest quietly under the care of a God who does not grow weary.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "Receive a gentle measure of strength for whatever remains today, and permission to rest when you can.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "reset-frustration",
+      "category": "right-now",
+      "title": "Frustration",
+      "focus": "Loosen your grip on tension and bring irritation honestly into the quiet before reacting.",
+      "defaultDurationMin": 3,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Step back for a moment before reacting. Drop your shoulders, loosen your jaw, and take one slow exhale.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "silence",
+          "baseSec": 26
+        },
+        {
+          "type": "voice",
+          "text": "Tell God plainly what feels unfair, draining, or out of your control right now—without polishing your tone.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "A sharp thought passing through your mind is not a command to act on it. Breathe slowly and let the heat cool.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 47
+        },
+        {
+          "type": "voice",
+          "text": "Release the need to carry anger forward. Ask for clarity, gentleness, and wisdom in how you respond next.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    }
+  ],
+  "upcomingThemes": [
+    {
+      "id": "theme-joy",
+      "title": "Joy & Everyday Gratitude",
+      "summary": "Unhurried sessions for lingering in ordinary mercies, noticing consolation, and cultivating quiet gladness without forced positivity.",
+      "cadenceNote": "7–10 sessions · 5 min",
+      "status": "planned"
+    },
+    {
+      "id": "theme-grief",
+      "title": "Walking Through Grief",
+      "summary": "Honest Christian lament and quiet companionship for seasons of loss—making space for sorrow without spiritual bypassing.",
+      "cadenceNote": "10 sessions · 5–10 min",
+      "status": "planned"
+    },
+    {
+      "id": "theme-depression",
+      "title": "Low Seasons & Depression",
+      "summary": "Gentle, low-capacity prayers when energy and feeling feel far away, built with trauma-safe open-eyes defaults and clear support for professional care.",
+      "cadenceNote": "10 sessions · 3–5 min",
+      "status": "planned"
+    },
+    {
+      "id": "theme-forgiveness",
+      "title": "Patient Forgiveness",
+      "summary": "A steady multi-week path inspired by structured forgiveness research—moving honestly from naming hurt toward empathy and release without rushing.",
+      "cadenceNote": "Multi-week series · 10 min",
+      "status": "planned"
+    }
+  ]
+}

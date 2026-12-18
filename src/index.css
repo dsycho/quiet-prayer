@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F7F4EE;
+  --color-card: #FBF9F5;
+  --color-surface: #EFECE4;
+  --color-border-warm: #DDD6C9;
+  --color-charcoal: #232220;
+  --color-stone-muted: #57534E;
+  --color-sage: #4F6351;
+  --color-sage-dark: #3F5041;
+  --color-sage-soft: #E5ECE5;
+  --color-sage-ring: #6E8270;
+  --color-warm-glow: #EFE3CE;
+
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-charcoal);
+    font-family: var(--font-sans);
+    min-height: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Custom calm range slider styling */
+input[type="range"].ambient-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  width: 100%;
+  height: 48px;
+}
+
+input[type="range"].ambient-slider:focus {
+  outline: none;
+}
+
+input[type="range"].ambient-slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 5px var(--color-sage);
+}
+
+input[type="range"].ambient-slider:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 3px var(--color-paper), 0 0 0 5px var(--color-sage);
+}
+
+input[type="range"].ambient-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-border-warm);
+}
+
+input[type="range"].ambient-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--color-sage);
+  border: 2px solid var(--color-card);
+  box-shadow: 0 1px 3px rgba(35, 34, 32, 0.2);
+  margin-top: -9px;
+}
+
+input[type="range"].ambient-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--color-border-warm);
+}
+
+input[type="range"].ambient-slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: var(--color-sage);
+  border: 2px solid var(--color-card);
+  box-shadow: 0 1px 3px rgba(35, 34, 32, 0.2);
+}
+
+/* Active ~6 breaths/min (~0.1 Hz) rhythmic pacer: 4.5s inhale -> 5.5s exhale */
+@keyframes rhythm-6bpm {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.38;
+  }
+  45% {
+    transform: scale(1.06);
+    opacity: 0.72;
+  }
+  100% {
+    transform: scale(0.88);
+    opacity: 0.38;
+  }
+}
+
+.animate-breathe-6bpm {
+  animation: rhythm-6bpm 10s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-breathe-6bpm {
+    animation: none;
+    opacity: 0.45;
+  }
+}

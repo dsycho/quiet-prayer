@@ -1,0 +1,163 @@
+import type { CheckInTag, DurationMinutes, PrayerProgress } from '../types/prayer';
+
+const STORAGE_KEY = 'quiet_prayer_progress_v1';
+
+export const DEFAULT_PROGRESS: PrayerProgress = {
+  completedSessionIds: [],
+  pausedDates: [],
+  reflections: {},
+  checkIns: {},
+  preferredDurationMin: 5,
+  ambientVolume: 0.35,
+  openEyesMode: false,
+};
+
+export function getLocalDateKey(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Returns the last `days` local date keys ending today (oldest to newest),
+ * used for the Rolling 28-Day Sabbath-Aware Rhythm display.
+ */
+export function getRollingDateKeys(days = 28, today = new Date()): string[] {
+  const keys: string[] = [];
+  for (let offset = days - 1; offset >= 0; offset--) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+    keys.push(getLocalDateKey(d));
+  }
+  return keys;
+}
+
+export function loadProgress(): PrayerProgress {
+  if (typeof window === 'undefined') return DEFAULT_PROGRESS;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_PROGRESS;
+    const parsed = JSON.parse(raw) as Partial<PrayerProgress>;
+
+    const duration =
+      parsed.preferredDurationMin === 3 ||
+      parsed.preferredDurationMin === 5 ||
+      parsed.preferredDurationMin === 10
+        ? parsed.preferredDurationMin
+        : DEFAULT_PROGRESS.preferredDurationMin;
+
+    const volume =
+      typeof parsed.ambientVolume === 'number' &&
+      Number.isFinite(parsed.ambientVolume)
+        ? Math.max(0, Math.min(1, parsed.ambientVolume))
+        : DEFAULT_PROGRESS.ambientVolume;
+
+    return {
+      completedSessionIds: Array.isArray(parsed.completedSessionIds)
+        ? parsed.completedSessionIds.filter((id): id is string => typeof id === 'string')
+        : [],
+      pausedDates: Array.isArray(parsed.pausedDates)
+        ? parsed.pausedDates.filter((d): d is string => typeof d === 'string')
+        : [],
+      reflections:
+        parsed.reflections && typeof parsed.reflections === 'object'
+          ? parsed.reflections
+          : {},
+      checkIns:
+        parsed.checkIns && typeof parsed.checkIns === 'object'
+          ? parsed.checkIns
+          : {},
+      preferredDurationMin: duration,
+      ambientVolume: volume,
+      openEyesMode: Boolean(parsed.openEyesMode),
+    };
+  } catch {
+    return DEFAULT_PROGRESS;
+  }
+}
+
+export function saveProgress(progress: PrayerProgress): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {
+    // Ignore storage quota or private-mode errors gracefully
+  }
+}
+
+export function markSessionCompleted(
+  current: PrayerProgress,
+  sessionId: string
+): PrayerProgress {
+  const today = getLocalDateKey();
+  const completedSessionIds = current.completedSessionIds.includes(sessionId)
+    ? current.completedSessionIds
+    : [...current.completedSessionIds, sessionId];
+  const pausedDates = current.pausedDates.includes(today)
+    ? current.pausedDates
+    : [...current.pausedDates, today];
+
+  const updated: PrayerProgress = {
+    ...current,
+    completedSessionIds,
+    pausedDates,
+  };
+  saveProgress(updated);
+  return updated;
+}
+
+export function saveReflectionNote(
+  current: PrayerProgress,
+  sessionId: string,
+  note: string
+): PrayerProgress {
+  const trimmed = note.trim();
+  const nextReflections = { ...current.reflections };
+  if (trimmed.length === 0) {
+    delete nextReflections[sessionId];
+  } else {
+    nextReflections[sessionId] = {
+      note: trimmed,
+      updatedAt: new Date().toISOString(),
+    };
+  }
+
+  const updated: PrayerProgress = {
+    ...current,
+    reflections: nextReflections,
+  };
+  saveProgress(updated);
+  return updated;
+}
+
+export function saveCheckInTag(
+  current: PrayerProgress,
+  sessionId: string,
+  tag: CheckInTag
+): PrayerProgress {
+  const updated: PrayerProgress = {
+    ...current,
+    checkIns: {
+      ...current.checkIns,
+      [sessionId]: tag,
+    },
+  };
+  saveProgress(updated);
+  return updated;
+}
+
+export function updatePreferences(
+  current: PrayerProgress,
+  patch: Partial<{
+    preferredDurationMin: DurationMinutes;
+    ambientVolume: number;
+    openEyesMode: boolean;
+  }>
+): PrayerProgress {
+  const updated: PrayerProgress = {
+    ...current,
+    ...patch,
+  };
+  saveProgress(updated);
+  return updated;
+}

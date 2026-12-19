@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import sessionsJson from './data/sessions.json';
-import { PlayerScreen } from './components/PlayerScreen';
+import { PlayerScreen, type BreathPhraseOption } from './components/PlayerScreen';
 import { RightNowScreen } from './components/RightNowScreen';
 import { TodayScreen } from './components/TodayScreen';
 import { WebsiteHome } from './components/WebsiteHome';
@@ -19,13 +19,15 @@ import type {
   DurationMinutes,
   PrayerProgress,
   PrayerSession,
+  PrayerTrack,
   ScreenId,
   SessionsCatalog,
 } from './types/prayer';
 
 const catalog = sessionsJson as SessionsCatalog;
+const allTrackSessions: PrayerSession[] = catalog.tracks.flatMap((t) => t.sessions);
 const allSessions: PrayerSession[] = [
-  ...catalog.foundations,
+  ...allTrackSessions,
   ...catalog.rightNow,
   ...catalog.themes,
 ];
@@ -33,6 +35,23 @@ const allSessions: PrayerSession[] = [
 function findSessionById(id: string): PrayerSession | undefined {
   return allSessions.find((s) => s.id === id);
 }
+
+function findTrackById(id?: string): PrayerTrack | undefined {
+  if (!id) return undefined;
+  return catalog.tracks.find((t) => t.id === id);
+}
+
+// Breath Prayer Day 7 phrase options derived verbatim from Days 1–6
+const breathPhraseChoices: BreathPhraseOption[] = (
+  findTrackById('track-breath-prayer')?.sessions ?? []
+)
+  .filter((s) => Boolean(s.breathPhrase) && !s.allowPhraseChoice)
+  .map((s) => ({
+    id: s.id,
+    label: `“${s.breathPhrase!.inhale} / ${s.breathPhrase!.exhale}” (${s.scripture.reference})`,
+    phrase: s.breathPhrase!,
+    scripture: s.scripture,
+  }));
 
 type AppRoute =
   | { view: 'website' }
@@ -50,7 +69,6 @@ function normalizeHash(rawHash: string): string {
 
 function parseHashRoute(rawHash: string): AppRoute {
   const hash = rawHash.replace(/^#/, '');
-  // Only treat exact "app" or "app/..." as app routes so website anchors like #approach stay on the website
   const isAppHash = hash === 'app' || hash.startsWith('app/');
   if (!isAppHash) {
     return { view: 'website' };
@@ -74,7 +92,18 @@ function parseHashRoute(rawHash: string): AppRoute {
 function getHashForScreen(screen: ScreenId, sessionId?: string): string {
   if (screen === 'today') return '#app/today';
   if (screen === 'right-now') return '#app/right-now';
-  return `#app/player/${encodeURIComponent(sessionId ?? catalog.foundations[0].id)}`;
+  return `#app/player/${encodeURIComponent(sessionId ?? catalog.tracks[0].sessions[0].id)}`;
+}
+
+function resolveDefaultDuration(
+  session: PrayerSession,
+  preferredDurationMin: DurationMinutes
+): DurationMinutes {
+  if (session.category === 'right-now') return 3;
+  // Practicing Silence (10-min default track) always opens at 10 min initially
+  if (session.defaultDurationMin === 10) return 10;
+  if (session.category === 'theme') return session.defaultDurationMin;
+  return preferredDurationMin;
 }
 
 export default function App() {
@@ -85,7 +114,9 @@ export default function App() {
     const initial =
       typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
     if (initial.view === 'app' && initial.screen === 'player') {
-      return initial.session.category === 'foundation' ? 'today' : 'right-now';
+      return initial.session.category === 'right-now' || initial.session.category === 'theme'
+        ? 'right-now'
+        : 'today';
     }
     return 'today';
   });
@@ -97,12 +128,11 @@ export default function App() {
   const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(() => {
     const initial =
       typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
+    const saved = loadProgress();
     if (initial.view === 'app' && initial.screen === 'player') {
-      return initial.session.category === 'foundation'
-        ? loadProgress().preferredDurationMin
-        : initial.session.defaultDurationMin;
+      return resolveDefaultDuration(initial.session, saved.preferredDurationMin);
     }
-    return loadProgress().preferredDurationMin;
+    return saved.preferredDurationMin;
   });
 
   const syncRouteFromLocation = useCallback((isPopOrHashNav = false) => {
@@ -110,17 +140,15 @@ export default function App() {
     const nextRoute = parseHashRoute(window.location.hash);
 
     if (isPopOrHashNav) {
-      // Never auto-start audio when returning via browser Back/Forward
       setPrestartState({ prestarted: false, spokenCueIndex: null });
     }
 
     if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
-      setReturnScreen(nextRoute.session.category === 'foundation' ? 'today' : 'right-now');
-      setPlayerDuration((prev) =>
-        nextRoute.session.category === 'foundation'
-          ? prev
-          : nextRoute.session.defaultDurationMin
+      const s = nextRoute.session;
+      setReturnScreen(
+        s.category === 'right-now' || s.category === 'theme' ? 'right-now' : 'today'
       );
+      setPlayerDuration((prev) => resolveDefaultDuration(s, prev));
     }
 
     setRoute(nextRoute);
@@ -129,7 +157,6 @@ export default function App() {
     }
   }, []);
 
-  // Normalize bare #app into #app/today in-place while preserving any existing state
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.location.hash === '#app' || window.location.hash === '#app/') {
@@ -171,7 +198,6 @@ export default function App() {
         return;
       }
 
-      // Preserve the ancestor `from` when replacing sideways (e.g. Website -> Day 3 -> Today -> About -> Website)
       const nextState: RouteHistoryState =
         target === '' ? {} : state?.from !== undefined ? { from: state.from } : {};
       const url = target || window.location.pathname + window.location.search;
@@ -181,30 +207,33 @@ export default function App() {
     [syncRouteFromLocation]
   );
 
-  const nextFoundationSession = useMemo(() => {
-    const firstIncomplete = catalog.foundations.find(
-      (session) => !progress.completedSessionIds.includes(session.id)
-    );
-    return firstIncomplete ?? catalog.foundations[catalog.foundations.length - 1];
-  }, [progress.completedSessionIds]);
+  const activeTrack = useMemo(
+    () => findTrackById(progress.activeTrackId) ?? catalog.tracks[0],
+    [progress.activeTrackId]
+  );
 
-  const completedFoundationCount = useMemo(
-    () =>
-      catalog.foundations.filter((s) => progress.completedSessionIds.includes(s.id)).length,
+  const completedTotalCount = useMemo(
+    () => progress.completedSessionIds.length,
     [progress.completedSessionIds]
   );
 
-  const handleOpenFoundation = useCallback(
+  const handleSelectTrack = useCallback((trackId: string) => {
+    setProgress((prev) => updatePreferences(prev, { activeTrackId: trackId }));
+  }, []);
+
+  const handleOpenTrackSession = useCallback(
     (session: PrayerSession) => {
+      if (session.trackId && session.trackId !== progress.activeTrackId) {
+        setProgress((prev) => updatePreferences(prev, { activeTrackId: session.trackId! }));
+      }
       setReturnScreen('today');
       setPrestartState({ prestarted: false, spokenCueIndex: null });
-      setPlayerDuration(progress.preferredDurationMin);
+      setPlayerDuration(resolveDefaultDuration(session, progress.preferredDurationMin));
       pushRoute(getHashForScreen('player', session.id));
     },
-    [progress.preferredDurationMin, pushRoute]
+    [progress.activeTrackId, progress.preferredDurationMin, pushRoute]
   );
 
-  // Start audio & voice synchronously inside the tap gesture so iOS Safari plays immediately
   const handleOpenUrgentReset = useCallback(
     (session: PrayerSession) => {
       const spokenCueIndex = startSessionPlaybackInGesture(
@@ -232,15 +261,26 @@ export default function App() {
 
   const handleOpenSessionFromWebsite = useCallback(
     (session: PrayerSession) => {
-      if (session.category === 'foundation') {
-        handleOpenFoundation(session);
-      } else if (session.category === 'right-now') {
+      if (session.category === 'right-now') {
         handleOpenUrgentReset(session);
-      } else {
+      } else if (session.category === 'theme') {
         handleOpenSeasonTheme(session);
+      } else {
+        handleOpenTrackSession(session);
       }
     },
-    [handleOpenFoundation, handleOpenUrgentReset, handleOpenSeasonTheme]
+    [handleOpenTrackSession, handleOpenUrgentReset, handleOpenSeasonTheme]
+  );
+
+  const handleOpenTrackFromWebsite = useCallback(
+    (track: PrayerTrack) => {
+      handleSelectTrack(track.id);
+      const nextInTrack =
+        track.sessions.find((s) => !progress.completedSessionIds.includes(s.id)) ??
+        track.sessions[0];
+      handleOpenTrackSession(nextInTrack);
+    },
+    [handleSelectTrack, handleOpenTrackSession, progress.completedSessionIds]
   );
 
   const handleClearData = useCallback(() => {
@@ -271,6 +311,10 @@ export default function App() {
     []
   );
 
+  const handleSelectBreathPhrase = useCallback((chosenBreathPhraseId: string) => {
+    setProgress((prev) => updatePreferences(prev, { chosenBreathPhraseId }));
+  }, []);
+
   const handleCompleteSession = useCallback((sessionId: string) => {
     setProgress((prev) => markSessionCompleted(prev, sessionId));
   }, []);
@@ -287,12 +331,13 @@ export default function App() {
     return (
       <WebsiteHome
         courseTitle={catalog.courseTitle}
-        foundations={catalog.foundations}
+        tracks={catalog.tracks}
         rightNow={catalog.rightNow}
         themes={catalog.themes}
-        completedCount={completedFoundationCount}
+        completedCount={completedTotalCount}
         onOpenApp={() => pushRoute('#app/today')}
         onStartSession={handleOpenSessionFromWebsite}
+        onOpenTrack={handleOpenTrackFromWebsite}
       />
     );
   }
@@ -312,11 +357,15 @@ export default function App() {
 
   if (route.screen === 'player') {
     const activeSession = route.session;
+    const sessionTrack = findTrackById(activeSession.trackId);
     return (
       <PlayerScreen
         key={activeSession.id}
         session={activeSession}
-        totalFoundationDays={catalog.foundations.length}
+        trackShortTitle={sessionTrack?.shortTitle}
+        trackDayCount={sessionTrack?.sessions.length}
+        breathPhraseChoices={breathPhraseChoices}
+        chosenBreathPhraseId={progress.chosenBreathPhraseId}
         initialDurationMin={playerDuration}
         prestartedInGesture={prestartState.prestarted}
         prestartedSpokenCueIndex={prestartState.spokenCueIndex}
@@ -336,6 +385,7 @@ export default function App() {
         onToggleOpenEyesMode={handleToggleOpenEyesMode}
         onToggleVoiceGuide={handleToggleVoiceGuide}
         onChangeBreathingPattern={handleChangeBreathingPattern}
+        onSelectBreathPhrase={handleSelectBreathPhrase}
         onCompleteSession={handleCompleteSession}
         onSaveReflection={handleSaveReflection}
         onSaveCheckIn={handleSaveCheckIn}
@@ -345,11 +395,11 @@ export default function App() {
 
   return (
     <TodayScreen
-      courseTitle={catalog.courseTitle}
-      foundations={catalog.foundations}
-      nextSession={nextFoundationSession}
+      tracks={catalog.tracks}
+      activeTrack={activeTrack}
       progress={progress}
-      onStartSession={handleOpenFoundation}
+      onStartSession={handleOpenTrackSession}
+      onSelectTrack={handleSelectTrack}
       onOpenRightNow={() => pushRoute('#app/right-now')}
       onOpenWebsite={() => navigateBackTo('')}
       onClearData={handleClearData}

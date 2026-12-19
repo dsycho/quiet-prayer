@@ -583,19 +583,27 @@ export class QuietAudioEngine {
 
   /**
    * Warm D-major singing-bowl chime routed softly into the chapel reverb.
+   * When `soft` is true (midpoint chime during long silences), plays a gentler,
+   * quieter single-harmonic call back without startling.
    */
-  public playChime(): void {
+  public playChime(soft = false): void {
     this.enablePlaybackAudioSession();
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.setupHymnBus(ctx);
 
     const now = ctx.currentTime;
-    const partials = [
-      { freq: NOTE.D4, peak: 0.095, decay: 4.8 },
-      { freq: NOTE.A4, peak: 0.036, decay: 3.6 },
-      { freq: NOTE.Fs4, peak: 0.025, decay: 3.2 },
-    ];
+    const scale = soft ? 0.45 : 1;
+    const partials = soft
+      ? [
+          { freq: NOTE.D4, peak: 0.095 * scale, decay: 3.4 },
+          { freq: NOTE.A4, peak: 0.025 * scale, decay: 2.6 },
+        ]
+      : [
+          { freq: NOTE.D4, peak: 0.095, decay: 4.8 },
+          { freq: NOTE.A4, peak: 0.036, decay: 3.6 },
+          { freq: NOTE.Fs4, peak: 0.025, decay: 3.2 },
+        ];
 
     partials.forEach(({ freq, peak, decay }) => {
       const osc = ctx.createOscillator();
@@ -620,12 +628,13 @@ export class QuietAudioEngine {
 
     // If the hymn isn't running, pause the fallback silent <audio> loop once the chime decays
     if (!this.isPlayingHymn && this.iosSilentAudio) {
+      const waitMs = soft ? 3800 : 5200;
       this.chimeSilenceTimer = window.setTimeout(() => {
         this.chimeSilenceTimer = null;
         if (!this.isPlayingHymn) {
           this.pausePlaybackAudioSession();
         }
-      }, 5200);
+      }, waitMs);
     }
   }
 

@@ -1,27 +1,28 @@
-import type { PrayerSession } from '../types/prayer';
+import type { PrayerSession, PrayerTrack } from '../types/prayer';
 
 interface WebsiteHomeProps {
   courseTitle: string;
-  foundations: PrayerSession[];
+  tracks: PrayerTrack[];
   rightNow: PrayerSession[];
   themes: PrayerSession[];
   completedCount: number;
   onOpenApp: () => void;
   onStartSession: (session: PrayerSession) => void;
+  onOpenTrack: (track: PrayerTrack) => void;
 }
 
 const PRINCIPLES = [
   {
-    title: 'Meditate on one verse of Scripture',
-    body: 'Never blank mind-emptying. Every session moves gently from Settle to Sit to Respond—anchoring your attention in a single public-domain Berean Standard Bible (BSB) verse with spoken guidance and a soft chapel hymn pad.',
+    title: 'Meditate on God’s Word, never empty silence',
+    body: 'Every session moves gently from Settle to Sit to Respond—anchoring your attention in verbatim public-domain Berean Standard Bible (BSB) Scripture with spoken guidance and a soft chapel hymn pad.',
   },
   {
-    title: 'Unhurried breathing rhythms',
-    body: 'Defaults to a gentle, hold-free six breaths per minute—with Box (4-4-4-4) and 4-7-8 tucked calmly inside Session Options whenever you want a different pace.',
+    title: 'Five progressive prayer paths',
+    body: 'Begin with ten Foundations days, then grow gently through Breath Prayer, Lectio Divina (Psalm 23), Evening Ignatian Examen, and Practicing Silence—suggested in order, never locked.',
   },
   {
     title: 'Trauma-informed & gentle on anxious consciences',
-    body: 'Includes an Open-Eyes visual anchor, a persistent Grounding guide, "offer prayer once & rest" framing without guilt or repetition, and zero AI reassurance chatbots.',
+    body: 'Includes hold-free breathing defaults, an Open-Eyes visual anchor, a persistent Grounding guide, "offer prayer once & rest" framing without guilt or repetition, and zero AI reassurance chatbots.',
   },
   {
     title: 'Grace over fragile streaks',
@@ -31,13 +32,16 @@ const PRINCIPLES = [
 
 export function WebsiteHome({
   courseTitle,
-  foundations,
+  tracks,
   rightNow,
   themes,
   completedCount,
   onOpenApp,
   onStartSession,
+  onOpenTrack,
 }: WebsiteHomeProps) {
+  const foundations = tracks[0]?.sessions ?? [];
+
   return (
     <div className="min-h-dvh bg-paper text-charcoal">
       {/* Top Header */}
@@ -58,16 +62,16 @@ export function WebsiteHome({
               Approach
             </a>
             <a
-              href="#curriculum"
+              href="#tracks"
               className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
             >
-              10-Day Path
+              5 Tracks
             </a>
             <a
               href="#themes"
               className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
             >
-              Themes
+              Seasons
             </a>
           </nav>
 
@@ -91,9 +95,9 @@ export function WebsiteHome({
             A quiet, unhurried path into Christian prayer.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-stone-muted">
-            Built like a calm ten-day foundation—not a devotional feed, social network, or
-            guilt-driven habit tracker. Meditate on a single verse of Scripture with gentle spoken
-            guidance, a soft instrumental hymn, and space to respond in prayer.
+            Five progressive tracks—from ten Foundations days through Breath Prayer, Lectio
+            Divina, Evening Examen, and Practicing Silence—plus 3-minute resets and Scripture for
+            every season. No feeds, no accounts, no streaks.
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -105,10 +109,10 @@ export function WebsiteHome({
               {completedCount > 0 ? 'Continue your quiet rhythm' : 'Take five quiet minutes'}
             </button>
             <a
-              href="#themes"
+              href="#tracks"
               className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-border-warm bg-card px-6 py-3 text-base font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
             >
-              Scripture for every moment
+              Explore the 5 tracks
             </a>
           </div>
 
@@ -153,20 +157,20 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* 10-Day Curriculum + Right Now Resets */}
-        <section id="curriculum" className="border-t border-border-warm/80 py-16 sm:py-20">
+        {/* 5 Progressive Tracks */}
+        <section id="tracks" className="border-t border-border-warm/80 py-16 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-                  Sequential foundation
+                  Suggested order · never locked
                 </p>
                 <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
-                  {courseTitle}
+                  Five paths into quiet prayer
                 </h2>
                 <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-                  Ten sequential sessions you can scale to 3, 5, or 10 minutes—each anchored in a
-                  single BSB verse and closing with a personal response prayer.
+                  Walk through each track at your own pace—every session scales to 3, 5, or 10
+                  minutes and opens with a single calm focal point.
                 </p>
               </div>
               <button
@@ -178,38 +182,70 @@ export function WebsiteHome({
               </button>
             </div>
 
-            {/* 10 Days grid */}
-            <ol className="mt-8 grid gap-3 sm:grid-cols-2">
-              {foundations.map((session) => (
-                <li key={session.id}>
-                  <button
-                    type="button"
-                    onClick={() => onStartSession(session)}
-                    className="flex min-h-[92px] w-full flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span className="text-xs font-semibold tracking-wider uppercase text-sage">
-                        Day {session.dayNumber}
-                      </span>
-                      <span className="text-xs font-medium text-stone-muted">
-                        {session.scripture.reference}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 font-serif text-lg font-normal text-charcoal">
-                      {session.title}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-stone-muted">
-                      {session.focus}
-                    </p>
-                  </button>
-                </li>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {tracks.map((track) => (
+                <button
+                  key={track.id}
+                  type="button"
+                  onClick={() => onOpenTrack(track)}
+                  className="flex min-h-[124px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                >
+                  <div className="flex w-full items-center justify-between gap-2">
+                    <span className="text-xs font-semibold tracking-wider uppercase text-sage">
+                      Track {track.order}
+                      {track.eveningSuggested ? ' · Evening' : ''}
+                    </span>
+                    <span className="text-xs font-medium text-stone-muted">
+                      {track.sessions.length} days · {track.defaultDurationMin} min
+                    </span>
+                  </div>
+                  <h3 className="mt-2 font-serif text-xl font-normal text-charcoal">
+                    {track.title}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
+                    {track.tagline}
+                  </p>
+                </button>
               ))}
-            </ol>
+            </div>
+
+            {/* Track 1 Foundations preview */}
+            <div className="mt-12">
+              <p className="text-xs font-semibold tracking-widest uppercase text-stone-muted">
+                Track 1 · {courseTitle}
+              </p>
+              <ol className="mt-4 grid gap-3 sm:grid-cols-2">
+                {foundations.map((session) => (
+                  <li key={session.id}>
+                    <button
+                      type="button"
+                      onClick={() => onStartSession(session)}
+                      className="flex min-h-[84px] w-full flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="text-xs font-semibold tracking-wider uppercase text-sage">
+                          Day {session.dayNumber}
+                        </span>
+                        <span className="text-xs font-medium text-stone-muted">
+                          {session.scripture.reference}
+                        </span>
+                      </div>
+                      <h3 className="mt-1.5 font-serif text-lg font-normal text-charcoal">
+                        {session.title}
+                      </h3>
+                      <p className="mt-1 text-sm leading-relaxed text-stone-muted">
+                        {session.focus}
+                      </p>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
 
             {/* 3 Right Now Resets */}
             <div className="mt-12">
               <p className="text-xs font-semibold tracking-widest uppercase text-stone-muted">
-                Right Now · 3-minute resets
+                Right Now · 3-minute immediate resets
               </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {rightNow.map((session) => (
@@ -244,14 +280,14 @@ export function WebsiteHome({
         >
           <div className="mx-auto max-w-4xl px-6">
             <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Scripture for every moment
+              Pray through a season
             </p>
             <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
-              Pray through God’s Word by theme.
+              Scripture for every moment.
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
               Select what you are carrying today to meditate on one Berean Standard Bible verse
-              with spoken guidance, a soft instrumental hymn, and a closing prayer response.
+              with spoken guidance, a soft ambient hymn pad, and a quiet closing response.
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -292,8 +328,8 @@ export function WebsiteHome({
                 Ready for five quiet minutes?
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-stone-muted">
-                Begin Day 1 or pick a theme right in your browser—complete with a spoken guide,
-                instrumental hymn, 6-breaths-per-minute visual pacer, and private closing prayer.
+                Begin Track 1 or pick any path right in your browser—complete with a spoken guide,
+                ambient hymn pad, selectable breathing rhythms, and private closing prayer.
               </p>
 
               <div className="mt-6">

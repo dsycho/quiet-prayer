@@ -6,17 +6,29 @@ import type { VoiceOption } from '../lib/voiceGuide';
 import { ScreenWakeLock } from '../lib/wakeLock';
 import type {
   BreathingPatternId,
+  BreathPhrase,
   CheckInTag,
   DurationMinutes,
   PrayerSession,
+  ScriptureAnchor,
 } from '../types/prayer';
 import { BreathingRing } from './BreathingRing';
 import { GroundingDrawer } from './GroundingDrawer';
 import { SessionOptionsSheet } from './SessionOptionsSheet';
 
+export interface BreathPhraseOption {
+  id: string;
+  label: string;
+  phrase: BreathPhrase;
+  scripture: ScriptureAnchor;
+}
+
 interface PlayerScreenProps {
   session: PrayerSession;
-  totalFoundationDays: number;
+  trackShortTitle?: string;
+  trackDayCount?: number;
+  breathPhraseChoices?: BreathPhraseOption[];
+  chosenBreathPhraseId?: string;
   initialDurationMin: DurationMinutes;
   /** True when playback was already started synchronously inside the card's click handler (iOS safe) */
   prestartedInGesture?: boolean;
@@ -34,6 +46,7 @@ interface PlayerScreenProps {
   onToggleOpenEyesMode: (enabled: boolean) => void;
   onToggleVoiceGuide: (enabled: boolean) => void;
   onChangeBreathingPattern: (pattern: BreathingPatternId) => void;
+  onSelectBreathPhrase?: (id: string) => void;
   onCompleteSession: (sessionId: string) => void;
   onSaveReflection: (sessionId: string, note: string) => void;
   onSaveCheckIn: (sessionId: string, tag: CheckInTag) => void;
@@ -49,7 +62,10 @@ const CHECK_IN_OPTIONS: { id: CheckInTag; label: string }[] = [
 
 export function PlayerScreen({
   session,
-  totalFoundationDays,
+  trackShortTitle,
+  trackDayCount = 10,
+  breathPhraseChoices = [],
+  chosenBreathPhraseId,
   initialDurationMin,
   prestartedInGesture = false,
   prestartedSpokenCueIndex = null,
@@ -66,6 +82,7 @@ export function PlayerScreen({
   onToggleOpenEyesMode,
   onToggleVoiceGuide,
   onChangeBreathingPattern,
+  onSelectBreathPhrase,
   onCompleteSession,
   onSaveReflection,
   onSaveCheckIn,
@@ -92,12 +109,23 @@ export function PlayerScreen({
   );
   const completedRef = useRef(false);
 
+  // Resolve chosen phrase & scripture on Breath Prayer Day 7 ("Your own phrase")
+  const activePhraseChoice = useMemo(() => {
+    if (!session.allowPhraseChoice || breathPhraseChoices.length === 0) return null;
+    return (
+      breathPhraseChoices.find((c) => c.id === chosenBreathPhraseId) ??
+      breathPhraseChoices[0]
+    );
+  }, [session.allowPhraseChoice, breathPhraseChoices, chosenBreathPhraseId]);
+
+  const effectiveScripture = activePhraseChoice?.scripture ?? session.scripture;
+  const effectiveBreathPhrase = activePhraseChoice?.phrase ?? session.breathPhrase;
+
   const timeline = useMemo(
     () => buildScheduledTimeline(session.cues, durationMin),
     [session.cues, durationMin]
   );
 
-  // Attach to shared audio/voice controllers and manage Wake Lock for this mount
   useEffect(() => {
     const audio = getSharedAudioEngine();
     const voice = getSharedVoiceGuide();
@@ -124,12 +152,10 @@ export function PlayerScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync hymn volume slider immediately
   useEffect(() => {
     audioRef.current.setHymnVolume(ambientVolume);
   }, [ambientVolume]);
 
-  // Sync voice toggle immediately
   useEffect(() => {
     voiceRef.current.setEnabled(voiceGuideEnabled);
     if (!voiceGuideEnabled) {
@@ -137,7 +163,6 @@ export function PlayerScreen({
     }
   }, [voiceGuideEnabled]);
 
-  // Keep screen awake during active meditation; release on pause or respond
   useEffect(() => {
     if (isPlaying && !isResponding) {
       wakeLockRef.current?.acquire();
@@ -146,7 +171,6 @@ export function PlayerScreen({
     }
   }, [isPlaying, isResponding]);
 
-  // Smooth playback timer using monotonic timestamps
   useEffect(() => {
     if (!isPlaying || isResponding) return;
 
@@ -173,8 +197,6 @@ export function PlayerScreen({
     [timeline.items, elapsedSec]
   );
 
-  // Derive the 3 sequential phases gently from the timeline:
-  // Settle (opening cues 0–1) -> Sit (Scripture & stillness cues 2+) -> Respond (closing)
   const phase: PlayerPhase = isResponding
     ? 'respond'
     : !activeCue || activeCue.index <= 1
@@ -190,7 +212,6 @@ export function PlayerScreen({
     });
   };
 
-  // Trigger spoken voice cues and closing chime cleanly as cues advance
   useEffect(() => {
     if (!isPlaying || !activeCue || isResponding) return;
 
@@ -207,12 +228,11 @@ export function PlayerScreen({
     ) {
       bellRungIndexRef.current = activeCue.index;
       audioRef.current.setDucked(false);
-      audioRef.current.playChime();
+      audioRef.current.playChime(Boolean(activeCue.cue.soft));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, activeCue, voiceGuideEnabled, isResponding]);
 
-  // Handle natural completion when timeline finishes
   useEffect(() => {
     if (elapsedSec >= timeline.totalSec && !completedRef.current) {
       completedRef.current = true;
@@ -222,7 +242,7 @@ export function PlayerScreen({
       audioRef.current.setDucked(false);
       audioRef.current.pauseHymn();
       if (bellRungIndexRef.current === null) {
-        audioRef.current.playChime();
+        audioRef.current.playChime(false);
       }
       onCompleteSession(session.id);
     }
@@ -264,15 +284,13 @@ export function PlayerScreen({
     }
   };
 
-  // Move calmly to Respond phase without prematurely marking the day complete
-  // until the user intentionally taps "Amen — rest here" or "Offer prayer & rest".
   const handleMoveToRespond = () => {
     setIsPlaying(false);
     setIsResponding(true);
     voiceRef.current.stop();
     audioRef.current.setDucked(false);
     audioRef.current.pauseHymn();
-    audioRef.current.playChime();
+    audioRef.current.playChime(false);
   };
 
   const handleAmenAndRest = () => {
@@ -323,8 +341,8 @@ export function PlayerScreen({
   };
 
   const badgeText =
-    session.category === 'foundation' && session.dayNumber
-      ? `Day ${session.dayNumber} of ${totalFoundationDays}`
+    (session.category === 'foundation' || session.category === 'track') && session.dayNumber
+      ? `${trackShortTitle ? `${trackShortTitle} · ` : ''}Day ${session.dayNumber} of ${trackDayCount}`
       : session.category === 'theme'
         ? 'Season'
         : '3-Minute Reset';
@@ -341,14 +359,18 @@ export function PlayerScreen({
       : activeCue.cue.type === 'silence'
         ? phase === 'settle'
           ? 'Follow the slow rhythm and let your shoulders drop.'
-          : 'Linger quietly with one phrase from this verse.'
-        : 'Listen to the closing chime.';
+          : effectiveBreathPhrase
+            ? 'Breathe the phrase slowly with the ring.'
+            : 'Linger quietly with God in the stillness.'
+        : activeCue.cue.soft
+          ? 'Halfway chime — return gently if your thoughts wandered.'
+          : 'Listen to the closing chime.';
 
   const cueKind = !activeCue ? 'idle' : activeCue.cue.type;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-5 pb-7">
-      {/* Persistent Calm Top Bar: Back + Discreet Grounding Hatch + Session Options */}
+      {/* Persistent Calm Top Bar */}
       <header className="flex items-center justify-between gap-2">
         <button
           type="button"
@@ -409,7 +431,7 @@ export function PlayerScreen({
       </header>
 
       {/* Subtle 3-Phase Indicator: Settle -> Sit -> Respond */}
-      <div className="mt-2 flex flex-col items-center text-center">
+      <div className="mt-1 flex flex-col items-center text-center">
         <p className="text-[11px] font-semibold tracking-widest uppercase text-stone-muted">
           <span className={phase === 'settle' ? 'text-sage' : ''}>Settle</span>
           <span className="mx-2 text-border-warm">·</span>
@@ -418,13 +440,34 @@ export function PlayerScreen({
           <span className={phase === 'respond' ? 'text-sage' : ''}>Respond</span>
         </p>
 
-        <h1 className="mt-2.5 font-serif text-2xl leading-snug font-normal text-charcoal">
+        <h1 className="mt-2 font-serif text-2xl leading-snug font-normal text-charcoal">
           {session.title}
         </h1>
         <p className="mt-0.5 text-xs font-medium text-stone-muted">
-          {badgeText} · {session.scripture.reference}
+          {badgeText} · {effectiveScripture.reference}
         </p>
       </div>
+
+      {/* Breath Prayer Day 7 phrase selector (shown calmly before/while settling) */}
+      {session.allowPhraseChoice && breathPhraseChoices.length > 0 && !isResponding && (
+        <div className="mt-3">
+          <label htmlFor="breath-phrase-pick" className="sr-only">
+            Choose your breath phrase from this week
+          </label>
+          <select
+            id="breath-phrase-pick"
+            value={activePhraseChoice?.id ?? breathPhraseChoices[0].id}
+            onChange={(e) => onSelectBreathPhrase?.(e.target.value)}
+            className="min-h-[48px] w-full rounded-xl border border-border-warm bg-card px-3.5 text-xs font-medium text-charcoal focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
+          >
+            {breathPhraseChoices.map((choice) => (
+              <option key={choice.id} value={choice.id}>
+                {choice.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Phase-Focused Center Stage */}
       {phase === 'settle' && (
@@ -437,14 +480,15 @@ export function PlayerScreen({
             isFinished={false}
             openEyesMode={openEyesMode}
             breathingPattern={breathingPattern}
+            breathPhrase={effectiveBreathPhrase}
             cueKind={cueKind}
             size={204}
           />
           <div
-            className="mt-7 flex min-h-[84px] max-w-sm items-center justify-center px-2"
+            className="mt-5 flex min-h-[76px] max-w-sm items-center justify-center px-2"
             aria-live="polite"
           >
-            <p className="font-serif text-lg leading-relaxed text-charcoal">
+            <p className="font-serif text-base leading-relaxed text-charcoal">
               {captionText}
             </p>
           </div>
@@ -453,17 +497,27 @@ export function PlayerScreen({
 
       {phase === 'sit' && (
         <section className="my-4 flex flex-col items-center text-center">
-          {/* Single BSB Verse takes serene prominence */}
-          <blockquote className="w-full rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
-            <p className="font-serif text-lg leading-relaxed italic text-charcoal">
-              “{session.scripture.text}”
+          {/* Scripture Card — supports single verse OR full Psalm 23 passage for Lectio Divina */}
+          <blockquote
+            className={`w-full rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)] ${
+              effectiveScripture.isPassage ? 'max-h-[210px] overflow-y-auto text-left' : ''
+            }`}
+          >
+            <p
+              className={`font-serif italic text-charcoal ${
+                effectiveScripture.isPassage
+                  ? 'text-[0.95rem] leading-relaxed'
+                  : 'text-lg leading-relaxed'
+              }`}
+            >
+              “{effectiveScripture.text}”
             </p>
-            <footer className="mt-2 text-xs font-semibold tracking-wider uppercase text-sage">
-              {session.scripture.reference} · {session.scripture.translation}
+            <footer className="mt-2 text-center text-xs font-semibold tracking-wider uppercase text-sage">
+              {effectiveScripture.reference} · {effectiveScripture.translation}
             </footer>
           </blockquote>
 
-          {/* Compact BreathingRing stays present so visual pacer & Open-Eyes anchor remain visible */}
+          {/* Compact BreathingRing stays present for pacing, Breath Prayer phrases, and Open-Eyes anchor */}
           <div className="mt-4">
             <BreathingRing
               progress={progressRatio}
@@ -473,16 +527,17 @@ export function PlayerScreen({
               isFinished={false}
               openEyesMode={openEyesMode}
               breathingPattern={breathingPattern}
+              breathPhrase={effectiveBreathPhrase}
               cueKind={cueKind}
               size={140}
             />
           </div>
 
           <div
-            className="mt-3 flex min-h-[60px] max-w-sm items-center justify-center px-2"
+            className="mt-3 flex min-h-[56px] max-w-sm items-center justify-center px-2"
             aria-live="polite"
           >
-            <p className="font-serif text-sm leading-relaxed text-stone-muted">
+            <p className="font-serif text-sm leading-relaxed text-stone-muted line-clamp-3">
               {captionText}
             </p>
           </div>
@@ -491,12 +546,16 @@ export function PlayerScreen({
 
       {phase === 'respond' && (
         <section className="my-5 space-y-5">
-          <blockquote className="rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
+          <blockquote
+            className={`rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)] ${
+              effectiveScripture.isPassage ? 'max-h-[168px] overflow-y-auto text-left' : ''
+            }`}
+          >
             <p className="font-serif text-base leading-relaxed italic text-charcoal">
-              “{session.scripture.text}”
+              “{effectiveScripture.text}”
             </p>
-            <footer className="mt-2 text-xs font-semibold tracking-wider uppercase text-sage">
-              {session.scripture.reference} · {session.scripture.translation}
+            <footer className="mt-2 text-center text-xs font-semibold tracking-wider uppercase text-sage">
+              {effectiveScripture.reference} · {effectiveScripture.translation}
             </footer>
           </blockquote>
 

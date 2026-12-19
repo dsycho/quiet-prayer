@@ -1,41 +1,88 @@
-import { useState } from 'react';
-import type { PrayerProgress, PrayerSession } from '../types/prayer';
+import { useMemo, useState } from 'react';
+import { getLocalDateKey } from '../lib/storage';
+import type { PrayerProgress, PrayerSession, PrayerTrack } from '../types/prayer';
 
 interface TodayScreenProps {
-  courseTitle: string;
-  foundations: PrayerSession[];
-  nextSession: PrayerSession;
+  tracks: PrayerTrack[];
+  activeTrack: PrayerTrack;
   progress: PrayerProgress;
   onStartSession: (session: PrayerSession) => void;
+  onSelectTrack: (trackId: string) => void;
   onOpenRightNow: () => void;
   onOpenWebsite: () => void;
   onClearData: () => void;
 }
 
 export function TodayScreen({
-  courseTitle,
-  foundations,
-  nextSession,
+  tracks,
+  activeTrack,
   progress,
   onStartSession,
+  onSelectTrack,
   onOpenRightNow,
   onOpenWebsite,
   onClearData,
 }: TodayScreenProps) {
-  const [showAllDays, setShowAllDays] = useState(false);
+  const [showDays, setShowDays] = useState(false);
+  const [showTracks, setShowTracks] = useState(false);
   const [showDataOptions, setShowDataOptions] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const completedCount = foundations.filter((s) =>
+  const completedInTrack = activeTrack.sessions.filter((s) =>
     progress.completedSessionIds.includes(s.id)
   ).length;
-  const daysInStillness = progress.pausedDates.length;
-  const allComplete = completedCount === foundations.length;
+  const trackComplete = completedInTrack === activeTrack.sessions.length;
+  const nextSession =
+    activeTrack.sessions.find((s) => !progress.completedSessionIds.includes(s.id)) ??
+    activeTrack.sessions[activeTrack.sessions.length - 1];
 
+  const suggestedNextTrack = useMemo(() => {
+    const idx = tracks.findIndex((t) => t.id === activeTrack.id);
+    if (idx === -1) return null;
+    for (let i = idx + 1; i < tracks.length; i++) {
+      const t = tracks[i];
+      const done = t.sessions.every((s) => progress.completedSessionIds.includes(s.id));
+      if (!done) return t;
+    }
+    return null;
+  }, [tracks, activeTrack.id, progress.completedSessionIds]);
+
+  // Evening Examen gentle suggestion after 6:00 p.m. local time
+  const isEvening = typeof window !== 'undefined' && new Date().getHours() >= 18;
+  const examenTrack = tracks.find((t) => t.eveningSuggested);
+  const nextExamenSession = examenTrack
+    ? (examenTrack.sessions.find((s) => !progress.completedSessionIds.includes(s.id)) ??
+      examenTrack.sessions[examenTrack.sessions.length - 1])
+    : null;
+  const showEveningNudge =
+    isEvening && examenTrack && nextExamenSession && activeTrack.id !== examenTrack.id;
+
+  // Detect gentle return after a gap: say "Pick up at Day X", never "You missed N days"
+  const todayKey = getLocalDateKey();
+  const lastPausedDate = progress.pausedDates[progress.pausedDates.length - 1];
+  const returningAfterGap =
+    Boolean(lastPausedDate) &&
+    lastPausedDate !== todayKey &&
+    completedInTrack > 0 &&
+    !trackComplete &&
+    (nextSession.dayNumber ?? 1) > 1;
+
+  const daysInStillness = progress.pausedDates.length;
   const stillnessLabel =
     daysInStillness === 1
       ? '1 day in stillness'
       : `${daysInStillness} days in stillness`;
+
+  const displayDuration =
+    activeTrack.defaultDurationMin === 10
+      ? 10
+      : progress.preferredDurationMin;
+
+  const greetingText = returningAfterGap
+    ? `Pick up at Day ${nextSession.dayNumber}`
+    : activeTrack.defaultDurationMin === 10
+      ? 'Take ten quiet minutes'
+      : 'Take five quiet minutes';
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-12 pb-8">
@@ -43,70 +90,120 @@ export function TodayScreen({
         {/* Calm Header */}
         <header className="flex items-center justify-between gap-4">
           <p className="text-xs font-medium tracking-widest uppercase text-stone-muted">
-            {courseTitle}
+            {activeTrack.title}
           </p>
         </header>
 
         {/* Quiet Greeting */}
-        <section className="mt-10">
+        <section className="mt-9">
           <h1 className="font-serif text-[2.1rem] leading-tight font-normal tracking-tight text-charcoal">
-            Take five quiet minutes
+            {greetingText}
           </h1>
-          <p className="mt-3 text-base leading-relaxed text-stone-muted">
-            {allComplete
-              ? 'You have walked through all ten foundations. Revisit any quiet session whenever you wish.'
-              : 'One unhurried step at a time. Meditate on a single verse and respond in prayer.'}
+          <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
+            {trackComplete
+              ? `You have walked through all ${activeTrack.sessions.length} days of ${activeTrack.shortTitle}.`
+              : activeTrack.tagline}
           </p>
         </section>
 
-        {/* Single Hero Focal Point: Today's Curriculum Card */}
-        <section
-          aria-label="Next foundation session"
-          className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
-              Day {nextSession.dayNumber} of {foundations.length}
-              {progress.completedSessionIds.includes(nextSession.id) && (
-                <svg
-                  className="h-4 w-4 text-sage"
-                  viewBox="0 0 20 20"
-                  fill="currentColor"
-                  aria-label="Completed"
-                >
-                  <path
-                    fillRule="evenodd"
-                    d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
-                    clipRule="evenodd"
-                  />
-                </svg>
-              )}
-            </span>
-            <span className="text-xs font-medium text-stone-muted">
-              {nextSession.scripture.reference} · {progress.preferredDurationMin} min
-            </span>
-          </div>
+        {/* Single Hero Focal Point: Today's Session OR Suggested Next Track */}
+        {trackComplete && suggestedNextTrack ? (
+          <section
+            aria-label="Suggested next track"
+            className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold tracking-wider uppercase text-sage">
+                Suggested next · Track {suggestedNextTrack.order}
+              </span>
+              <span className="text-xs font-medium text-stone-muted">
+                {suggestedNextTrack.sessions.length} days · {suggestedNextTrack.defaultDurationMin} min
+              </span>
+            </div>
+            <h2 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
+              {suggestedNextTrack.title}
+            </h2>
+            <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
+              {suggestedNextTrack.tagline}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                onSelectTrack(suggestedNextTrack.id);
+                onStartSession(suggestedNextTrack.sessions[0]);
+              }}
+              className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              Begin {suggestedNextTrack.shortTitle}
+            </button>
+          </section>
+        ) : (
+          <section
+            aria-label="Next session"
+            className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
+                Day {nextSession.dayNumber} of {activeTrack.sessions.length}
+                {progress.completedSessionIds.includes(nextSession.id) && (
+                  <svg
+                    className="h-4 w-4 text-sage"
+                    viewBox="0 0 20 20"
+                    fill="currentColor"
+                    aria-label="Completed"
+                  >
+                    <path
+                      fillRule="evenodd"
+                      d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
+                      clipRule="evenodd"
+                    />
+                  </svg>
+                )}
+              </span>
+              <span className="text-xs font-medium text-stone-muted">
+                {nextSession.scripture.reference} · {displayDuration} min
+              </span>
+            </div>
 
-          <h2 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
-            {nextSession.title}
-          </h2>
+            <h2 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
+              {nextSession.title}
+            </h2>
 
-          <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
-            {nextSession.focus}
-          </p>
+            <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
+              {nextSession.focus}
+            </p>
 
-          {/* One calm primary Begin button */}
+            <button
+              type="button"
+              onClick={() => onStartSession(nextSession)}
+              className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              Begin
+            </button>
+          </section>
+        )}
+
+        {/* Quiet Evening Examen suggestion after 6 p.m. */}
+        {showEveningNudge && nextExamenSession && (
           <button
             type="button"
-            onClick={() => onStartSession(nextSession)}
-            className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            onClick={() => onStartSession(nextExamenSession)}
+            className="mt-4 flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface/65 px-4 py-3 text-left transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
-            Begin
+            <div>
+              <span className="block text-xs font-semibold tracking-wider uppercase text-sage">
+                Evening Examen · Day {nextExamenSession.dayNumber}
+              </span>
+              <span className="block text-sm font-medium text-charcoal">
+                {nextExamenSession.title}
+              </span>
+            </div>
+            <span className="shrink-0 text-xs font-medium text-stone-muted">5 min →</span>
           </button>
-        </section>
+        )}
 
         {/* Quiet Secondary Links */}
-        <nav aria-label="Course navigation" className="mt-7 space-y-1.5">
+        <nav aria-label="Course navigation" className="mt-6 space-y-1.5">
           <button
             type="button"
             onClick={onOpenRightNow}
@@ -132,22 +229,26 @@ export function TodayScreen({
             </svg>
           </button>
 
+          {/* Browse Days in Current Track */}
           <button
             type="button"
-            onClick={() => setShowAllDays((prev) => !prev)}
-            aria-expanded={showAllDays}
+            onClick={() => {
+              setShowDays((prev) => !prev);
+              setShowTracks(false);
+            }}
+            aria-expanded={showDays}
             aria-controls="days-list"
             className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
             <span>
-              Browse Days 1–10{' '}
+              Browse Days 1–{activeTrack.sessions.length}{' '}
               <span className="font-normal text-stone-muted">
-                ({completedCount} of {foundations.length})
+                ({completedInTrack} of {activeTrack.sessions.length})
               </span>
             </span>
             <svg
               className={`h-5 w-5 text-stone-muted transition-transform duration-200 ${
-                showAllDays ? 'rotate-180' : ''
+                showDays ? 'rotate-180' : ''
               }`}
               viewBox="0 0 20 20"
               fill="currentColor"
@@ -161,12 +262,12 @@ export function TodayScreen({
             </svg>
           </button>
 
-          {showAllDays && (
+          {showDays && (
             <ol
               id="days-list"
               className="space-y-1.5 rounded-2xl border border-border-warm bg-card p-2"
             >
-              {foundations.map((session) => {
+              {activeTrack.sessions.map((session) => {
                 const isDone = progress.completedSessionIds.includes(session.id);
                 const isNext = session.id === nextSession.id;
                 return (
@@ -211,6 +312,85 @@ export function TodayScreen({
                       </div>
                       <span className="shrink-0 text-xs text-stone-muted">
                         {isDone ? 'Done' : isNext ? 'Next' : ''}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+
+          {/* Switch Track (All 5 Tracks — Suggested Order, Never Locked) */}
+          <button
+            type="button"
+            onClick={() => {
+              setShowTracks((prev) => !prev);
+              setShowDays(false);
+            }}
+            aria-expanded={showTracks}
+            aria-controls="tracks-list"
+            className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            <span>
+              Prayer Tracks{' '}
+              <span className="font-normal text-stone-muted">
+                — {tracks.length} paths
+              </span>
+            </span>
+            <svg
+              className={`h-5 w-5 text-stone-muted transition-transform duration-200 ${
+                showTracks ? 'rotate-180' : ''
+              }`}
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+
+          {showTracks && (
+            <ol
+              id="tracks-list"
+              className="space-y-1.5 rounded-2xl border border-border-warm bg-card p-2"
+            >
+              {tracks.map((track) => {
+                const doneCount = track.sessions.filter((s) =>
+                  progress.completedSessionIds.includes(s.id)
+                ).length;
+                const isActive = track.id === activeTrack.id;
+                const isFinished = doneCount === track.sessions.length;
+                return (
+                  <li key={track.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onSelectTrack(track.id);
+                        setShowTracks(false);
+                      }}
+                      className={`flex min-h-[56px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                        isActive ? 'bg-sage-soft/55' : ''
+                      }`}
+                    >
+                      <div>
+                        <span className="block text-sm font-medium text-charcoal">
+                          {track.order}. {track.shortTitle}
+                          {track.eveningSuggested ? ' · Evening' : ''}
+                        </span>
+                        <span className="block text-xs text-stone-muted">
+                          {track.sessions.length} days · {track.defaultDurationMin} min
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-xs font-medium text-sage">
+                        {isFinished
+                          ? 'Done'
+                          : isActive
+                            ? 'Current'
+                            : `${doneCount}/${track.sessions.length}`}
                       </span>
                     </button>
                   </li>
@@ -281,7 +461,7 @@ export function TodayScreen({
         </div>
       </div>
 
-      <footer className="mt-10 flex items-center justify-between gap-4 pt-2 text-xs text-stone-muted">
+      <footer className="mt-8 flex items-center justify-between gap-4 pt-2 text-xs text-stone-muted">
         <span>No hurry. Pick up whenever you return.</span>
         <button
           type="button"

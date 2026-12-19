@@ -8,6 +8,7 @@ import type {
 const STORAGE_KEY = 'quiet_prayer_progress_v1';
 
 export const DEFAULT_PROGRESS: PrayerProgress = {
+  activeTrackId: 'track-foundations',
   completedSessionIds: [],
   pausedDates: [],
   reflections: {},
@@ -17,6 +18,7 @@ export const DEFAULT_PROGRESS: PrayerProgress = {
   openEyesMode: false,
   voiceGuideEnabled: true,
   breathingPattern: 'gentle',
+  chosenBreathPhraseId: 'breath-01',
 };
 
 export function getLocalDateKey(date = new Date()): string {
@@ -54,6 +56,10 @@ export function loadProgress(): PrayerProgress {
         : DEFAULT_PROGRESS.breathingPattern;
 
     return {
+      activeTrackId:
+        typeof parsed.activeTrackId === 'string' && parsed.activeTrackId.length > 0
+          ? parsed.activeTrackId
+          : DEFAULT_PROGRESS.activeTrackId,
       completedSessionIds: Array.isArray(parsed.completedSessionIds)
         ? parsed.completedSessionIds.filter((id): id is string => typeof id === 'string')
         : [],
@@ -76,6 +82,11 @@ export function loadProgress(): PrayerProgress {
           ? parsed.voiceGuideEnabled
           : DEFAULT_PROGRESS.voiceGuideEnabled,
       breathingPattern,
+      chosenBreathPhraseId:
+        typeof parsed.chosenBreathPhraseId === 'string' &&
+        parsed.chosenBreathPhraseId.length > 0
+          ? parsed.chosenBreathPhraseId
+          : DEFAULT_PROGRESS.chosenBreathPhraseId,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -155,11 +166,13 @@ export function saveCheckInTag(
 export function updatePreferences(
   current: PrayerProgress,
   patch: Partial<{
+    activeTrackId: string;
     preferredDurationMin: DurationMinutes;
     ambientVolume: number;
     openEyesMode: boolean;
     voiceGuideEnabled: boolean;
     breathingPattern: BreathingPatternId;
+    chosenBreathPhraseId: string;
   }>
 ): PrayerProgress {
   const updated: PrayerProgress = {

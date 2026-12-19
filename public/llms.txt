@@ -20,30 +20,18 @@
 2. **Right Now & Seasons (`#app/right-now`):** Separated by urgency — top triage zone ("Need 3 minutes right now?") with 3 large single-tap cards (Anxiety, Exhaustion, Frustration) launching immediately into audio, followed by a divider and "Pray through a season" with 8 slower-browsing BSB themes.
 3. **Player (`#app/player/<id>`):** Three sequential, uncluttered phases — **Settle** (breathing ring + ambient hymn pad) → **Sit** (single BSB verse center stage + quiet progress/breath strip) → **Respond** (primary one-tap `Amen — rest here` + optional expandable `Write a private line`). Persistent `Ground` escape hatch and a subtle `Session Options` sheet holding remembered duration, breathing pace, hymn volume, voice guide, and Open-Eyes settings.
 
-## Content Catalog (21 Sessions, all BSB)
-### 10 Foundation Days
-1. Day 1: Arriving in Stillness — Matthew 11:28
-2. Day 2: Rhythmic Breath Prayer — Psalm 23:1–2
-3. Day 3: Name & Release — Psalm 55:22
-4. Day 4: Listening Without Hurry — Psalm 145:18
-5. Day 5: Simple Gratitude — Psalm 107:1
-6. Day 6: Holding One Person in Prayer — Numbers 6:24–26
-7. Day 7: Honest Lament — Psalm 62:8
-8. Day 8: Receiving Mercy — Psalm 86:5
-9. Day 9: Peace for the Hours Ahead — Proverbs 3:5–6
-10. Day 10: Returning to Quiet — Psalm 73:23
+## Content Catalog (49 Sessions, all verbatim BSB)
+### Five Progressive Tracks (Suggested Order, Never Locked)
+1. **Track 1 — Foundations (10 days, 5 min):** Day 1 Arriving in Stillness (Matt 11:28) through Day 10 Returning to Quiet (Ps 73:23).
+2. **Track 2 — Breath Prayer (7 days, 5 min):** Two-part Scripture phrases synced live to inhale/exhale — Day 1 Ps 46:10, Day 2 Mark 10:47 (Bartimaeus's cry for help), Day 3 Ps 56:3, Day 4 1 Sam 3:9, Day 5 John 15:4, Day 6 John 14:27, Day 7 user's own phrase from the week.
+3. **Track 3 — Lectio Divina (7 days, 5 min):** Full Psalm 23:1–6 passage all week (single-passage exception), moving through Hear, Reflect, "My" Shepherd, The Dark Valley (v. 4, suggesting Eyes-open & Ground), Speak Back, Just Rest, and All Four Together.
+4. **Track 4 — Ignatian Examen (7 days, 5 min, evening-suggested after 6 p.m.):** Mercy-first evening look back — Ps 139:9–10, Ps 118:24, Ps 34:18, 1 Pet 5:7, Lam 3:22–23, Matt 6:34, Ps 4:8.
+5. **Track 5 — Practicing Silence (7 days, 10 min default, soft midpoint chime):** Resting with one prayer word (Jesus, Abba, Peace) — Ps 131:2, Rom 8:15, Ps 116:7, 1 Kgs 19:11–12, Ps 62:5, Lam 3:26, Ps 46:10.
 
-### 3 Right Now Resets (3 min)
+### 3 Right Now Resets (3 min, immediate tap-start)
 - Anxiety — Philippians 4:6–7
 - Exhaustion — Isaiah 40:29
 - Frustration — James 1:19–20
 
-### 8 Scripture-for-Every-Moment Themes
-- Joy — Psalm 16:11
-- Grief — Isaiah 43:2
-- Low Seasons — Psalm 42:11
-- Fear — Isaiah 41:10
-- Peace — Isaiah 26:3
-- Forgiveness — Psalm 103:12
-- Uncertainty — Psalm 27:14
-- Weakness — 2 Corinthians 12:9
+### 8 Pray Through a Season Themes
+- Joy (Ps 16:11), Grief (Isa 43:2), Low Seasons (Ps 42:11), Fear (Isa 41:10), Peace (Isa 26:3), Forgiveness (Ps 103:12), Uncertainty (Ps 27:14), Weakness (2 Cor 12:9).

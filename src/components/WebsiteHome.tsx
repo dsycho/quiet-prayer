@@ -1,52 +1,78 @@
-import { useState } from 'react';
-import { MOMENT_GROUPS, MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
+import { useState, type ReactNode } from 'react';
+import { DAILY_MODE_OPTIONS, type DailyDay } from '../lib/dailyVerse';
+import { MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
 import {
+  getNextSession,
   getSessionLockReason,
   getTrackLockReason,
   isSessionUnlocked,
   isTrackCompleted,
   isTrackUnlocked,
 } from '../lib/progression';
-import type { PrayerSession, PrayerTrack } from '../types/prayer';
+import type { DailyMode, DurationMinutes, PrayerSession, PrayerTrack } from '../types/prayer';
 
 interface WebsiteHomeProps {
-  courseTitle: string;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
   completedSessionIds: string[];
-  completedCount: number;
+  dailyDay: DailyDay;
+  dailyMode: DailyMode;
+  durationMin: DurationMinutes;
+  prayedDailyToday: boolean;
   onOpenApp: () => void;
+  onChangeDailyMode: (mode: DailyMode) => void;
+  onBeginDaily: () => void;
   onStartSession: (session: PrayerSession) => void;
   onOpenTrack: (track: PrayerTrack) => void;
   onOpenMoment: (themeId: string) => void;
 }
 
-const PRINCIPLES = [
+const DURATION_WORDS = { 3: 'Three', 5: 'Five', 10: 'Ten' } as const;
+
+/** Short labels so the four ways to pray fit on one line of a phone. */
+const SHORT_MODE_LABELS: Record<DailyMode, string> = {
+  read: 'Read',
+  breathe: 'Breathe',
+  word: 'One word',
+  silence: 'Silence',
+};
+
+/** The hardest moments first; the rest appear with "Show all". */
+const FEATURED_THEME_IDS = [
+  'grief',
+  'fear',
+  'loneliness',
+  'low',
+  'weariness',
+  'peace',
+  'hope',
+  'joy',
+  'gratitude',
+  'waiting',
+  'doubt',
+  'guilt',
+];
+
+const PROMISES = [
   {
-    title: 'Meditate on God’s Word, never empty silence',
-    body: 'Every session moves gently from Settle to Sit to Respond—anchoring your attention in verbatim public-domain Berean Standard Bible (BSB) Scripture with spoken guidance and a soft chapel hymn pad.',
+    title: 'Scripture, never empty silence',
+    body: 'Every session rests on Scripture from the Berean Standard Bible, quoted word for word, with a spoken guide and a soft hymn pad.',
   },
   {
-    title: 'Five prayer paths, one day at a time',
-    body: 'Begin with ten Foundations days, then choose your next path: Breath Prayer, Lectio Divina (Psalm 23), the evening Ignatian Examen, or Practicing Silence. Today’s verse and Scripture for every moment are always open.',
+    title: 'Gentle on anxious minds',
+    body: 'No breath holds, an eyes-open option, a Ground button on every screen, and prayers offered once, never repeated to feel sure.',
   },
   {
-    title: 'Trauma-informed & gentle on anxious consciences',
-    body: 'Includes hold-free breathing defaults, an Open-Eyes visual anchor, a persistent Grounding guide, "offer prayer once & rest" framing without guilt or repetition, and zero AI reassurance chatbots.',
-  },
-  {
-    title: 'Grace over fragile streaks',
-    body: 'Replaces punitive streak counters and scorecards with a single quiet running total ("days in stillness")—honoring Sabbath rest and welcoming you back calmly whenever you return.',
+    title: 'Grace, not streaks',
+    body: 'No streaks or scores. Miss a week and pick up where you left off. Your progress and notes stay on this device.',
   },
 ];
 
+const focusRing =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage';
+
 const LockIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 20 20"
-    fill="currentColor"
-    aria-hidden="true"
-  >
+  <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path
       fillRule="evenodd"
       d="M10 2a4 4 0 0 0-4 4v2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm2.5 6V6a2.5 2.5 0 0 0-5 0v2h5Z"
@@ -56,12 +82,7 @@ const LockIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
 );
 
 const CheckIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
-  <svg
-    className={className}
-    viewBox="0 0 20 20"
-    fill="currentColor"
-    aria-hidden="true"
-  >
+  <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
     <path
       fillRule="evenodd"
       d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
@@ -70,478 +91,530 @@ const CheckIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
   </svg>
 );
 
+const Chevron = ({ open }: { open: boolean }) => (
+  <svg
+    className={`h-5 w-5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
+const Eyebrow = ({ children }: { children: ReactNode }) => (
+  <p className="text-xs font-semibold tracking-widest uppercase text-sage">{children}</p>
+);
+
+interface DayListProps {
+  track: PrayerTrack;
+  tracks: PrayerTrack[];
+  completedSessionIds: string[];
+  peekDayId: string | null;
+  onPeek: (sessionId: string | null) => void;
+  onStartSession: (session: PrayerSession) => void;
+}
+
+/** A track's days: open days start a session; tapping a locked day offers "Pray it now". */
+function DayList({
+  track,
+  tracks,
+  completedSessionIds,
+  peekDayId,
+  onPeek,
+  onStartSession,
+}: DayListProps) {
+  const next = getNextSession(track, completedSessionIds);
+  const finished = isTrackCompleted(track, completedSessionIds);
+
+  return (
+    <ol className="space-y-0.5" aria-label={`${track.title} days`}>
+      {track.sessions.map((session) => {
+        const done = completedSessionIds.includes(session.id);
+        const unlocked = isSessionUnlocked(tracks, session, completedSessionIds);
+
+        if (!unlocked) {
+          const peeking = peekDayId === session.id;
+          const peekId = `site-day-peek-${session.id}`;
+          return (
+            <li key={session.id}>
+              <button
+                type="button"
+                onClick={() => onPeek(peeking ? null : session.id)}
+                aria-expanded={peeking}
+                aria-controls={peekId}
+                className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface ${focusRing}`}
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted">
+                  <LockIcon />
+                </span>
+                <span className="min-w-0 flex-1 opacity-70">
+                  <span className="block text-sm font-medium text-charcoal">
+                    Day {session.dayNumber}: {session.title}
+                    <span className="sr-only"> (not open yet)</span>
+                  </span>
+                  <span className="block text-xs text-stone-muted">
+                    {session.scripture.reference}
+                  </span>
+                </span>
+              </button>
+              {peeking && (
+                <div
+                  id={peekId}
+                  className="mb-1 ml-12 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-surface/70 pr-1 pl-3"
+                >
+                  <span className="py-2 text-xs text-stone-muted">
+                    {getSessionLockReason(tracks, session, completedSessionIds)}.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onStartSession(session)}
+                    className={`inline-flex min-h-[48px] items-center rounded-lg px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
+                  >
+                    Pray it now
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        }
+
+        const isNext = !finished && session.id === next.id;
+        return (
+          <li key={session.id}>
+            <button
+              type="button"
+              onClick={() => onStartSession(session)}
+              className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface ${focusRing} ${
+                isNext ? 'bg-sage-soft/50' : ''
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-medium ${
+                  done
+                    ? 'bg-sage-soft text-sage'
+                    : 'border border-border-warm bg-paper text-stone-muted'
+                }`}
+              >
+                {done ? <CheckIcon className="h-4 w-4" /> : session.dayNumber}
+                {done && <span className="sr-only">Prayed: </span>}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-charcoal">
+                  Day {session.dayNumber}: {session.title}
+                </span>
+                <span className="block text-xs text-stone-muted">
+                  {session.scripture.reference}
+                </span>
+              </span>
+            </button>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 export function WebsiteHome({
-  courseTitle,
   tracks,
   rightNow,
   completedSessionIds,
-  completedCount,
+  dailyDay,
+  dailyMode,
+  durationMin,
+  prayedDailyToday,
   onOpenApp,
+  onChangeDailyMode,
+  onBeginDaily,
   onStartSession,
   onOpenTrack,
   onOpenMoment,
 }: WebsiteHomeProps) {
-  const [expandedTrackId, setExpandedTrackId] = useState<string | null>(null);
+  const [openTrackId, setOpenTrackId] = useState<string | null>(null);
   const [peekDayId, setPeekDayId] = useState<string | null>(null);
+  const [showAllThemes, setShowAllThemes] = useState(false);
+
+  const isDone = (id: string) => completedSessionIds.includes(id);
+  const toggleTrack = (trackId: string) => {
+    setOpenTrackId((prev) => (prev === trackId ? null : trackId));
+    setPeekDayId(null);
+  };
+
+  const { entry, held } = dailyDay;
+  const activeMode = DAILY_MODE_OPTIONS.find((m) => m.id === dailyMode) ?? DAILY_MODE_OPTIONS[0];
+
+  const [foundations, ...otherTracks] = tracks;
+  const foundationsDone = foundations ? isTrackCompleted(foundations, completedSessionIds) : false;
+
+  const featuredThemes = FEATURED_THEME_IDS.map((id) => MOMENT_THEMES.find((t) => t.id === id))
+    .filter((t): t is (typeof MOMENT_THEMES)[number] => Boolean(t));
+  const otherThemes = MOMENT_THEMES.filter((t) => !FEATURED_THEME_IDS.includes(t.id));
+  const shownThemes = showAllThemes ? [...featuredThemes, ...otherThemes] : featuredThemes;
 
   return (
     <div className="min-h-dvh bg-paper text-charcoal">
-      {/* Top Header */}
       <header className="sticky top-0 z-30 border-b border-border-warm/80 bg-paper/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-3">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-2">
           <a
             href="#top"
             className="inline-flex min-h-[48px] items-center font-serif text-lg tracking-tight text-charcoal"
           >
-            {courseTitle}
+            Quiet Prayer
           </a>
-
           <nav aria-label="Website sections" className="hidden items-center gap-6 md:flex">
-            <a
-              href="#approach"
-              className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
-            >
-              Approach
-            </a>
-            <a
-              href="#tracks"
-              className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
-            >
-              5 Tracks
-            </a>
-            <a
-              href="#themes"
-              className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
-            >
-              Every moment
-            </a>
+            {[
+              ['#tracks', 'Tracks'],
+              ['#themes', 'Every moment'],
+              ['#approach', 'Approach'],
+            ].map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
+              >
+                {label}
+              </a>
+            ))}
           </nav>
-
           <button
             type="button"
             onClick={onOpenApp}
-            className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl bg-sage px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-border-warm bg-card px-4 text-sm font-medium text-charcoal transition-colors hover:bg-surface ${focusRing}`}
           >
-            Open App
+            Open app
           </button>
         </div>
       </header>
 
       <main id="top">
-        {/* Hero */}
-        <section className="mx-auto max-w-4xl px-6 pt-16 pb-16 sm:pt-24 sm:pb-20">
-          <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-            Minimal Christian prayer prototype
-          </p>
-          <h1 className="mt-4 max-w-2xl font-serif text-4xl leading-[1.15] font-normal tracking-tight text-charcoal sm:text-5xl">
-            A quiet, unhurried path into Christian prayer.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-stone-muted">
-            Five progressive tracks—from ten Foundations days through Breath Prayer, Lectio
-            Divina, Evening Examen, and Practicing Silence—plus Today&rsquo;s verse through the
-            church year, 3-minute resets, and Scripture for every moment. No feeds, no accounts,
-            no streaks.
-          </p>
-
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <button
-              type="button"
-              onClick={onOpenApp}
-              className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-sage px-6 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+        {/* Hero: something to pray, before anything about the app */}
+        <section className="mx-auto grid max-w-4xl gap-8 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:items-start md:gap-12 md:pb-20">
+          <div className="md:pt-6">
+            <p
+              className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase"
+              style={{ color: dailyDay.color }}
             >
-              {completedCount > 0 ? 'Continue your quiet rhythm' : 'Take five quiet minutes'}
-            </button>
-            <a
-              href="#tracks"
-              className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-border-warm bg-card px-6 py-3 text-base font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-            >
-              Explore the 5 tracks
-            </a>
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{ backgroundColor: dailyDay.color }}
+                aria-hidden="true"
+              />
+              {dailyDay.label}
+            </p>
+            <h1 className="mt-4 font-serif text-[2.4rem] leading-[1.1] font-normal tracking-tight text-charcoal sm:text-5xl">
+              {DURATION_WORDS[durationMin]} quiet minutes with God
+            </h1>
+            <p className="mt-4 text-lg leading-relaxed text-stone-muted">
+              One verse, prayed slowly. No accounts, no streaks.
+            </p>
           </div>
 
-          <p className="mt-6 text-xs text-stone-muted">
-            Runs privately in your browser · Berean Standard Bible (BSB) · No accounts or tracking.
-          </p>
-        </section>
+          <section
+            aria-label={held ? 'Your verse' : "Today's verse"}
+            className="rounded-2xl border border-border-warm bg-card p-5 shadow-[0_1px_3px_rgba(35,34,32,0.04)] sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold tracking-wider uppercase text-sage">
+                {held ? 'Your verse' : "Today's verse"}
+              </span>
+              {prayedDailyToday && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-sage">
+                  <CheckIcon />
+                  Prayed today
+                </span>
+              )}
+            </div>
+            <blockquote className="mt-3">
+              <p className="font-serif text-lg leading-relaxed text-charcoal sm:text-xl">“{entry.text}”</p>
+              <footer className="mt-2 text-xs text-stone-muted">{entry.reference} · BSB</footer>
+            </blockquote>
 
-        {/* Evidence-Based Approach */}
-        <section
-          id="approach"
-          className="border-t border-border-warm/80 bg-card/55 py-16 sm:py-20"
-        >
-          <div className="mx-auto max-w-4xl px-6">
-            <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Evidence-based design
-            </p>
-            <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
-              Designed for real nervous systems and honest faith.
-            </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
-              Most prayer and mindfulness apps overwhelm beginners with sprawling catalogs or
-              fragile streaks. This prototype stays intentionally small—shaped by Scripture,
-              physiology, and trauma-informed guardrails.
+            <div role="group" aria-label="How to pray it" className="mt-5 grid grid-cols-4 gap-1.5">
+              {DAILY_MODE_OPTIONS.map((opt) => {
+                const pressed = opt.id === activeMode.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => onChangeDailyMode(opt.id)}
+                    className={`min-h-[40px] rounded-full border px-1 text-[13px] whitespace-nowrap transition-colors ${focusRing} ${
+                      pressed
+                        ? 'border-sage/50 bg-sage-soft font-medium text-sage-dark'
+                        : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
+                    }`}
+                  >
+                    {SHORT_MODE_LABELS[opt.id]}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-stone-muted" aria-live="polite">
+              {activeMode.hint}
             </p>
 
-            <div className="mt-10 grid gap-5 sm:grid-cols-2">
-              {PRINCIPLES.map((item) => (
-                <article
-                  key={item.title}
-                  className="rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_2px_rgba(35,34,32,0.03)]"
+            <button
+              type="button"
+              onClick={onBeginDaily}
+              className={`mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark ${focusRing}`}
+            >
+              Pray this verse · {durationMin} min
+            </button>
+          </section>
+
+          {/* For someone arriving in a hard moment */}
+          <div className="md:col-span-2">
+            <p className="text-sm font-medium text-charcoal">Need a moment right now?</p>
+            <div className="mt-2.5 grid grid-cols-3 gap-2 md:max-w-xl">
+              {rightNow.map((session) => (
+                <button
+                  key={session.id}
+                  type="button"
+                  onClick={() => onStartSession(session)}
+                  className={`flex min-h-[60px] flex-col justify-center rounded-xl border border-border-warm bg-card px-3 py-2 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
                 >
-                  <h3 className="font-serif text-xl font-normal text-charcoal">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2.5 text-sm leading-relaxed text-stone-muted">
-                    {item.body}
-                  </p>
-                </article>
+                  <span className="text-sm font-medium text-charcoal">{session.title}</span>
+                  <span className="text-xs text-stone-muted">3 min</span>
+                </button>
               ))}
             </div>
           </div>
         </section>
 
-        {/* 5 Progressive Tracks — Click any track to inspect its contents */}
-        <section id="tracks" className="border-t border-border-warm/80 py-16 sm:py-20">
+        {/* Tracks: Foundations first, then any path */}
+        <section id="tracks" className="border-t border-border-warm/80 py-14 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
-                <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-                  Foundations first · then any path
-                </p>
-                <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
-                  Five paths into quiet prayer
-                </h2>
-                <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-                  Select a track to see its days and Scripture. Begin with Foundations; after that,
-                  choose any path. Days open one at a time.
-                </p>
-              </div>
-            </div>
+            <Eyebrow>Tracks</Eyebrow>
+            <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
+              Learn to pray, one day at a time
+            </h2>
+            <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
+              Short guided paths that each teach one way to pray. Begin with Foundations; after
+              that, choose any path.
+            </p>
 
-            <div className="mt-8 space-y-3">
-              {tracks.map((track) => {
-                const unlocked = isTrackUnlocked(tracks, track.id, completedSessionIds);
-                const finished = isTrackCompleted(track, completedSessionIds);
-                const lockReason = getTrackLockReason(tracks, track.id, completedSessionIds);
-                const doneCount = track.sessions.filter((s) =>
-                  completedSessionIds.includes(s.id)
-                ).length;
-                const isExpanded = expandedTrackId === track.id;
-                const panelId = `site-track-panel-${track.id}`;
-
+            <div className="mt-8 grid gap-6 md:grid-cols-2 md:items-start">
+              {foundations && (() => {
+                const next = getNextSession(foundations, completedSessionIds);
+                const doneCount = foundations.sessions.filter((s) => isDone(s.id)).length;
+                const started = doneCount > 0 && !foundationsDone;
+                const open = openTrackId === foundations.id;
+                const panelId = `site-track-panel-${foundations.id}`;
                 return (
-                  <div
-                    key={track.id}
-                    className={`overflow-hidden rounded-2xl border bg-card transition-colors ${
-                      unlocked ? 'border-border-warm' : 'border-border-warm/70 bg-card/70'
-                    }`}
-                  >
+                  <div className="rounded-2xl border border-border-warm bg-card p-5">
+                    <p className="flex items-center gap-1 text-xs text-stone-muted">
+                      {foundationsDone && <CheckIcon className="h-3.5 w-3.5 text-sage" />}
+                      {foundationsDone ? 'Walked through' : started ? `${doneCount} of ${foundations.sessions.length} days prayed` : 'Start here'}
+                      {' · '}
+                      {foundations.sessions.length} days · {foundations.defaultDurationMin} min
+                    </p>
+                    <h3 className="mt-1.5 font-serif text-2xl font-normal text-charcoal">
+                      {foundations.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-stone-muted">
+                      {foundationsDone ? 'Day 1' : `Day ${next.dayNumber}`} · {next.title} ·{' '}
+                      {next.scripture.reference}
+                    </p>
                     <button
                       type="button"
-                      onClick={() => {
-                        setExpandedTrackId(isExpanded ? null : track.id);
-                        setPeekDayId(null);
-                      }}
-                      aria-expanded={isExpanded}
-                      aria-controls={panelId}
-                      className="flex min-h-[88px] w-full items-start justify-between gap-4 p-5 text-left transition-colors hover:bg-surface/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage"
+                      onClick={() => onOpenTrack(foundations)}
+                      className={`mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark ${focusRing}`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                          <span
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase ${
-                              unlocked ? 'text-sage' : 'text-stone-muted'
-                            }`}
-                          >
-                            {!unlocked && <LockIcon />}
-                            {finished && <CheckIcon />}
-                            Track {track.order}
-                            {track.eveningSuggested ? ' · Evening' : ''}
-                          </span>
-                          <span className="text-xs text-stone-muted">
-                            {track.sessions.length} days · {track.defaultDurationMin} min
-                          </span>
-                          {unlocked && doneCount > 0 && !finished && (
-                            <span className="text-xs font-medium text-sage">
-                              {doneCount} of {track.sessions.length} done
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="mt-1.5 font-serif text-xl font-normal text-charcoal">
-                          {track.title}
-                        </h3>
-                        <p className="mt-1 text-sm leading-relaxed text-stone-muted">
-                          {track.tagline}
-                        </p>
-                      </div>
-                      <span className="flex shrink-0 items-center gap-1 pt-1 text-xs font-medium text-stone-muted">
-                        {isExpanded ? 'Hide days' : 'View days'}
-                        <svg
-                          className={`h-5 w-5 transition-transform duration-200 ${
-                            isExpanded ? 'rotate-180' : ''
-                          }`}
-                          viewBox="0 0 20 20"
-                          fill="currentColor"
-                          aria-hidden="true"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                      </span>
+                      {started
+                        ? `Continue · Day ${next.dayNumber}`
+                        : foundationsDone
+                          ? 'Begin again'
+                          : 'Begin Day 1'}
                     </button>
-
-                    {isExpanded && (
-                      <div
-                        id={panelId}
-                        className="border-t border-border-warm/70 bg-paper/55 px-5 pt-4 pb-5"
-                      >
-                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-xs text-stone-muted">
-                            {unlocked
-                              ? 'Days open one at a time.'
-                              : `${lockReason}. Prayed it before? Tap any day to open it.`}
-                          </p>
-                          {unlocked && (
-                            <button
-                              type="button"
-                              onClick={() => onOpenTrack(track)}
-                              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-sage px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                            >
-                              {doneCount > 0 && !finished
-                                ? `Continue ${track.shortTitle}`
-                                : finished
-                                  ? `Revisit ${track.shortTitle}`
-                                  : `Begin ${track.shortTitle}`}
-                            </button>
-                          )}
-                        </div>
-
-                        <ol className="grid gap-2.5 sm:grid-cols-2">
-                          {track.sessions.map((session) => {
-                            const sessionUnlocked = isSessionUnlocked(
-                              tracks,
-                              session,
-                              completedSessionIds
-                            );
-                            const sessionDone = completedSessionIds.includes(session.id);
-                            const reason = getSessionLockReason(
-                              tracks,
-                              session,
-                              completedSessionIds
-                            );
-
-                            if (!sessionUnlocked) {
-                              const peeking = peekDayId === session.id;
-                              const peekId = `site-day-peek-${session.id}`;
-                              return (
-                                <li key={session.id}>
-                                  <button
-                                    type="button"
-                                    onClick={() => setPeekDayId(peeking ? null : session.id)}
-                                    aria-expanded={peeking}
-                                    aria-controls={peekId}
-                                    className="flex min-h-[76px] w-full flex-col justify-between rounded-xl border border-border-warm/60 bg-surface/45 p-3.5 text-left transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                                  >
-                                    <div className="flex w-full items-center justify-between gap-2 opacity-75">
-                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-muted">
-                                        <LockIcon className="h-3.5 w-3.5" />
-                                        Day {session.dayNumber}
-                                        <span className="sr-only"> (not open yet)</span>
-                                      </span>
-                                      <span className="text-xs text-stone-muted">
-                                        {session.scripture.reference}
-                                      </span>
-                                    </div>
-                                    <span className="mt-1 font-serif text-base text-charcoal/75">
-                                      {session.title}
-                                    </span>
-                                  </button>
-                                  {peeking && (
-                                    <div
-                                      id={peekId}
-                                      className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-surface/70 pl-3 pr-1"
-                                    >
-                                      <span className="py-2 text-xs text-stone-muted">{reason}.</span>
-                                      <button
-                                        type="button"
-                                        onClick={() => onStartSession(session)}
-                                        className="inline-flex min-h-[48px] items-center rounded-lg px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                                      >
-                                        Pray it now
-                                      </button>
-                                    </div>
-                                  )}
-                                </li>
-                              );
-                            }
-
-                            return (
-                              <li key={session.id}>
-                                <button
-                                  type="button"
-                                  onClick={() => onStartSession(session)}
-                                  className="flex min-h-[76px] w-full flex-col justify-between rounded-xl border border-border-warm bg-card p-3.5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                                >
-                                  <div className="flex w-full items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
-                                      {sessionDone && <CheckIcon />}
-                                      Day {session.dayNumber}
-                                    </span>
-                                    <span className="text-xs font-medium text-stone-muted">
-                                      {session.scripture.reference}
-                                    </span>
-                                  </div>
-                                  <span className="mt-1 font-serif text-base text-charcoal">
-                                    {session.title}
-                                  </span>
-                                  <span className="mt-0.5 text-xs leading-relaxed text-stone-muted">
-                                    {session.focus}
-                                  </span>
-                                </button>
-                              </li>
-                            );
-                          })}
-                        </ol>
+                    <button
+                      type="button"
+                      onClick={() => toggleTrack(foundations.id)}
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      className={`mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-medium text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
+                    >
+                      {open ? 'Hide the days' : `See all ${foundations.sessions.length} days`}
+                      <Chevron open={open} />
+                    </button>
+                    {open && (
+                      <div id={panelId} className="mt-1">
+                        <DayList
+                          track={foundations}
+                          tracks={tracks}
+                          completedSessionIds={completedSessionIds}
+                          peekDayId={peekDayId}
+                          onPeek={setPeekDayId}
+                          onStartSession={onStartSession}
+                        />
                       </div>
                     )}
                   </div>
                 );
-              })}
-            </div>
+              })()}
 
-            {/* 3 Right Now Resets */}
-            <div className="mt-12">
-              <p className="text-xs font-semibold tracking-widest uppercase text-stone-muted">
-                Right Now · 3-minute immediate resets (always open)
-              </p>
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                {rightNow.map((session) => (
-                  <button
-                    key={session.id}
-                    type="button"
-                    onClick={() => onStartSession(session)}
-                    className="flex min-h-[116px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <h3 className="font-serif text-xl font-normal text-charcoal">
-                        {session.title}
-                      </h3>
-                      <span className="text-xs font-medium text-sage">
-                        {session.scripture.reference}
+              <div>
+                <p className="text-sm text-stone-muted">
+                  Then choose any path
+                  {!foundationsDone && (
+                    <>
+                      {' · '}
+                      <span className="inline-flex items-center gap-1 align-middle">
+                        <LockIcon className="h-3 w-3" />
+                        opens after Foundations
                       </span>
-                    </div>
-                    <p className="mt-2 text-sm leading-relaxed text-stone-muted">
-                      {session.focus}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Scripture for Every Moment: 19 themes & 135 BSB verses in four groups */}
-        <section
-          id="themes"
-          className="border-t border-border-warm/80 bg-card/55 py-16 sm:py-20"
-        >
-          <div className="mx-auto max-w-4xl px-6">
-            <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Scripture for every moment · always open
-            </p>
-            <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
-              Pray what you&rsquo;re carrying.
-            </h2>
-            <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
-              {MOMENT_THEMES.length} moments of life, from joy to grief to growing older, with{' '}
-              {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly. Read and rest,
-              breathe a few words, stay with one word, or sit in silence. Verses that are often
-              misread come with a short note on their context.
-            </p>
-
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {MOMENT_GROUPS.map((group) => (
-                <div key={group.id} className="rounded-2xl border border-border-warm bg-card p-6">
-                  <h3
-                    id={`site-moment-group-${group.id}`}
-                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
-                  >
-                    {group.title}
-                  </h3>
-                  <ul
-                    aria-labelledby={`site-moment-group-${group.id}`}
-                    className="mt-2 divide-y divide-border-warm/70"
-                  >
-                    {group.themes.map((theme) => (
-                      <li key={theme.id}>
+                    </>
+                  )}
+                </p>
+                <ul className="mt-2 divide-y divide-border-warm/80 border-y border-border-warm/80">
+                  {otherTracks.map((track) => {
+                    const unlocked = isTrackUnlocked(tracks, track.id, completedSessionIds);
+                    const finished = isTrackCompleted(track, completedSessionIds);
+                    const doneCount = track.sessions.filter((s) => isDone(s.id)).length;
+                    const next = getNextSession(track, completedSessionIds);
+                    const open = openTrackId === track.id;
+                    const panelId = `site-track-panel-${track.id}`;
+                    return (
+                      <li key={track.id}>
                         <button
                           type="button"
-                          onClick={() => onOpenMoment(theme.id)}
-                          className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-lg py-3 text-left transition-colors hover:text-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                          onClick={() => toggleTrack(track.id)}
+                          aria-expanded={open}
+                          aria-controls={panelId}
+                          className={`flex min-h-[64px] w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-surface/50 ${focusRing} focus-visible:-outline-offset-2`}
                         >
-                          <span>
-                            <span className="block font-serif text-lg font-normal text-charcoal">
-                              {theme.title}
+                          <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-x-2 text-base font-medium text-charcoal">
+                              {track.title}
+                              {track.eveningSuggested && (
+                                <span className="text-xs font-normal text-stone-muted">
+                                  · evenings
+                                </span>
+                              )}
                             </span>
-                            <span className="block text-sm leading-snug text-stone-muted">
-                              {theme.line}
+                            <span className="mt-0.5 block text-xs leading-snug text-stone-muted">
+                              {track.tagline}
                             </span>
                           </span>
-                          <span className="shrink-0 text-xs font-medium text-sage">
-                            {theme.verses.length} verses
+                          <span className="flex shrink-0 items-center gap-1 text-xs text-stone-muted">
+                            {!unlocked && <LockIcon />}
+                            {finished && <CheckIcon className="h-3.5 w-3.5 text-sage" />}
+                            {unlocked && doneCount > 0 && !finished
+                              ? `${doneCount} of ${track.sessions.length}`
+                              : `${track.sessions.length} days`}
+                            <Chevron open={open} />
                           </span>
                         </button>
+                        {open && (
+                          <div id={panelId} className="pb-4">
+                            {unlocked ? (
+                              <button
+                                type="button"
+                                onClick={() => onOpenTrack(track)}
+                                className={`mb-2 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-sage/50 bg-sage-soft px-4 text-sm font-medium text-sage-dark transition-colors hover:bg-sage-soft/70 ${focusRing}`}
+                              >
+                                {doneCount > 0 && !finished
+                                  ? `Continue · Day ${next.dayNumber}`
+                                  : finished
+                                    ? 'Begin again'
+                                    : 'Begin Day 1'}
+                              </button>
+                            ) : (
+                              <p className="mb-2 rounded-xl bg-surface/60 px-3.5 py-2.5 text-xs leading-relaxed text-stone-muted">
+                                {getTrackLockReason(tracks, track.id, completedSessionIds)}.
+                                Prayed it before? Tap any day to open it.
+                              </p>
+                            )}
+                            <DayList
+                              track={track}
+                              tracks={tracks}
+                              completedSessionIds={completedSessionIds}
+                              peekDayId={peekDayId}
+                              onPeek={setPeekDayId}
+                              onStartSession={onStartSession}
+                            />
+                          </div>
+                        )}
                       </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
+                    );
+                  })}
+                </ul>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Honest Boundaries & Final CTA */}
-        <section className="border-t border-border-warm/80 py-16 sm:py-20">
+        {/* Scripture for every moment */}
+        <section id="themes" className="border-t border-border-warm/80 bg-card/55 py-14 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
-            <div className="rounded-2xl border border-border-warm bg-card p-7 sm:p-10">
-              <h2 className="font-serif text-2xl leading-snug font-normal text-charcoal sm:text-3xl">
-                Ready for five quiet minutes?
-              </h2>
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-stone-muted">
-                Begin Day 1 or pray Today&rsquo;s verse right in your browser—complete with a
-                spoken guide, ambient hymn pad, selectable breathing rhythms, and private closing
-                prayer.
-              </p>
+            <Eyebrow>Scripture for every moment</Eyebrow>
+            <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
+              Pray what you&rsquo;re carrying
+            </h2>
+            <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
+              {MOMENT_THEMES.length} moments of life, from grief to joy to growing older, with{' '}
+              {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
+            </p>
 
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={onOpenApp}
-                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-sage px-6 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                >
-                  Open the Prayer App
-                </button>
-              </div>
+            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Moments">
+              {shownThemes.map((theme) => (
+                <li key={theme.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpenMoment(theme.id)}
+                    className={`inline-flex min-h-[44px] items-center rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
+                  >
+                    {theme.title}
+                  </button>
+                </li>
+              ))}
+              {otherThemes.length > 0 && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllThemes((v) => !v)}
+                    aria-expanded={showAllThemes}
+                    className={`inline-flex min-h-[44px] items-center rounded-full border border-dashed border-border-warm px-4 text-sm text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
+                  >
+                    {showAllThemes ? 'Show fewer' : `+${otherThemes.length} more`}
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+        </section>
 
-              <p className="mt-6 border-t border-border-warm pt-5 text-xs leading-relaxed text-stone-muted">
-                <strong className="font-semibold text-charcoal">Honest boundaries:</strong> This
-                prototype supports everyday Christian prayer rhythms and is not a substitute for
-                medical care, ERP for OCD, or trauma therapy. If you are carrying severe distress
-                in the US, call or text <strong className="font-semibold text-charcoal">988</strong>{' '}
-                anytime for free, confidential support.
-              </p>
-            </div>
+        {/* What makes it different */}
+        <section id="approach" className="border-t border-border-warm/80 py-14 sm:py-20">
+          <div className="mx-auto max-w-4xl px-6">
+            <Eyebrow>Approach</Eyebrow>
+            <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
+              Made for real nervous systems and honest faith
+            </h2>
+            <ul className="mt-8 grid gap-6 sm:grid-cols-3">
+              {PROMISES.map((item) => (
+                <li key={item.title} className="border-t-2 border-sage/40 pt-4">
+                  <h3 className="font-serif text-lg font-normal text-charcoal">{item.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">{item.body}</p>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
       </main>
 
       <footer className="border-t border-border-warm/80 py-8">
-        <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-2 px-6 text-xs text-stone-muted sm:flex-row sm:items-center">
-          <span>{courseTitle} · Berean Standard Bible (BSB, Public Domain)</span>
-          <span>No accounts · No analytics · Local storage only</span>
+        <div className="mx-auto max-w-4xl space-y-3 px-6 text-xs leading-relaxed text-stone-muted">
+          <p>
+            Quiet Prayer supports everyday Christian prayer. It is not a substitute for medical
+            care, ERP for OCD, or trauma therapy. If you are carrying severe distress in the US,
+            call or text <strong className="font-semibold text-charcoal">988</strong> anytime for
+            free, confidential support.
+          </p>
+          <p>Berean Standard Bible (public domain) · No accounts · No analytics · Stays on this device</p>
         </div>
       </footer>
     </div>

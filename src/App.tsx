@@ -300,11 +300,6 @@ export default function App() {
     [route, progress.dailyMode]
   );
 
-  const completedTotalCount = useMemo(
-    () => progress.completedSessionIds.length,
-    [progress.completedSessionIds]
-  );
-
   const handleSelectTrack = useCallback((trackId: string) => {
     setProgress((prev) => updatePreferences(prev, { activeTrackId: trackId }));
   }, []);
@@ -445,12 +440,16 @@ export default function App() {
   if (route.view === 'website') {
     return (
       <WebsiteHome
-        courseTitle={catalog.courseTitle}
         tracks={catalog.tracks}
         rightNow={catalog.rightNow}
         completedSessionIds={progress.completedSessionIds}
-        completedCount={completedTotalCount}
+        dailyDay={dailyDay}
+        dailyMode={progress.dailyMode}
+        durationMin={progress.preferredDurationMin}
+        prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
         onOpenApp={() => pushRoute('#app/today')}
+        onChangeDailyMode={handleChangeDailyMode}
+        onBeginDaily={handleOpenDaily}
         onStartSession={handleOpenSessionFromWebsite}
         onOpenTrack={handleOpenTrackFromWebsite}
         onOpenMoment={handleOpenMoment}

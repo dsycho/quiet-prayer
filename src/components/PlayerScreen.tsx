@@ -3,6 +3,7 @@ import { QuietAudioEngine } from '../lib/audioEngine';
 import { BREATHING_PATTERNS } from '../lib/breathing';
 import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
 import { QuietVoiceGuide, type VoiceOption } from '../lib/voiceGuide';
+import { ScreenWakeLock } from '../lib/wakeLock';
 import type {
   BreathingPatternId,
   CheckInTag,
@@ -76,6 +77,7 @@ export function PlayerScreen({
 
   const audioRef = useRef<QuietAudioEngine | null>(null);
   const voiceRef = useRef<QuietVoiceGuide | null>(null);
+  const wakeLockRef = useRef<ScreenWakeLock | null>(null);
   const bellRungIndexRef = useRef<number | null>(null);
   const spokenCueIndexRef = useRef<number | null>(null);
   const completedRef = useRef(false);
@@ -92,11 +94,15 @@ export function PlayerScreen({
       setVoiceOptions(options);
       setSelectedVoiceName(activeName);
     });
+    const wakeLock = new ScreenWakeLock();
     audioRef.current = engine;
     voiceRef.current = voice;
+    wakeLockRef.current = wakeLock;
     return () => {
+      wakeLock.dispose();
       voice.dispose();
       engine.dispose();
+      wakeLockRef.current = null;
       voiceRef.current = null;
       audioRef.current = null;
     };
@@ -115,6 +121,15 @@ export function PlayerScreen({
       audioRef.current?.setDucked(false);
     }
   }, [voiceGuideEnabled]);
+
+  // Keep screen awake during active meditation; release on pause or completion
+  useEffect(() => {
+    if (isPlaying && !isFinished) {
+      wakeLockRef.current?.acquire();
+    } else {
+      wakeLockRef.current?.release();
+    }
+  }, [isPlaying, isFinished]);
 
   // Smooth playback timer using monotonic timestamps
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import sessionsJson from './data/sessions.json';
 import { PlayerScreen } from './components/PlayerScreen';
 import { RightNowScreen } from './components/RightNowScreen';
@@ -22,45 +22,131 @@ import type {
 } from './types/prayer';
 
 const catalog = sessionsJson as SessionsCatalog;
+const allSessions: PrayerSession[] = [
+  ...catalog.foundations,
+  ...catalog.rightNow,
+  ...catalog.themes,
+];
 
-type RootView = 'website' | 'app';
+function findSessionById(id: string): PrayerSession | undefined {
+  return allSessions.find((s) => s.id === id);
+}
 
-function getInitialRootView(): RootView {
-  if (typeof window === 'undefined') return 'website';
-  return window.location.hash.startsWith('#app') ? 'app' : 'website';
+type AppRoute =
+  | { view: 'website' }
+  | { view: 'app'; screen: 'today' }
+  | { view: 'app'; screen: 'right-now' }
+  | { view: 'app'; screen: 'player'; session: PrayerSession };
+
+function parseHashRoute(rawHash: string): AppRoute {
+  const hash = rawHash.replace(/^#/, '');
+  if (!hash || (!hash.startsWith('app') && hash !== 'app')) {
+    return { view: 'website' };
+  }
+  if (hash === 'app' || hash === 'app/' || hash === 'app/today') {
+    return { view: 'app', screen: 'today' };
+  }
+  if (hash === 'app/right-now') {
+    return { view: 'app', screen: 'right-now' };
+  }
+  if (hash.startsWith('app/player/')) {
+    const sessionId = decodeURIComponent(hash.slice('app/player/'.length));
+    const found = findSessionById(sessionId);
+    if (found) {
+      return { view: 'app', screen: 'player', session: found };
+    }
+  }
+  return { view: 'app', screen: 'today' };
+}
+
+function getHashForScreen(screen: ScreenId, sessionId?: string): string {
+  if (screen === 'today') return '#app/today';
+  if (screen === 'right-now') return '#app/right-now';
+  return `#app/player/${encodeURIComponent(sessionId ?? catalog.foundations[0].id)}`;
 }
 
 export default function App() {
-  const [rootView, setRootView] = useState<RootView>(getInitialRootView);
-  const [screen, setScreen] = useState<ScreenId>('today');
-  const [returnScreen, setReturnScreen] = useState<'today' | 'right-now'>('today');
-  const [activeSession, setActiveSession] = useState<PrayerSession>(catalog.foundations[0]);
-  const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(5);
+  const [route, setRoute] = useState<AppRoute>(() =>
+    typeof window === 'undefined' ? { view: 'website' } : parseHashRoute(window.location.hash)
+  );
+  const [returnScreen, setReturnScreen] = useState<'today' | 'right-now'>(() => {
+    const initial =
+      typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
+    if (initial.view === 'app' && initial.screen === 'player') {
+      return initial.session.category === 'foundation' ? 'today' : 'right-now';
+    }
+    return 'today';
+  });
   const [progress, setProgress] = useState<PrayerProgress>(() => loadProgress());
+  const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(() => {
+    const initial =
+      typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
+    if (initial.view === 'app' && initial.screen === 'player') {
+      return initial.session.category === 'foundation'
+        ? loadProgress().preferredDurationMin
+        : initial.session.defaultDurationMin;
+    }
+    return loadProgress().preferredDurationMin;
+  });
 
-  // Keep browser Back/Forward aligned cleanly with #app vs website home
+  // Track in-app hash history so tapping the header Back button pops cleanly
+  // without creating duplicate history loops for the phone's hardware Back button.
+  const historyStackRef = useRef<string[]>([]);
+
+  // Normalize bare #app into #app/today in-place so Back works predictably
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash === '#app' || window.location.hash === '#app/') {
+      window.history.replaceState(null, '', '#app/today');
+    }
+  }, []);
+
   useEffect(() => {
     const onHashChange = () => {
-      setRootView(window.location.hash.startsWith('#app') ? 'app' : 'website');
+      const nextHash = window.location.hash;
+      const nextRoute = parseHashRoute(nextHash);
+
+      // Sync our lightweight stack if user navigated via browser/phone Back
+      const stack = historyStackRef.current;
+      if (stack.length > 0 && stack[stack.length - 1] === nextHash) {
+        stack.pop();
+      }
+
+      if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
+        setReturnScreen(nextRoute.session.category === 'foundation' ? 'today' : 'right-now');
+        setPlayerDuration((prev) =>
+          nextRoute.session.category === 'foundation'
+            ? prev
+            : nextRoute.session.defaultDurationMin
+        );
+      }
+
+      setRoute(nextRoute);
+      if (nextRoute.view === 'app') {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
     };
+
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  const navigateToApp = useCallback(() => {
-    if (typeof window !== 'undefined' && !window.location.hash.startsWith('#app')) {
-      window.location.hash = 'app';
-    }
-    setRootView('app');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+  const pushHash = useCallback((targetHash: string) => {
+    if (typeof window === 'undefined') return;
+    const currentHash = window.location.hash;
+    if (currentHash === targetHash) return;
+    historyStackRef.current.push(currentHash);
+    window.location.hash = targetHash;
   }, []);
 
-  const navigateToWebsite = useCallback(() => {
-    if (typeof window !== 'undefined' && window.location.hash.startsWith('#app')) {
-      window.location.hash = '';
+  const navigateBackTo = useCallback((fallbackHash: string) => {
+    if (typeof window === 'undefined') return;
+    const stack = historyStackRef.current;
+    if (stack.length > 0 && stack[stack.length - 1] === fallbackHash) {
+      window.history.back();
+      return;
     }
-    setRootView('website');
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.location.hash = fallbackHash;
   }, []);
 
   const nextFoundationSession = useMemo(() => {
@@ -78,24 +164,20 @@ export default function App() {
 
   const handleOpenFoundation = useCallback(
     (session: PrayerSession) => {
-      setActiveSession(session);
       setReturnScreen('today');
       setPlayerDuration(progress.preferredDurationMin);
-      setScreen('player');
-      navigateToApp();
+      pushHash(getHashForScreen('player', session.id));
     },
-    [progress.preferredDurationMin, navigateToApp]
+    [progress.preferredDurationMin, pushHash]
   );
 
   const handleOpenRightNowOrTheme = useCallback(
     (session: PrayerSession) => {
-      setActiveSession(session);
       setReturnScreen('right-now');
       setPlayerDuration(session.defaultDurationMin);
-      setScreen('player');
-      navigateToApp();
+      pushHash(getHashForScreen('player', session.id));
     },
-    [navigateToApp]
+    [pushHash]
   );
 
   const handleOpenSessionFromWebsite = useCallback(
@@ -145,7 +227,7 @@ export default function App() {
     setProgress((prev) => saveCheckInTag(prev, sessionId, tag));
   }, []);
 
-  if (rootView === 'website') {
+  if (route.view === 'website') {
     return (
       <WebsiteHome
         courseTitle={catalog.courseTitle}
@@ -153,28 +235,26 @@ export default function App() {
         rightNow={catalog.rightNow}
         themes={catalog.themes}
         completedCount={completedFoundationCount}
-        onOpenApp={() => {
-          setScreen('today');
-          navigateToApp();
-        }}
+        onOpenApp={() => pushHash('#app/today')}
         onStartSession={handleOpenSessionFromWebsite}
       />
     );
   }
 
-  if (screen === 'right-now') {
+  if (route.screen === 'right-now') {
     return (
       <RightNowScreen
         resets={catalog.rightNow}
         themes={catalog.themes}
         completedSessionIds={progress.completedSessionIds}
         onSelectSession={handleOpenRightNowOrTheme}
-        onBackToToday={() => setScreen('today')}
+        onBackToToday={() => navigateBackTo('#app/today')}
       />
     );
   }
 
-  if (screen === 'player') {
+  if (route.screen === 'player') {
+    const activeSession = route.session;
     return (
       <PlayerScreen
         key={activeSession.id}
@@ -188,7 +268,9 @@ export default function App() {
         savedReflection={progress.reflections[activeSession.id]?.note ?? ''}
         savedCheckIn={progress.checkIns[activeSession.id]}
         backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
-        onBack={() => setScreen(returnScreen)}
+        onBack={() =>
+          navigateBackTo(returnScreen === 'right-now' ? '#app/right-now' : '#app/today')
+        }
         onChangeDuration={handleChangeDuration}
         onChangeAmbientVolume={handleChangeAmbientVolume}
         onToggleOpenEyesMode={handleToggleOpenEyesMode}
@@ -208,8 +290,8 @@ export default function App() {
       nextSession={nextFoundationSession}
       progress={progress}
       onStartSession={handleOpenFoundation}
-      onOpenRightNow={() => setScreen('right-now')}
-      onOpenWebsite={navigateToWebsite}
+      onOpenRightNow={() => pushHash('#app/right-now')}
+      onOpenWebsite={() => navigateBackTo('')}
     />
   );
 }

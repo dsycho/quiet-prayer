@@ -115,12 +115,59 @@ const SLANE_CHORDS: ChordEvent[] = [
   { beat: 51, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 9.5 },
 ];
 
+interface NavigatorWithAudioSession extends Navigator {
+  audioSession?: {
+    type: 'auto' | 'playback' | 'transient' | 'transient-solo' | 'ambient' | 'play-and-record';
+  };
+}
+
+/**
+ * Generates an in-memory 1-second silent 8-bit PCM WAV Blob URL (zero external files).
+ * Playing a silent looping <audio playsinline> element during Web Audio playback
+ * switches iOS Safari from the "ambient" category (muted by the hardware ringer switch)
+ * to the "playback" category so the hymn pad and chime remain audible in silent mode.
+ */
+function createSilentWavBlobUrl(): string | null {
+  if (typeof Blob === 'undefined' || typeof URL === 'undefined') return null;
+  const sampleRate = 8000;
+  const dataSize = sampleRate; // 1 second of 8-bit mono PCM
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeAscii = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeAscii(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeAscii(8, 'WAVE');
+  writeAscii(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // Mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate, true); // Byte rate
+  view.setUint16(32, 1, true); // Block align
+  view.setUint16(34, 8, true); // Bits per sample
+  writeAscii(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  // 128 is digital zero (silence) in unsigned 8-bit PCM
+  new Uint8Array(buffer, 44).fill(128);
+
+  return URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+}
+
 export class QuietAudioEngine {
   private ctx: AudioContext | null = null;
   private hymnMasterGain: GainNode | null = null;
   private padBus: GainNode | null = null;
   private melodyBus: GainNode | null = null;
   private reverbInput: GainNode | null = null;
+  private iosSilentAudio: HTMLAudioElement | null = null;
+  private iosSilentBlobUrl: string | null = null;
   private isPlayingHymn = false;
   private volume = 0.35;
   private isDucked = false;
@@ -131,6 +178,50 @@ export class QuietAudioEngine {
   private nextLoopEpochSec = 0;
   private scheduledMelodyIdx = 0;
   private scheduledChordIdx = 0;
+
+  private enablePlaybackAudioSession(): void {
+    if (typeof window === 'undefined') return;
+
+    // 1. Modern iOS 17+ Safari AudioSession API
+    try {
+      const nav = navigator as NavigatorWithAudioSession;
+      if (nav.audioSession && nav.audioSession.type !== 'playback') {
+        nav.audioSession.type = 'playback';
+      }
+    } catch {
+      // Ignore if unsupported
+    }
+
+    // 2. Universal iOS Safari fallback: silent looping <audio playsinline> element
+    if (!this.iosSilentAudio && typeof Audio !== 'undefined') {
+      const blobUrl = createSilentWavBlobUrl();
+      if (blobUrl) {
+        this.iosSilentBlobUrl = blobUrl;
+        const el = new Audio(blobUrl);
+        el.loop = true;
+        el.preload = 'auto';
+        el.setAttribute('playsinline', '');
+        el.setAttribute('x-webkit-airplay', 'deny');
+        this.iosSilentAudio = el;
+      }
+    }
+
+    if (this.iosSilentAudio && this.iosSilentAudio.paused) {
+      void this.iosSilentAudio.play().catch(() => {
+        // Ignore if autoplay blocked outside direct user gesture
+      });
+    }
+  }
+
+  private pausePlaybackAudioSession(): void {
+    if (this.iosSilentAudio && !this.iosSilentAudio.paused) {
+      try {
+        this.iosSilentAudio.pause();
+      } catch {
+        // Ignore
+      }
+    }
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -403,6 +494,7 @@ export class QuietAudioEngine {
 
   public startHymn(volume: number): void {
     this.volume = Math.max(0, Math.min(1, volume));
+    this.enablePlaybackAudioSession();
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -458,6 +550,7 @@ export class QuietAudioEngine {
 
   public pauseHymn(): void {
     this.isPlayingHymn = false;
+    this.pausePlaybackAudioSession();
     if (this.schedulerTimer !== null) {
       window.clearInterval(this.schedulerTimer);
       this.schedulerTimer = null;
@@ -478,6 +571,7 @@ export class QuietAudioEngine {
    * Warm D-major singing-bowl chime routed softly into the chapel reverb.
    */
   public playChime(): void {
+    this.enablePlaybackAudioSession();
     const ctx = this.ensureContext();
     if (!ctx) return;
     this.setupHymnBus(ctx);
@@ -513,6 +607,14 @@ export class QuietAudioEngine {
 
   public dispose(): void {
     this.pauseHymn();
+    if (this.iosSilentAudio) {
+      this.iosSilentAudio.src = '';
+      this.iosSilentAudio = null;
+    }
+    if (this.iosSilentBlobUrl && typeof URL !== 'undefined') {
+      URL.revokeObjectURL(this.iosSilentBlobUrl);
+      this.iosSilentBlobUrl = null;
+    }
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;

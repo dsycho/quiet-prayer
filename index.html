@@ -4,10 +4,95 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F7F4EE" />
-    <title>Foundations of Quiet Prayer</title>
+    <title>Foundations of Quiet Prayer — Minimal Progressive Christian Prayer App</title>
+    <meta
+      name="description"
+      content="A minimal, calm, progressive Christian prayer web app prototype and website. Ten sequential foundation days, 3-minute Right Now resets, and 8 Scripture-for-Every-Moment themes anchored in single public-domain Berean Standard Bible (BSB) verses, with selectable 6/min, Box (4-4-4-4), and 4-7-8 breathing pacers, a soft ambient hymn pad, spoken voice guidance, trauma-safe open-eyes grounding, and private closing prayer responses."
+    />
+    <meta property="og:title" content="Foundations of Quiet Prayer" />
+    <meta
+      property="og:description"
+      content="A quiet, unhurried path into Christian prayer—Scripture-anchored in single BSB verses, rhythmically paced (6/min, Box, 4-7-8), trauma-safe, scrupulosity-aware, and free of streak shame."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dsycho.github.io/quiet-prayer/" />
+    <meta name="twitter:card" content="summary" />
+    <link rel="canonical" href="https://dsycho.github.io/quiet-prayer/" />
   </head>
   <body class="bg-paper text-charcoal antialiased selection:bg-sage-soft selection:text-charcoal">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Static semantic overview for non-JS readers, AI assistants, and search engines; replaced seamlessly when React mounts -->
+      <main style="max-width:48rem;margin:0 auto;padding:2.5rem 1.5rem;font-family:Georgia,serif;color:#232220;background:#F7F4EE;line-height:1.6;">
+        <p style="font-family:system-ui,sans-serif;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;color:#4F6351;">
+          Minimal Christian Prayer Prototype
+        </p>
+        <h1>Foundations of Quiet Prayer</h1>
+        <p>
+          A quiet, unhurried path into Christian prayer—built like a sequential ten-day foundation,
+          not a devotional feed, social network, or guilt-driven streak tracker. Every session
+          meditates on a single verbatim verse from the public-domain Berean Standard Bible (BSB)
+          with gentle spoken guidance, a soft ambient chapel-reverb hymn pad (&ldquo;Be Thou My
+          Vision&rdquo; / Slane), selectable breathing rhythms, and space to respond with a private
+          closing prayer stored only on your device.
+        </p>
+
+        <h2>Evidence-Based Design &amp; Guardrails</h2>
+        <ul>
+          <li><strong>Scripture-Anchored Meditation (BSB):</strong> Meditate on one real public-domain BSB verse per session—never syncretistic &ldquo;empty your mind&rdquo; prompts.</li>
+          <li><strong>Selectable Breathing Pacers:</strong> Choose gentle hold-free 6 breaths/min (4.5s inhale / 5.5s exhale), Box (4-4-4-4), or 4-7-8 Calm, with a reminder to skip holds anytime they feel tight.</li>
+          <li><strong>Trauma-Safe &amp; Scrupulosity-Aware:</strong> Includes Open-Eyes visual anchor mode, a discreet 5-Sounds Open-Eyes Grounding drawer, &ldquo;offer prayer once &amp; rest&rdquo; framing, and zero AI absolution chatbots.</li>
+          <li><strong>Grace Over Fragile Streaks:</strong> Rolling 28-day Sabbath-aware rhythm and &ldquo;Days paused&rdquo; checkmarks—zero punitive streak counters or missed-day warnings.</li>
+          <li><strong>Audio &amp; Voice:</strong> Web Audio API chapel-reverb ambient hymn pad + browser Web Speech API spoken voice guide (toggleable On/Off, ready for drop-in recorded MP3 clips).</li>
+          <li><strong>100% Client-Side Privacy:</strong> Runs completely in the browser with localStorage only—no accounts, tracking, or backend servers.</li>
+        </ul>
+
+        <h2>10-Day Foundations of Quiet Prayer Curriculum</h2>
+        <ol>
+          <li>Day 1: Arriving in Stillness (Matthew 11:28, BSB)</li>
+          <li>Day 2: Rhythmic Breath Prayer (Psalm 23:1–2, BSB)</li>
+          <li>Day 3: Name &amp; Release (Psalm 55:22, BSB)</li>
+          <li>Day 4: Listening Without Hurry (Psalm 145:18, BSB)</li>
+          <li>Day 5: Simple Gratitude (Psalm 107:1, BSB)</li>
+          <li>Day 6: Holding One Person in Prayer (Numbers 6:24–26, BSB)</li>
+          <li>Day 7: Honest Lament (Psalm 62:8, BSB)</li>
+          <li>Day 8: Receiving Mercy (Psalm 86:5, BSB)</li>
+          <li>Day 9: Peace for the Hours Ahead (Proverbs 3:5–6, BSB)</li>
+          <li>Day 10: Returning to Quiet (Psalm 73:23, BSB)</li>
+        </ol>
+
+        <h2>Right Now (3-Minute Resets)</h2>
+        <ul>
+          <li>Anxiety — Philippians 4:6–7 (BSB)</li>
+          <li>Exhaustion — Isaiah 40:29 (BSB)</li>
+          <li>Frustration — James 1:19–20 (BSB)</li>
+        </ul>
+
+        <h2>Scripture for Every Moment (8 Playable Themes)</h2>
+        <ul>
+          <li>Joy — Psalm 16:11 (BSB)</li>
+          <li>Grief — Isaiah 43:2 (BSB)</li>
+          <li>Low Seasons — Psalm 42:11 (BSB)</li>
+          <li>Fear — Isaiah 41:10 (BSB)</li>
+          <li>Peace — Isaiah 26:3 (BSB)</li>
+          <li>Forgiveness — Psalm 103:12 (BSB)</li>
+          <li>Uncertainty — Psalm 27:14 (BSB)</li>
+          <li>Weakness — 2 Corinthians 12:9 (BSB)</li>
+        </ul>
+
+        <h2>App Screens &amp; Links</h2>
+        <p>
+          Interactive 3-screen app (Today, Right Now &amp; Themes, Player with Closing Prayer
+          Response): <a href="#app">Open Prayer App</a> · Machine-readable summary:
+          <a href="./llms.txt">llms.txt</a> · Source code:
+          <a href="https://github.com/dsycho/quiet-prayer">github.com/dsycho/quiet-prayer</a>.
+        </p>
+        <p>
+          <strong>Honest boundaries:</strong> This prototype supports everyday Christian prayer
+          rhythms and is not a substitute for medical care, ERP for OCD, or trauma therapy. In the
+          US, call or text 988 anytime for free, confidential support.
+        </p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

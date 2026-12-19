@@ -1,0 +1,49 @@
+# Foundations of Quiet Prayer
+
+> A minimal, calm, progressive Christian prayer web app prototype and companion editorial website built with Vite, React, TypeScript, and Tailwind CSS.
+
+- **Live Website:** https://dsycho.github.io/quiet-prayer/
+- **Direct 3-Screen App:** https://dsycho.github.io/quiet-prayer/#app
+- **GitHub Repository:** https://github.com/dsycho/quiet-prayer
+- **Spec Document:** https://github.com/dsycho/quiet-prayer/blob/main/PLAN.md
+
+## Product Philosophy & Guardrails
+- **Not a devotional feed, social network, or streak app:** Structured like Headspace's sequential "Basics" course with warm paper typography (#F7F4EE background, #232220 charcoal text, #4F6351 muted sage accent), generous whitespace, minimum 48px tap targets, WCAG AA+ contrast, and zero religious clipart.
+- **Scripture-Anchored (Public-Domain BSB Only):** Every session centers on 1–2 verbatim verses from the public-domain Berean Standard Bible (BSB) so users meditate on God's Word instead of empty "mind-emptying" silence.
+- **Audio & Spoken Guide:** Zero-dependency Web Audio API stereo chapel-reverb ambient hymn pad ("Be Thou My Vision" / Slane, D major) + browser Web Speech API spoken voice guide (toggleable On/Off with voice selector, modular `audioSrc` ready for recorded MP3 drops).
+- **Selectable Breathing Patterns:** Hold-free 6 breaths/min (4.5s inhale / 5.5s exhale, default), Box (4-4-4-4), and 4-7-8 Calm—synced directly to the visual breathing ring and live phase countdown.
+- **Trauma-Safe & Scrupulosity-Aware:** Open-Eyes visual anchor mode, discreet 5-Sounds Open-Eyes Grounding drawer, "Offer prayer once & rest" closing response, explicit reminder that passing thoughts are not choices, and zero AI absolution/reassurance chatbots.
+- **Grace-Based Progress (localStorage only):** Rolling 28-day Sabbath-aware rhythm + "Days paused" checkmarks. Zero accounts, backend, analytics, or streak punishment.
+
+## 3 App Screens
+1. **Today (`#app`):** "Take five quiet minutes", "Days paused" pill, next sequential session card (`Day X of 10`), single `Start` button, inline expandable `Browse Days 1–10`, `Right Now & Themes` link, and the 28-day grace rhythm.
+2. **Right Now & Themes:** 3 quick 3-minute resets (Anxiety, Exhaustion, Frustration) + 8 playable Scripture-for-Every-Moment themes.
+3. **Player:** Title & badge, BSB Scripture anchor card, synced breathing/progress ring, live cue caption, Play/Pause button, Breathing pace toggle (`6/min`, `Box`, `4-7-8`), Duration toggle (`3 min`, `5 min`, `10 min` with proportional silence scaling), Ambient hymn pad volume slider + Voice selector, `Voice: On/Off`, `Eyes open: On/Off`, `Ground?`, and the Closing Prayer Response screen (`Offer prayer & rest` + optional `Peace / Presence / Connection` check-in).
+
+## Content Catalog (21 Sessions, all BSB)
+### 10 Foundation Days
+1. Day 1: Arriving in Stillness — Matthew 11:28
+2. Day 2: Rhythmic Breath Prayer — Psalm 23:1–2
+3. Day 3: Name & Release — Psalm 55:22
+4. Day 4: Listening Without Hurry — Psalm 145:18
+5. Day 5: Simple Gratitude — Psalm 107:1
+6. Day 6: Holding One Person in Prayer — Numbers 6:24–26
+7. Day 7: Honest Lament — Psalm 62:8
+8. Day 8: Receiving Mercy — Psalm 86:5
+9. Day 9: Peace for the Hours Ahead — Proverbs 3:5–6
+10. Day 10: Returning to Quiet — Psalm 73:23
+
+### 3 Right Now Resets (3 min)
+- Anxiety — Philippians 4:6–7
+- Exhaustion — Isaiah 40:29
+- Frustration — James 1:19–20
+
+### 8 Scripture-for-Every-Moment Themes
+- Joy — Psalm 16:11
+- Grief — Isaiah 43:2
+- Low Seasons — Psalm 42:11
+- Fear — Isaiah 41:10
+- Peace — Isaiah 26:3
+- Forgiveness — Psalm 103:12
+- Uncertainty — Psalm 27:14
+- Weakness — 2 Corinthians 12:9

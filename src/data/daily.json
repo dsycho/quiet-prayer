@@ -1,0 +1,1065 @@
+{
+  "about": "Today's verse: one BSB verse a day, chosen by the church calendar. Verse text is filled from the public-domain BSB by `npm run verses:fill` (only empty texts are filled) and checked by `npm run verses:check`. A text you set by hand must be an exact excerpt of the BSB verse (used to drop psalm headings or stray quote marks). Breath phrases must be exact words from the verse. Each season's list repeats if the season is longer than the list; day 0 of a season is often a special day instead.",
+  "seasons": {
+    "advent": [
+      {
+        "reference": "Romans 15:13",
+        "text": "Now may the God of hope fill you with all joy and peace as you believe in Him, so that you may overflow with hope by the power of the Holy Spirit.",
+        "breathPhrase": {
+          "inhale": "the God of hope",
+          "exhale": "fill you with all joy and peace"
+        }
+      },
+      {
+        "reference": "Isaiah 9:2",
+        "text": "The people walking in darkness have seen a great light; on those living in the land of the shadow of death, a light has dawned.",
+        "breathPhrase": {
+          "inhale": "The people walking in darkness",
+          "exhale": "have seen a great light"
+        }
+      },
+      {
+        "reference": "Psalm 130:5",
+        "text": "I wait for the LORD; my soul does wait, and in His word I put my hope.",
+        "breathPhrase": {
+          "inhale": "I wait for the LORD",
+          "exhale": "in His word I put my hope"
+        }
+      },
+      {
+        "reference": "Isaiah 40:1",
+        "text": "“Comfort, comfort My people,” says your God.",
+        "breathPhrase": {
+          "inhale": "Comfort, comfort My people",
+          "exhale": "says your God"
+        }
+      },
+      {
+        "reference": "Psalm 25:5",
+        "text": "Guide me in Your truth and teach me, for You are the God of my salvation; all day long I wait for You.",
+        "breathPhrase": {
+          "inhale": "Guide me in Your truth",
+          "exhale": "all day long I wait for You"
+        }
+      },
+      {
+        "reference": "Lamentations 3:25",
+        "text": "The LORD is good to those who wait for Him, to the soul who seeks Him.",
+        "breathPhrase": {
+          "inhale": "The LORD is good",
+          "exhale": "to those who wait for Him"
+        }
+      },
+      {
+        "reference": "Isaiah 40:31",
+        "text": "But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.",
+        "breathPhrase": {
+          "inhale": "those who wait upon the LORD",
+          "exhale": "will renew their strength"
+        }
+      },
+      {
+        "reference": "Isaiah 40:11",
+        "text": "He tends His flock like a shepherd; He gathers the lambs in His arms and carries them close to His heart. He gently leads the nursing ewes.",
+        "breathPhrase": {
+          "inhale": "He gathers the lambs in His arms",
+          "exhale": "and carries them close to His heart"
+        }
+      },
+      {
+        "reference": "Isaiah 11:1",
+        "text": "Then a shoot will spring up from the stump of Jesse, and a Branch from his roots will bear fruit.",
+        "breathPhrase": {
+          "inhale": "a shoot will spring up",
+          "exhale": "from the stump of Jesse"
+        }
+      },
+      {
+        "reference": "Psalm 33:20",
+        "text": "Our soul waits for the LORD; He is our help and our shield.",
+        "breathPhrase": {
+          "inhale": "Our soul waits for the LORD",
+          "exhale": "He is our help and our shield"
+        }
+      },
+      {
+        "reference": "Luke 1:37",
+        "text": "For no word from God will ever fail.",
+        "breathPhrase": {
+          "inhale": "no word from God",
+          "exhale": "will ever fail"
+        }
+      },
+      {
+        "reference": "Luke 1:38",
+        "text": "“I am the Lord’s servant,” Mary answered. “May it happen to me according to your word.” Then the angel left her.",
+        "breathPhrase": {
+          "inhale": "I am the Lord’s servant",
+          "exhale": "May it happen to me according to your word"
+        }
+      },
+      {
+        "reference": "Luke 1:49",
+        "text": "For the Mighty One has done great things for me. Holy is His name.",
+        "breathPhrase": {
+          "inhale": "the Mighty One has done great things for me",
+          "exhale": "Holy is His name"
+        }
+      },
+      {
+        "reference": "Philippians 4:4",
+        "text": "Rejoice in the Lord always. I will say it again: Rejoice!",
+        "breathPhrase": {
+          "inhale": "Rejoice in the Lord always",
+          "exhale": "I will say it again: Rejoice!"
+        }
+      }
+    ],
+    "christmas": [
+      {
+        "reference": "John 1:14",
+        "text": "The Word became flesh and made His dwelling among us. We have seen His glory, the glory of the one and only Son from the Father, full of grace and truth.",
+        "breathPhrase": {
+          "inhale": "The Word became flesh",
+          "exhale": "and made His dwelling among us"
+        }
+      },
+      {
+        "reference": "Matthew 1:21",
+        "text": "She will give birth to a Son, and you are to give Him the name Jesus, because He will save His people from their sins.",
+        "breathPhrase": {
+          "inhale": "give Him the name Jesus",
+          "exhale": "He will save His people"
+        }
+      },
+      {
+        "reference": "Luke 2:14",
+        "text": "Glory to God in the highest, and on earth peace to men on whom His favor rests!",
+        "breathPhrase": {
+          "inhale": "Glory to God in the highest",
+          "exhale": "and on earth peace"
+        }
+      },
+      {
+        "reference": "Luke 2:19",
+        "text": "But Mary treasured up all these things and pondered them in her heart.",
+        "breathPhrase": {
+          "inhale": "Mary treasured up all these things",
+          "exhale": "and pondered them in her heart"
+        }
+      },
+      {
+        "reference": "John 1:5",
+        "text": "The Light shines in the darkness, and the darkness has not overcome it.",
+        "breathPhrase": {
+          "inhale": "The Light shines in the darkness",
+          "exhale": "and the darkness has not overcome it"
+        }
+      },
+      {
+        "reference": "Isaiah 9:6",
+        "text": "For unto us a child is born, unto us a son is given, and the government will be upon His shoulders. And He will be called Wonderful Counselor, Mighty God, Everlasting Father, Prince of Peace.",
+        "breathPhrase": {
+          "inhale": "For unto us a child is born",
+          "exhale": "Prince of Peace"
+        }
+      },
+      {
+        "reference": "Galatians 4:4–5",
+        "text": "But when the time had fully come, God sent His Son, born of a woman, born under the law, to redeem those under the law, that we might receive our adoption as sons.",
+        "breathPhrase": {
+          "inhale": "God sent His Son",
+          "exhale": "that we might receive our adoption as sons"
+        }
+      },
+      {
+        "reference": "Titus 3:4–5",
+        "text": "But when the kindness of God our Savior and His love for mankind appeared, He saved us, not by the righteous deeds we had done, but according to His mercy, through the washing of new birth and renewal by the Holy Spirit.",
+        "breathPhrase": {
+          "inhale": "He saved us",
+          "exhale": "according to His mercy"
+        }
+      },
+      {
+        "reference": "1 John 4:9",
+        "text": "This is how God’s love was revealed among us: God sent His one and only Son into the world, so that we might live through Him.",
+        "breathPhrase": {
+          "inhale": "God sent His one and only Son",
+          "exhale": "so that we might live through Him"
+        }
+      },
+      {
+        "reference": "2 Corinthians 9:15",
+        "text": "Thanks be to God for His indescribable gift!",
+        "breathPhrase": {
+          "inhale": "Thanks be to God",
+          "exhale": "for His indescribable gift"
+        }
+      },
+      {
+        "reference": "Luke 2:20",
+        "text": "The shepherds returned, glorifying and praising God for all they had heard and seen, which was just as the angel had told them.",
+        "breathPhrase": {
+          "inhale": "glorifying and praising God",
+          "exhale": "for all they had heard and seen"
+        }
+      }
+    ],
+    "epiphany": [
+      {
+        "reference": "John 1:16",
+        "text": "From His fullness we have all received grace upon grace.",
+        "breathPhrase": {
+          "inhale": "From His fullness",
+          "exhale": "we have all received grace upon grace"
+        }
+      },
+      {
+        "reference": "Matthew 2:10",
+        "text": "When they saw the star, they rejoiced with great delight.",
+        "breathPhrase": {
+          "inhale": "When they saw the star",
+          "exhale": "they rejoiced with great delight"
+        }
+      },
+      {
+        "reference": "John 1:9",
+        "text": "The true Light, who gives light to everyone, was coming into the world.",
+        "breathPhrase": {
+          "inhale": "The true Light",
+          "exhale": "who gives light to everyone"
+        }
+      },
+      {
+        "reference": "Mark 1:11",
+        "text": "And a voice came from heaven: “You are My beloved Son; in You I am well pleased.”",
+        "breathPhrase": {
+          "inhale": "You are My beloved Son",
+          "exhale": "in You I am well pleased"
+        }
+      },
+      {
+        "reference": "Matthew 4:19",
+        "text": "“Come, follow Me,” Jesus said, “and I will make you fishers of men.”",
+        "breathPhrase": {
+          "inhale": "Come, follow Me",
+          "exhale": "I will make you fishers of men"
+        }
+      },
+      {
+        "reference": "John 8:12",
+        "text": "Once again, Jesus spoke to the people and said, “I am the light of the world. Whoever follows Me will never walk in the darkness, but will have the light of life.”",
+        "breathPhrase": {
+          "inhale": "I am the light of the world",
+          "exhale": "the light of life"
+        }
+      },
+      {
+        "reference": "Matthew 5:14",
+        "text": "You are the light of the world. A city on a hill cannot be hidden.",
+        "breathPhrase": {
+          "inhale": "You are the light of the world",
+          "exhale": "A city on a hill cannot be hidden"
+        }
+      },
+      {
+        "reference": "1 John 1:5",
+        "text": "And this is the message we have heard from Him and announce to you: God is light, and in Him there is no darkness at all.",
+        "breathPhrase": {
+          "inhale": "God is light",
+          "exhale": "in Him there is no darkness at all"
+        }
+      },
+      {
+        "reference": "Psalm 34:5",
+        "text": "Those who look to Him are radiant with joy; their faces shall never be ashamed.",
+        "breathPhrase": {
+          "inhale": "Those who look to Him",
+          "exhale": "are radiant with joy"
+        }
+      },
+      {
+        "reference": "Psalm 36:9",
+        "text": "For with You is the fountain of life; in Your light we see light.",
+        "breathPhrase": {
+          "inhale": "with You is the fountain of life",
+          "exhale": "in Your light we see light"
+        }
+      },
+      {
+        "reference": "Luke 4:18–19",
+        "text": "The Spirit of the Lord is on Me, because He has anointed Me to preach good news to the poor. He has sent Me to proclaim liberty to the captives and recovery of sight to the blind, to release the oppressed, to proclaim the year of the Lord’s favor.",
+        "breathPhrase": {
+          "inhale": "The Spirit of the Lord is on Me",
+          "exhale": "to proclaim the year of the Lord’s favor"
+        }
+      },
+      {
+        "reference": "2 Corinthians 4:6",
+        "text": "For God, who said, “Let light shine out of darkness,” made His light shine in our hearts to give us the light of the knowledge of the glory of God in the face of Jesus Christ.",
+        "breathPhrase": {
+          "inhale": "Let light shine out of darkness",
+          "exhale": "made His light shine in our hearts"
+        }
+      },
+      {
+        "reference": "Psalm 119:105",
+        "text": "Your word is a lamp to my feet and a light to my path.",
+        "breathPhrase": {
+          "inhale": "Your word is a lamp to my feet",
+          "exhale": "and a light to my path"
+        }
+      },
+      {
+        "reference": "Matthew 11:29",
+        "text": "Take My yoke upon you and learn from Me, for I am gentle and humble in heart, and you will find rest for your souls.",
+        "breathPhrase": {
+          "inhale": "I am gentle and humble in heart",
+          "exhale": "you will find rest for your souls"
+        }
+      }
+    ],
+    "lent": [
+      {
+        "reference": "Romans 5:8",
+        "text": "But God proves His love for us in this: While we were still sinners, Christ died for us.",
+        "breathPhrase": {
+          "inhale": "God proves His love for us",
+          "exhale": "While we were still sinners, Christ died for us"
+        }
+      },
+      {
+        "reference": "Luke 15:20",
+        "text": "So he got up and went to his father. But while he was still in the distance, his father saw him and was filled with compassion. He ran to his son, embraced him, and kissed him.",
+        "breathPhrase": {
+          "inhale": "his father saw him",
+          "exhale": "and was filled with compassion"
+        }
+      },
+      {
+        "reference": "Isaiah 55:1",
+        "text": "Come, all you who are thirsty, come to the waters; and you without money, come, buy, and eat! Come, buy wine and milk without money and without cost!",
+        "breathPhrase": {
+          "inhale": "Come, all you who are thirsty",
+          "exhale": "come to the waters"
+        }
+      },
+      {
+        "reference": "Hosea 11:4",
+        "text": "I led them with cords of kindness, with ropes of love; I lifted the yoke from their necks and bent down to feed them.",
+        "breathPhrase": {
+          "inhale": "I led them with cords of kindness",
+          "exhale": "with ropes of love"
+        }
+      },
+      {
+        "reference": "Matthew 4:4",
+        "text": "But Jesus answered, “It is written: ‘Man shall not live on bread alone, but on every word that comes from the mouth of God.’”",
+        "breathPhrase": {
+          "inhale": "Man shall not live on bread alone",
+          "exhale": "but on every word that comes from the mouth of God"
+        }
+      },
+      {
+        "reference": "Psalm 42:1",
+        "text": "As the deer pants for streams of water, so my soul longs after You, O God.",
+        "breathPhrase": {
+          "inhale": "As the deer pants for streams of water",
+          "exhale": "so my soul longs after You, O God"
+        }
+      },
+      {
+        "reference": "Psalm 32:8",
+        "text": "I will instruct you and teach you the way you should go; I will give you counsel and watch over you.",
+        "breathPhrase": {
+          "inhale": "I will instruct you and teach you",
+          "exhale": "I will give you counsel and watch over you"
+        }
+      },
+      {
+        "reference": "Mark 1:35",
+        "text": "Early in the morning, while it was still dark, Jesus got up and went out to a solitary place to pray.",
+        "breathPhrase": {
+          "inhale": "Early in the morning, while it was still dark",
+          "exhale": "went out to a solitary place to pray"
+        }
+      },
+      {
+        "reference": "Romans 8:1",
+        "text": "Therefore, there is now no condemnation for those who are in Christ Jesus.",
+        "breathPhrase": {
+          "inhale": "there is now no condemnation",
+          "exhale": "for those who are in Christ Jesus"
+        }
+      },
+      {
+        "reference": "Isaiah 43:19",
+        "text": "Behold, I am about to do something new; even now it is coming. Do you not see it? Indeed, I will make a way in the wilderness and streams in the desert.",
+        "breathPhrase": {
+          "inhale": "I am about to do something new",
+          "exhale": "I will make a way in the wilderness"
+        }
+      },
+      {
+        "reference": "John 4:14",
+        "text": "But whoever drinks the water I give him will never thirst. Indeed, the water I give him will become in him a fount of water springing up to eternal life.",
+        "breathPhrase": {
+          "inhale": "the water I give him",
+          "exhale": "will become in him a fount of water"
+        }
+      },
+      {
+        "reference": "Psalm 63:1",
+        "text": "O God, You are my God. Earnestly I seek You; my soul thirsts for You. My body yearns for You in a dry and weary land without water.",
+        "breathPhrase": {
+          "inhale": "O God, You are my God",
+          "exhale": "my soul thirsts for You"
+        }
+      },
+      {
+        "reference": "Micah 7:19",
+        "text": "He will again have compassion on us; He will vanquish our iniquities. You will cast out all our sins into the depths of the sea.",
+        "breathPhrase": {
+          "inhale": "He will again have compassion on us",
+          "exhale": "You will cast out all our sins"
+        }
+      },
+      {
+        "reference": "Matthew 6:6",
+        "text": "But when you pray, go into your inner room, shut your door, and pray to your Father, who is unseen. And your Father, who sees what is done in secret, will reward you.",
+        "breathPhrase": {
+          "inhale": "pray to your Father",
+          "exhale": "who is unseen"
+        }
+      },
+      {
+        "reference": "John 6:35",
+        "text": "I am the bread of life. Whoever comes to Me will never hunger, and whoever believes in Me will never thirst.",
+        "breathPhrase": {
+          "inhale": "I am the bread of life",
+          "exhale": "Whoever comes to Me will never hunger"
+        }
+      },
+      {
+        "reference": "Psalm 86:15",
+        "text": "But You, O Lord, are a compassionate and gracious God, slow to anger, abounding in loving devotion and faithfulness.",
+        "breathPhrase": {
+          "inhale": "You, O Lord, are a compassionate and gracious God",
+          "exhale": "abounding in loving devotion and faithfulness"
+        }
+      },
+      {
+        "reference": "Ezekiel 36:26",
+        "text": "I will give you a new heart and put a new spirit within you; I will remove your heart of stone and give you a heart of flesh.",
+        "breathPhrase": {
+          "inhale": "I will give you a new heart",
+          "exhale": "and put a new spirit within you"
+        }
+      },
+      {
+        "reference": "Psalm 34:8",
+        "text": "Taste and see that the LORD is good; blessed is the man who takes refuge in Him!",
+        "breathPhrase": {
+          "inhale": "Taste and see",
+          "exhale": "that the LORD is good"
+        }
+      },
+      {
+        "reference": "Isaiah 30:18",
+        "text": "Therefore the LORD longs to be gracious to you; therefore He rises to show you compassion, for the LORD is a just God. Blessed are all who wait for Him.",
+        "breathPhrase": {
+          "inhale": "the LORD longs to be gracious to you",
+          "exhale": "He rises to show you compassion"
+        }
+      },
+      {
+        "reference": "Psalm 42:8",
+        "text": "The LORD decrees His loving devotion by day, and at night His song is with me as a prayer to the God of my life.",
+        "breathPhrase": {
+          "inhale": "The LORD decrees His loving devotion by day",
+          "exhale": "and at night His song is with me"
+        }
+      },
+      {
+        "reference": "Luke 19:10",
+        "text": "For the Son of Man came to seek and to save the lost.",
+        "breathPhrase": {
+          "inhale": "the Son of Man came",
+          "exhale": "to seek and to save the lost"
+        }
+      }
+    ],
+    "holy-week": [
+      {
+        "reference": "Matthew 21:9",
+        "text": "The crowds that went ahead of Him and those that followed were shouting: “Hosanna to the Son of David!” “Blessed is He who comes in the name of the Lord!” “Hosanna in the highest!”",
+        "title": "Palm Sunday",
+        "intro": "Today is Palm Sunday. Jesus rides into Jerusalem, and the crowds welcome Him.",
+        "breathPhrase": {
+          "inhale": "Hosanna to the Son of David",
+          "exhale": "Blessed is He who comes in the name of the Lord"
+        }
+      },
+      {
+        "reference": "John 12:3",
+        "text": "Then Mary took about a pint of expensive perfume, made of pure nard, and she anointed Jesus’ feet and wiped them with her hair. And the house was filled with the fragrance of the perfume.",
+        "title": "Monday of Holy Week",
+        "intro": "This is Monday of Holy Week. In Bethany, Mary pours out costly perfume for Jesus.",
+        "breathPhrase": {
+          "inhale": "she anointed Jesus’ feet",
+          "exhale": "the house was filled with the fragrance"
+        }
+      },
+      {
+        "reference": "John 12:24",
+        "text": "Truly, truly, I tell you, unless a kernel of wheat falls to the ground and dies, it remains only a seed. But if it dies, it bears much fruit.",
+        "title": "Tuesday of Holy Week",
+        "intro": "This is Tuesday of Holy Week. Jesus speaks of a seed that falls into the ground.",
+        "breathPhrase": {
+          "inhale": "if it dies",
+          "exhale": "it bears much fruit"
+        }
+      },
+      {
+        "reference": "Isaiah 53:5",
+        "text": "But He was pierced for our transgressions, He was crushed for our iniquities; the punishment that brought us peace was upon Him, and by His stripes we are healed.",
+        "title": "Wednesday of Holy Week",
+        "intro": "This is Wednesday of Holy Week. We remember what Jesus carried for us.",
+        "breathPhrase": {
+          "inhale": "the punishment that brought us peace was upon Him",
+          "exhale": "by His stripes we are healed"
+        }
+      },
+      {
+        "reference": "John 13:34",
+        "text": "A new commandment I give you: Love one another. As I have loved you, so you also must love one another.",
+        "title": "Maundy Thursday",
+        "intro": "Today is Maundy Thursday. At supper, Jesus washes His friends’ feet and gives them a new commandment.",
+        "breathPhrase": {
+          "inhale": "As I have loved you",
+          "exhale": "so you also must love one another"
+        }
+      },
+      {
+        "reference": "Luke 23:46",
+        "text": "Then Jesus called out in a loud voice, “Father, into Your hands I commit My Spirit.” And when He had said this, He breathed His last.",
+        "title": "Good Friday",
+        "intro": "Today is Good Friday, the day Jesus died on the cross. This day can feel heavy. Keeping your eyes open, or tapping Ground, is always welcome.",
+        "breathPhrase": {
+          "inhale": "Father, into Your hands",
+          "exhale": "I commit My Spirit"
+        }
+      },
+      {
+        "reference": "Psalm 130:6",
+        "text": "My soul waits for the Lord more than watchmen wait for the morning—more than watchmen wait for the morning.",
+        "title": "Holy Saturday",
+        "intro": "Today is Holy Saturday, the quiet day between the cross and the empty tomb. Waiting is allowed here. Keeping your eyes open, or tapping Ground, is always welcome.",
+        "breathPhrase": {
+          "inhale": "My soul waits for the Lord",
+          "exhale": "more than watchmen wait for the morning"
+        }
+      }
+    ],
+    "easter": [
+      {
+        "reference": "John 16:22",
+        "text": "So also you have sorrow now, but I will see you again and your hearts will rejoice, and no one will take away your joy.",
+        "breathPhrase": {
+          "inhale": "I will see you again",
+          "exhale": "no one will take away your joy"
+        }
+      },
+      {
+        "reference": "John 20:18",
+        "text": "Mary Magdalene went and announced to the disciples, “I have seen the Lord!” And she told them what He had said to her.",
+        "breathPhrase": {
+          "inhale": "I have seen the Lord!",
+          "exhale": "she told them what He had said to her"
+        }
+      },
+      {
+        "reference": "Luke 24:32",
+        "text": "They asked each other, “Were not our hearts burning within us as He spoke with us on the road and opened the Scriptures to us?”",
+        "breathPhrase": {
+          "inhale": "Were not our hearts burning within us",
+          "exhale": "as He spoke with us on the road"
+        }
+      },
+      {
+        "reference": "Luke 24:30–31",
+        "text": "While He was reclining at the table with them, He took bread, spoke a blessing and broke it, and gave it to them. Then their eyes were opened and they recognized Jesus—and He disappeared from their sight.",
+        "breathPhrase": {
+          "inhale": "He took bread, spoke a blessing and broke it",
+          "exhale": "their eyes were opened"
+        }
+      },
+      {
+        "reference": "John 20:19",
+        "text": "It was the first day of the week, and that very evening, while the disciples were together with the doors locked for fear of the Jews, Jesus came and stood among them. “Peace be with you!” He said to them.",
+        "breathPhrase": {
+          "inhale": "Jesus came and stood among them",
+          "exhale": "Peace be with you!"
+        }
+      },
+      {
+        "reference": "John 21:12",
+        "text": "“Come, have breakfast,” Jesus said to them. None of the disciples dared to ask Him, “Who are You?” They knew it was the Lord.",
+        "breathPhrase": {
+          "inhale": "Come, have breakfast",
+          "exhale": "They knew it was the Lord"
+        }
+      },
+      {
+        "reference": "John 11:25",
+        "text": "I am the resurrection and the life. Whoever believes in Me will live, even though he dies.",
+        "breathPhrase": {
+          "inhale": "I am the resurrection and the life",
+          "exhale": "Whoever believes in Me will live"
+        }
+      },
+      {
+        "reference": "John 20:29",
+        "text": "Jesus said to him, “Because you have seen Me, you have believed; blessed are those who have not seen and yet have believed.”",
+        "breathPhrase": {
+          "inhale": "blessed are those who have not seen",
+          "exhale": "and yet have believed"
+        }
+      },
+      {
+        "reference": "2 Corinthians 5:17",
+        "text": "Therefore if anyone is in Christ, he is a new creation. The old has passed away. Behold, the new has come!",
+        "breathPhrase": {
+          "inhale": "The old has passed away",
+          "exhale": "Behold, the new has come!"
+        }
+      },
+      {
+        "reference": "Romans 6:4",
+        "text": "We were therefore buried with Him through baptism into death, in order that, just as Christ was raised from the dead through the glory of the Father, we too may walk in newness of life.",
+        "breathPhrase": {
+          "inhale": "just as Christ was raised from the dead",
+          "exhale": "we too may walk in newness of life"
+        }
+      },
+      {
+        "reference": "Colossians 3:3",
+        "text": "For you died, and your life is now hidden with Christ in God.",
+        "breathPhrase": {
+          "inhale": "your life is now hidden",
+          "exhale": "with Christ in God"
+        }
+      },
+      {
+        "reference": "Romans 8:11",
+        "text": "And if the Spirit of Him who raised Jesus from the dead is living in you, He who raised Christ Jesus from the dead will also give life to your mortal bodies through His Spirit, who lives in you.",
+        "breathPhrase": {
+          "inhale": "the Spirit of Him who raised Jesus from the dead",
+          "exhale": "is living in you"
+        }
+      },
+      {
+        "reference": "John 15:9",
+        "text": "As the Father has loved Me, so have I loved you. Remain in My love.",
+        "breathPhrase": {
+          "inhale": "so have I loved you",
+          "exhale": "Remain in My love"
+        }
+      },
+      {
+        "reference": "John 14:19",
+        "text": "In a little while the world will see Me no more, but you will see Me. Because I live, you also will live.",
+        "breathPhrase": {
+          "inhale": "Because I live",
+          "exhale": "you also will live"
+        }
+      },
+      {
+        "reference": "John 14:18",
+        "text": "I will not leave you as orphans; I will come to you.",
+        "breathPhrase": {
+          "inhale": "I will not leave you as orphans",
+          "exhale": "I will come to you"
+        }
+      },
+      {
+        "reference": "Revelation 21:5",
+        "text": "And the One seated on the throne said, “Behold, I make all things new.” Then He said, “Write this down, for these words are faithful and true.”",
+        "breathPhrase": {
+          "inhale": "Behold, I make all things new",
+          "exhale": "these words are faithful and true"
+        }
+      },
+      {
+        "reference": "Isaiah 25:8",
+        "text": "He will swallow up death forever. The Lord GOD will wipe away the tears from every face and remove the disgrace of His people from the whole earth. For the LORD has spoken.",
+        "breathPhrase": {
+          "inhale": "He will swallow up death forever",
+          "exhale": "will wipe away the tears from every face"
+        }
+      },
+      {
+        "reference": "1 Corinthians 15:55",
+        "text": "Where, O Death, is your victory? Where, O Death, is your sting?",
+        "breathPhrase": {
+          "inhale": "Where, O Death, is your victory?",
+          "exhale": "Where, O Death, is your sting?"
+        }
+      },
+      {
+        "reference": "Romans 8:38–39",
+        "text": "For I am convinced that neither death nor life, neither angels nor principalities, neither the present nor the future, nor any powers, neither height nor depth, nor anything else in all creation, will be able to separate us from the love of God that is in Christ Jesus our Lord.",
+        "breathPhrase": {
+          "inhale": "nor anything else in all creation",
+          "exhale": "will be able to separate us from the love of God"
+        }
+      },
+      {
+        "reference": "Galatians 2:20",
+        "text": "I have been crucified with Christ, and I no longer live, but Christ lives in me. The life I live in the body, I live by faith in the Son of God, who loved me and gave Himself up for me.",
+        "breathPhrase": {
+          "inhale": "Christ lives in me",
+          "exhale": "who loved me and gave Himself up for me"
+        }
+      },
+      {
+        "reference": "Ephesians 2:4–5",
+        "text": "But because of His great love for us, God, who is rich in mercy, made us alive with Christ even when we were dead in our trespasses. It is by grace you have been saved!",
+        "breathPhrase": {
+          "inhale": "God, who is rich in mercy",
+          "exhale": "made us alive with Christ"
+        }
+      }
+    ],
+    "ordinary": [
+      {
+        "reference": "Galatians 5:22–23",
+        "text": "But the fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, and self-control. Against such things there is no law.",
+        "breathPhrase": {
+          "inhale": "the fruit of the Spirit is love, joy, peace",
+          "exhale": "patience, kindness, goodness"
+        }
+      },
+      {
+        "reference": "Matthew 6:26",
+        "text": "Look at the birds of the air: They do not sow or reap or gather into barns, and yet your heavenly Father feeds them. Are you not much more valuable than they?",
+        "breathPhrase": {
+          "inhale": "Look at the birds of the air",
+          "exhale": "your heavenly Father feeds them"
+        }
+      },
+      {
+        "reference": "Psalm 121:1–2",
+        "text": "I lift up my eyes to the hills. From where does my help come? My help comes from the LORD, the Maker of heaven and earth.",
+        "breathPhrase": {
+          "inhale": "I lift up my eyes to the hills",
+          "exhale": "My help comes from the LORD"
+        }
+      },
+      {
+        "reference": "Matthew 5:3",
+        "text": "Blessed are the poor in spirit, for theirs is the kingdom of heaven.",
+        "breathPhrase": {
+          "inhale": "Blessed are the poor in spirit",
+          "exhale": "for theirs is the kingdom of heaven"
+        }
+      },
+      {
+        "reference": "Psalm 16:8",
+        "text": "I have set the LORD always before me. Because He is at my right hand, I will not be shaken.",
+        "breathPhrase": {
+          "inhale": "I have set the LORD always before me",
+          "exhale": "I will not be shaken"
+        }
+      },
+      {
+        "reference": "Matthew 6:28–29",
+        "text": "And why do you worry about clothes? Consider how the lilies of the field grow: They do not labor or spin. Yet I tell you that not even Solomon in all his glory was adorned like one of these.",
+        "breathPhrase": {
+          "inhale": "Consider how the lilies of the field grow",
+          "exhale": "They do not labor or spin"
+        }
+      },
+      {
+        "reference": "1 Corinthians 13:4",
+        "text": "Love is patient, love is kind. It does not envy, it does not boast, it is not proud.",
+        "breathPhrase": {
+          "inhale": "Love is patient",
+          "exhale": "love is kind"
+        }
+      },
+      {
+        "reference": "Psalm 91:1",
+        "text": "He who dwells in the shelter of the Most High will abide in the shadow of the Almighty.",
+        "breathPhrase": {
+          "inhale": "He who dwells in the shelter of the Most High",
+          "exhale": "will abide in the shadow of the Almighty"
+        }
+      },
+      {
+        "reference": "Matthew 5:4",
+        "text": "Blessed are those who mourn, for they will be comforted.",
+        "breathPhrase": {
+          "inhale": "Blessed are those who mourn",
+          "exhale": "for they will be comforted"
+        }
+      },
+      {
+        "reference": "Mark 4:26–27",
+        "text": "The kingdom of God is like a man who scatters seed on the ground. Night and day he sleeps and wakes, and the seed sprouts and grows, though he knows not how.",
+        "breathPhrase": {
+          "inhale": "the seed sprouts and grows",
+          "exhale": "though he knows not how"
+        }
+      },
+      {
+        "reference": "Psalm 19:1",
+        "text": "The heavens declare the glory of God; the skies proclaim the work of His hands.",
+        "breathPhrase": {
+          "inhale": "The heavens declare the glory of God",
+          "exhale": "the skies proclaim the work of His hands"
+        }
+      },
+      {
+        "reference": "Colossians 3:15",
+        "text": "Let the peace of Christ rule in your hearts, for to this you were called as members of one body. And be thankful.",
+        "breathPhrase": {
+          "inhale": "Let the peace of Christ",
+          "exhale": "rule in your hearts"
+        }
+      },
+      {
+        "reference": "Psalm 37:5",
+        "text": "Commit your way to the LORD; trust in Him, and He will do it.",
+        "breathPhrase": {
+          "inhale": "Commit your way to the LORD",
+          "exhale": "trust in Him, and He will do it"
+        }
+      },
+      {
+        "reference": "Matthew 7:7",
+        "text": "Ask, and it will be given to you; seek, and you will find; knock, and the door will be opened to you.",
+        "breathPhrase": {
+          "inhale": "Ask, and it will be given to you",
+          "exhale": "seek, and you will find"
+        }
+      },
+      {
+        "reference": "Psalm 1:3",
+        "text": "He is like a tree planted by streams of water, yielding its fruit in season, whose leaf does not wither, and who prospers in all he does.",
+        "breathPhrase": {
+          "inhale": "like a tree planted by streams of water",
+          "exhale": "yielding its fruit in season"
+        }
+      },
+      {
+        "reference": "Zephaniah 3:17",
+        "text": "The LORD your God is among you; He is mighty to save. He will rejoice over you with gladness; He will quiet you with His love; He will rejoice over you with singing.",
+        "breathPhrase": {
+          "inhale": "He will quiet you with His love",
+          "exhale": "He will rejoice over you with singing"
+        }
+      },
+      {
+        "reference": "Psalm 103:1",
+        "text": "Bless the LORD, O my soul; all that is within me, bless His holy name.",
+        "breathPhrase": {
+          "inhale": "Bless the LORD, O my soul",
+          "exhale": "all that is within me, bless His holy name"
+        }
+      },
+      {
+        "reference": "Matthew 5:9",
+        "text": "Blessed are the peacemakers, for they will be called sons of God.",
+        "breathPhrase": {
+          "inhale": "Blessed are the peacemakers",
+          "exhale": "for they will be called sons of God"
+        }
+      },
+      {
+        "reference": "John 15:5",
+        "text": "I am the vine and you are the branches. The one who remains in Me, and I in him, will bear much fruit. For apart from Me you can do nothing.",
+        "breathPhrase": {
+          "inhale": "I am the vine",
+          "exhale": "and you are the branches"
+        }
+      },
+      {
+        "reference": "Psalm 145:9",
+        "text": "The LORD is good to all; His compassion rests on all He has made.",
+        "breathPhrase": {
+          "inhale": "The LORD is good to all",
+          "exhale": "His compassion rests on all He has made"
+        }
+      },
+      {
+        "reference": "Colossians 3:12",
+        "text": "Therefore, as the elect of God, holy and beloved, clothe yourselves with hearts of compassion, kindness, humility, gentleness, and patience.",
+        "breathPhrase": {
+          "inhale": "holy and beloved",
+          "exhale": "clothe yourselves with hearts of compassion"
+        }
+      },
+      {
+        "reference": "Psalm 46:1",
+        "text": "God is our refuge and strength, an ever-present help in times of trouble.",
+        "breathPhrase": {
+          "inhale": "God is our refuge and strength",
+          "exhale": "an ever-present help in times of trouble"
+        }
+      },
+      {
+        "reference": "Micah 6:8",
+        "text": "He has shown you, O man, what is good. And what does the LORD require of you but to act justly, to love mercy, and to walk humbly with your God?",
+        "breathPhrase": {
+          "inhale": "to act justly, to love mercy",
+          "exhale": "and to walk humbly with your God"
+        }
+      },
+      {
+        "reference": "Isaiah 30:21",
+        "text": "And whether you turn to the right or to the left, your ears will hear this command behind you: “This is the way. Walk in it.”",
+        "breathPhrase": {
+          "inhale": "This is the way",
+          "exhale": "Walk in it"
+        }
+      },
+      {
+        "reference": "Psalm 139:14",
+        "text": "I praise You, for I am fearfully and wonderfully made. Marvelous are Your works, and I know this very well.",
+        "breathPhrase": {
+          "inhale": "I am fearfully and wonderfully made",
+          "exhale": "Marvelous are Your works"
+        }
+      },
+      {
+        "reference": "Romans 12:12",
+        "text": "Be joyful in hope, patient in affliction, persistent in prayer.",
+        "breathPhrase": {
+          "inhale": "Be joyful in hope",
+          "exhale": "patient in affliction"
+        }
+      },
+      {
+        "reference": "Philippians 4:8",
+        "text": "Finally, brothers, whatever is true, whatever is honorable, whatever is right, whatever is pure, whatever is lovely, whatever is admirable—if anything is excellent or praiseworthy—think on these things.",
+        "breathPhrase": {
+          "inhale": "whatever is lovely",
+          "exhale": "think on these things"
+        }
+      },
+      {
+        "reference": "2 Corinthians 4:16",
+        "text": "Therefore we do not lose heart. Though our outer self is wasting away, yet our inner self is being renewed day by day.",
+        "breathPhrase": {
+          "inhale": "we do not lose heart",
+          "exhale": "our inner self is being renewed day by day"
+        }
+      },
+      {
+        "reference": "Psalm 34:4",
+        "text": "I sought the LORD, and He answered me; He delivered me from all my fears.",
+        "breathPhrase": {
+          "inhale": "I sought the LORD, and He answered me",
+          "exhale": "He delivered me from all my fears"
+        }
+      },
+      {
+        "reference": "1 John 4:16",
+        "text": "And we have come to know and believe the love that God has for us. God is love; whoever abides in love abides in God, and God in him.",
+        "breathPhrase": {
+          "inhale": "God is love",
+          "exhale": "whoever abides in love abides in God"
+        }
+      },
+      {
+        "reference": "James 1:17",
+        "text": "Every good and perfect gift is from above, coming down from the Father of the heavenly lights, with whom there is no change or shifting shadow.",
+        "breathPhrase": {
+          "inhale": "Every good and perfect gift is from above",
+          "exhale": "coming down from the Father of the heavenly lights"
+        }
+      },
+      {
+        "reference": "Psalm 104:24",
+        "text": "How many are Your works, O LORD! In wisdom You have made them all; the earth is full of Your creatures.",
+        "breathPhrase": {
+          "inhale": "How many are Your works, O LORD",
+          "exhale": "the earth is full of Your creatures"
+        }
+      }
+    ]
+  },
+  "specialDays": {
+    "christmas-day": {
+      "reference": "Luke 2:11",
+      "text": "Today in the city of David a Savior has been born to you. He is Christ the Lord!",
+      "title": "Christmas Day",
+      "intro": "Merry Christmas. Today we celebrate the birth of Jesus, God with us.",
+      "breathPhrase": {
+        "inhale": "a Savior has been born to you",
+        "exhale": "He is Christ the Lord!"
+      }
+    },
+    "epiphany": {
+      "reference": "Isaiah 60:1",
+      "text": "Arise, shine, for your light has come, and the glory of the LORD rises upon you.",
+      "title": "Epiphany",
+      "intro": "Today is Epiphany. The wise men followed a star to find Jesus, the light for every nation.",
+      "breathPhrase": {
+        "inhale": "Arise, shine",
+        "exhale": "for your light has come"
+      }
+    },
+    "ash-wednesday": {
+      "reference": "Psalm 103:13–14",
+      "text": "As a father has compassion on his children, so the LORD has compassion on those who fear Him. For He knows our frame; He is mindful that we are dust.",
+      "title": "Ash Wednesday",
+      "intro": "Today is Ash Wednesday, the first day of Lent. Lent is a season of coming home to God, not of proving yourself.",
+      "breathPhrase": {
+        "inhale": "He knows our frame",
+        "exhale": "He is mindful that we are dust"
+      }
+    },
+    "easter-day": {
+      "reference": "Matthew 28:6",
+      "text": "He is not here; He has risen, just as He said! Come, see the place where He lay.",
+      "title": "Easter Sunday",
+      "intro": "Christ is risen! Today is Easter Sunday.",
+      "breathPhrase": {
+        "inhale": "He is not here",
+        "exhale": "He has risen, just as He said!"
+      }
+    },
+    "ascension": {
+      "reference": "Luke 24:50–51",
+      "text": "When Jesus had led them out as far as Bethany, He lifted up His hands and blessed them. While He was blessing them, He left them and was carried up into heaven.",
+      "title": "Ascension Day",
+      "intro": "Today is Ascension Day. Jesus returned to the Father, blessing His friends as He went.",
+      "breathPhrase": {
+        "inhale": "He lifted up His hands",
+        "exhale": "and blessed them"
+      }
+    },
+    "pentecost": {
+      "reference": "Romans 8:26",
+      "text": "In the same way, the Spirit helps us in our weakness. For we do not know how we ought to pray, but the Spirit Himself intercedes for us with groans too deep for words.",
+      "title": "Pentecost",
+      "intro": "Today is Pentecost, when the Holy Spirit came to Jesus’ followers. The same Spirit helps us when we don’t know how to pray.",
+      "breathPhrase": {
+        "inhale": "the Spirit helps us in our weakness",
+        "exhale": "the Spirit Himself intercedes for us"
+      }
+    },
+    "christ-the-king": {
+      "reference": "Colossians 1:17",
+      "text": "He is before all things, and in Him all things hold together.",
+      "title": "Christ the King",
+      "intro": "Today is Christ the King Sunday, the last Sunday before Advent. Jesus holds everything together, including you.",
+      "breathPhrase": {
+        "inhale": "He is before all things",
+        "exhale": "in Him all things hold together"
+      }
+    }
+  }
+}

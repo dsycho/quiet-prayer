@@ -1,7 +1,9 @@
 import type {
   BreathingPatternId,
   CheckInTag,
+  DailyMode,
   DurationMinutes,
+  HeldDailyVerse,
   PrayerProgress,
 } from '../types/prayer';
 
@@ -19,7 +21,33 @@ export const DEFAULT_PROGRESS: PrayerProgress = {
   voiceGuideEnabled: true,
   breathingPattern: 'gentle',
   chosenBreathPhraseId: 'breath-01',
+  dailyMode: 'read',
+  heldDailyVerse: null,
 };
+
+const DAILY_MODES: DailyMode[] = ['read', 'breathe', 'word', 'silence'];
+
+function parseHeldDailyVerse(value: unknown): HeldDailyVerse | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Partial<HeldDailyVerse>;
+  const phrase = v.breathPhrase;
+  if (
+    typeof v.reference !== 'string' ||
+    typeof v.text !== 'string' ||
+    typeof v.since !== 'string' ||
+    !phrase ||
+    typeof phrase.inhale !== 'string' ||
+    typeof phrase.exhale !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    reference: v.reference,
+    text: v.text,
+    breathPhrase: { inhale: phrase.inhale, exhale: phrase.exhale },
+    since: v.since,
+  };
+}
 
 export function getLocalDateKey(date = new Date()): string {
   const year = date.getFullYear();
@@ -87,6 +115,10 @@ export function loadProgress(): PrayerProgress {
         parsed.chosenBreathPhraseId.length > 0
           ? parsed.chosenBreathPhraseId
           : DEFAULT_PROGRESS.chosenBreathPhraseId,
+      dailyMode: DAILY_MODES.includes(parsed.dailyMode as DailyMode)
+        ? (parsed.dailyMode as DailyMode)
+        : DEFAULT_PROGRESS.dailyMode,
+      heldDailyVerse: parseHeldDailyVerse(parsed.heldDailyVerse),
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -173,6 +205,8 @@ export function updatePreferences(
     voiceGuideEnabled: boolean;
     breathingPattern: BreathingPatternId;
     chosenBreathPhraseId: string;
+    dailyMode: DailyMode;
+    heldDailyVerse: HeldDailyVerse | null;
   }>
 ): PrayerProgress {
   const updated: PrayerProgress = {

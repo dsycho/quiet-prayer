@@ -32,6 +32,16 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
 6. **Grace-Based Progress (No Scorecards)**
    - Uses a single quiet cumulative line (`"X days in stillness"`) and gentle checkmarks—never fragile streak counters, empty-day dot grids, or missed-day badges.
 
+## Today's Verse (Daily, Free-Form, Follows the Church Year)
+Tracks are for people who want structure; **Today's verse** is for people who want a verse to pray every day with more freedom. It has no start or end, so it is not a track.
+- **One BSB verse a day, chosen by the church calendar** (`src/lib/churchYear.ts`, computed from the date; Easter by the anonymous Gregorian algorithm): Advent, Christmas, Epiphany, Lent, Holy Week, Easter, Ordinary Time. Special days (Christmas Day, Epiphany, Ash Wednesday, Easter Sunday, Ascension, Pentecost, Christ the King) and each day of Holy Week have their own verse and spoken opening. Good Friday and Holy Saturday openings suggest Eyes-open mode and Ground.
+- **Data:** `src/data/daily.json` — a verse list per season (repeats if the season is longer than its list) plus special days. Each entry: reference, verbatim BSB text, and a two-part breath phrase taken from the verse's own words. Lent is framed as coming home, never self-examination (no Psalm 51, no "search me").
+- **The person chooses how to pray** (remembered): Read & rest, Breathe it, Stay with a word, Just silence. Same Player and 3/5/10 min; route `#app/daily`.
+- **"Keep praying this one"** holds a verse across days until "Back to today's verse".
+- **Today screen:** a track in progress stays on top with Today's verse as a compact row; otherwise Today's verse is the main card and the next track is a quiet suggestion. "Prayed today" is shown; nothing is ever marked missed.
+- **Scripture check:** `npm run verses:fill` fills empty verse texts from the BSB; `npm run verses:check` (also run in CI before every deploy) fails if any verse in `daily.json` or `sessions.json` is not word-for-word BSB, or a breath phrase is not words from its verse. A hand-set text must be an exact excerpt (used to drop psalm headings like "For the choirmaster."). The BSB file is cached in `.cache/` (git-ignored).
+- **Preview any day:** add `?date=YYYY-MM-DD` before the hash, e.g. `/?date=2027-02-10#app/today` for Ash Wednesday.
+
 ## App Screens (EXACTLY 3) + Companion Editorial Website
 - **Editorial Website** (`#` home): Introduces the approach, links directly into Days 1–10, Right Now resets, and Scripture-for-Every-Moment themes.
 - **Screen 1 — Today (`#app/today`)**: Calm greeting (`"Take five quiet minutes"`), single hero curriculum card (`Day X of 10`, title, BSB reference, 1-sentence focus, `Begin` button), `Right Now & Seasons`, expandable `Browse Days 1–10`, and a single quiet cumulative `"X days in stillness"` line.

@@ -340,8 +340,9 @@ export function PlayerScreen({
     setShowGrounding(true);
   };
 
-  const badgeText =
-    (session.category === 'foundation' || session.category === 'track') && session.dayNumber
+  const badgeText = session.badgeLabel
+    ? session.badgeLabel
+    : (session.category === 'foundation' || session.category === 'track') && session.dayNumber
       ? `${trackShortTitle ? `${trackShortTitle} · ` : ''}Day ${session.dayNumber} of ${trackDayCount}`
       : session.category === 'theme'
         ? 'Season'

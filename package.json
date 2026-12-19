@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verses:fill": "node scripts/bsb.mjs fill",
+    "verses:check": "node scripts/bsb.mjs check"
   },
   "dependencies": {
     "react": "^19.0.0",

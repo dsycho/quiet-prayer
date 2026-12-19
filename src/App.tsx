@@ -4,9 +4,11 @@ import { PlayerScreen, type BreathPhraseOption } from './components/PlayerScreen
 import { RightNowScreen } from './components/RightNowScreen';
 import { TodayScreen } from './components/TodayScreen';
 import { WebsiteHome } from './components/WebsiteHome';
+import { buildDailySession, getAppDate, getDailyDay } from './lib/dailyVerse';
 import { startSessionPlaybackInGesture } from './lib/sessionMedia';
 import {
   clearAllProgress,
+  getLocalDateKey,
   loadProgress,
   markSessionCompleted,
   saveCheckInTag,
@@ -16,6 +18,7 @@ import {
 import type {
   BreathingPatternId,
   CheckInTag,
+  DailyMode,
   DurationMinutes,
   PrayerProgress,
   PrayerSession,
@@ -57,6 +60,7 @@ type AppRoute =
   | { view: 'website' }
   | { view: 'app'; screen: 'today' }
   | { view: 'app'; screen: 'right-now' }
+  | { view: 'app'; screen: 'daily' }
   | { view: 'app'; screen: 'player'; session: PrayerSession };
 
 interface RouteHistoryState {
@@ -78,6 +82,9 @@ function parseHashRoute(rawHash: string): AppRoute {
   }
   if (hash === 'app/right-now') {
     return { view: 'app', screen: 'right-now' };
+  }
+  if (hash === 'app/daily') {
+    return { view: 'app', screen: 'daily' };
   }
   if (hash.startsWith('app/player/')) {
     const sessionId = decodeURIComponent(hash.slice('app/player/'.length));
@@ -135,12 +142,22 @@ export default function App() {
     return saved.preferredDurationMin;
   });
 
+  // Today's date for the daily verse; refreshed on navigation and when the app returns
+  // to the foreground, but never while a daily session is open.
+  const [appDate, setAppDate] = useState<Date>(() => getAppDate());
+  const appDateKey = getLocalDateKey(appDate);
+
   const syncRouteFromLocation = useCallback((isPopOrHashNav = false) => {
     if (typeof window === 'undefined') return;
     const nextRoute = parseHashRoute(window.location.hash);
 
     if (isPopOrHashNav) {
       setPrestartState({ prestarted: false, spokenCueIndex: null });
+    }
+
+    setAppDate(getAppDate());
+    if (nextRoute.view === 'app' && nextRoute.screen === 'daily') {
+      setReturnScreen('today');
     }
 
     if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
@@ -205,6 +222,28 @@ export default function App() {
       syncRouteFromLocation(true);
     },
     [syncRouteFromLocation]
+  );
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (window.location.hash === '#app/daily') return; // don't swap the verse mid-session
+      setAppDate(getAppDate());
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  const dailyDay = useMemo(
+    () => getDailyDay(appDate, progress.heldDailyVerse),
+    // appDate only matters by its calendar day
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [appDateKey, progress.heldDailyVerse]
+  );
+
+  const dailySession = useMemo(
+    () => buildDailySession(dailyDay, progress.dailyMode),
+    [dailyDay, progress.dailyMode]
   );
 
   const activeTrack = useMemo(
@@ -287,6 +326,35 @@ export default function App() {
     setProgress(clearAllProgress());
   }, []);
 
+  const handleChangeDailyMode = useCallback((dailyMode: DailyMode) => {
+    setProgress((prev) => updatePreferences(prev, { dailyMode }));
+  }, []);
+
+  const handleOpenDaily = useCallback(() => {
+    setReturnScreen('today');
+    setPrestartState({ prestarted: false, spokenCueIndex: null });
+    setPlayerDuration(progress.preferredDurationMin);
+    pushRoute('#app/daily');
+  }, [progress.preferredDurationMin, pushRoute]);
+
+  const handleKeepDaily = useCallback(() => {
+    const { entry, dateKey } = dailyDay;
+    setProgress((prev) =>
+      updatePreferences(prev, {
+        heldDailyVerse: {
+          reference: entry.reference,
+          text: entry.text,
+          breathPhrase: entry.breathPhrase,
+          since: dateKey,
+        },
+      })
+    );
+  }, [dailyDay]);
+
+  const handleReleaseDaily = useCallback(() => {
+    setProgress((prev) => updatePreferences(prev, { heldDailyVerse: null }));
+  }, []);
+
   const handleChangeDuration = useCallback((minutes: DurationMinutes) => {
     setPlayerDuration(minutes);
     setProgress((prev) => updatePreferences(prev, { preferredDurationMin: minutes }));
@@ -355,8 +423,8 @@ export default function App() {
     );
   }
 
-  if (route.screen === 'player') {
-    const activeSession = route.session;
+  if (route.screen === 'player' || route.screen === 'daily') {
+    const activeSession = route.screen === 'daily' ? dailySession : route.session;
     const sessionTrack = findTrackById(activeSession.trackId);
     return (
       <PlayerScreen
@@ -398,11 +466,17 @@ export default function App() {
       tracks={catalog.tracks}
       activeTrack={activeTrack}
       progress={progress}
+      dailyDay={dailyDay}
+      prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
       onStartSession={handleOpenTrackSession}
       onSelectTrack={handleSelectTrack}
       onOpenRightNow={() => pushRoute('#app/right-now')}
       onOpenWebsite={() => navigateBackTo('')}
       onClearData={handleClearData}
+      onChangeDailyMode={handleChangeDailyMode}
+      onBeginDaily={handleOpenDaily}
+      onKeepDaily={handleKeepDaily}
+      onReleaseDaily={handleReleaseDaily}
     />
   );
 }

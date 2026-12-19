@@ -27,6 +27,8 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
+      - name: Check Scripture matches the BSB word for word
+        run: npm run verses:check
       - name: Build static site
         run: npm run build
       - name: Setup Pages

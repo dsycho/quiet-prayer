@@ -4,7 +4,10 @@ export type BreathingPatternId = 'gentle' | 'box' | '478';
 
 export type ScreenId = 'today' | 'right-now' | 'player';
 
-export type SessionCategory = 'foundation' | 'track' | 'right-now' | 'theme';
+export type SessionCategory = 'foundation' | 'track' | 'right-now' | 'theme' | 'daily';
+
+/** How someone chooses to pray Today's verse. */
+export type DailyMode = 'read' | 'breathe' | 'word' | 'silence';
 
 export type CheckInTag = 'peace' | 'presence' | 'connection';
 
@@ -57,6 +60,28 @@ export interface PrayerSession {
   closingPrayerStarter: string;
   defaultDurationMin: DurationMinutes;
   cues: SessionCue[];
+  /** Small line under the Player title (used by Today's verse, e.g. "Friday · Advent, week 3") */
+  badgeLabel?: string;
+}
+
+/** One day's verse in src/data/daily.json */
+export interface DailyEntry {
+  reference: string;
+  text: string;
+  breathPhrase: BreathPhrase;
+  /** Name of a special day, e.g. "Good Friday" */
+  title?: string;
+  /** Spoken opening for a special day */
+  intro?: string;
+}
+
+/** A verse someone chose to keep praying ("Keep praying this one") */
+export interface HeldDailyVerse {
+  reference: string;
+  text: string;
+  breathPhrase: BreathPhrase;
+  /** Local date key (YYYY-MM-DD) when they started keeping it */
+  since: string;
 }
 
 export interface PrayerTrack {
@@ -105,4 +130,6 @@ export interface PrayerProgress {
   voiceGuideEnabled: boolean;
   breathingPattern: BreathingPatternId;
   chosenBreathPhraseId: string;
+  dailyMode: DailyMode;
+  heldDailyVerse: HeldDailyVerse | null;
 }

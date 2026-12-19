@@ -1,27 +1,43 @@
 import { useMemo, useState } from 'react';
+import type { DailyDay } from '../lib/dailyVerse';
 import { getLocalDateKey } from '../lib/storage';
-import type { PrayerProgress, PrayerSession, PrayerTrack } from '../types/prayer';
+import type { DailyMode, PrayerProgress, PrayerSession, PrayerTrack } from '../types/prayer';
+import { DailyVerseCard } from './DailyVerseCard';
 
 interface TodayScreenProps {
   tracks: PrayerTrack[];
   activeTrack: PrayerTrack;
   progress: PrayerProgress;
+  dailyDay: DailyDay;
+  prayedDailyToday: boolean;
   onStartSession: (session: PrayerSession) => void;
   onSelectTrack: (trackId: string) => void;
   onOpenRightNow: () => void;
   onOpenWebsite: () => void;
   onClearData: () => void;
+  onChangeDailyMode: (mode: DailyMode) => void;
+  onBeginDaily: () => void;
+  onKeepDaily: () => void;
+  onReleaseDaily: () => void;
 }
+
+const DURATION_WORDS = { 3: 'three', 5: 'five', 10: 'ten' } as const;
 
 export function TodayScreen({
   tracks,
   activeTrack,
   progress,
+  dailyDay,
+  prayedDailyToday,
   onStartSession,
   onSelectTrack,
   onOpenRightNow,
   onOpenWebsite,
   onClearData,
+  onChangeDailyMode,
+  onBeginDaily,
+  onKeepDaily,
+  onReleaseDaily,
 }: TodayScreenProps) {
   const [showDays, setShowDays] = useState(false);
   const [showTracks, setShowTracks] = useState(false);
@@ -78,11 +94,27 @@ export function TodayScreen({
       ? 10
       : progress.preferredDurationMin;
 
-  const greetingText = returningAfterGap
-    ? `Pick up at Day ${nextSession.dayNumber}`
-    : activeTrack.defaultDurationMin === 10
-      ? 'Take ten quiet minutes'
-      : 'Take five quiet minutes';
+  // A track in progress stays on top; otherwise Today's verse is the main card.
+  const dailyOnTop = trackComplete;
+
+  const greetingText = dailyOnTop
+    ? `Take ${DURATION_WORDS[progress.preferredDurationMin]} quiet minutes`
+    : returningAfterGap
+      ? `Pick up at Day ${nextSession.dayNumber}`
+      : activeTrack.defaultDurationMin === 10
+        ? 'Take ten quiet minutes'
+        : 'Take five quiet minutes';
+
+  const dailyCardProps = {
+    day: dailyDay,
+    mode: progress.dailyMode,
+    durationMin: progress.preferredDurationMin,
+    prayedToday: prayedDailyToday,
+    onChangeMode: onChangeDailyMode,
+    onBegin: onBeginDaily,
+    onKeep: onKeepDaily,
+    onRelease: onReleaseDaily,
+  };
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-12 pb-8">
@@ -90,7 +122,7 @@ export function TodayScreen({
         {/* Calm Header */}
         <header className="flex items-center justify-between gap-4">
           <p className="text-xs font-medium tracking-widest uppercase text-stone-muted">
-            {activeTrack.title}
+            {dailyOnTop ? dailyDay.season.label : activeTrack.title}
           </p>
         </header>
 
@@ -100,44 +132,39 @@ export function TodayScreen({
             {greetingText}
           </h1>
           <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
-            {trackComplete
-              ? `You have walked through all ${activeTrack.sessions.length} days of ${activeTrack.shortTitle}.`
-              : activeTrack.tagline}
+            {dailyOnTop ? dailyDay.season.line : activeTrack.tagline}
           </p>
         </section>
 
-        {/* Single Hero Focal Point: Today's Session OR Suggested Next Track */}
-        {trackComplete && suggestedNextTrack ? (
-          <section
-            aria-label="Suggested next track"
-            className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold tracking-wider uppercase text-sage">
-                Suggested next · Track {suggestedNextTrack.order}
-              </span>
-              <span className="text-xs font-medium text-stone-muted">
-                {suggestedNextTrack.sessions.length} days · {suggestedNextTrack.defaultDurationMin} min
-              </span>
-            </div>
-            <h2 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
-              {suggestedNextTrack.title}
-            </h2>
-            <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
-              {suggestedNextTrack.tagline}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTrack(suggestedNextTrack.id);
-                onStartSession(suggestedNextTrack.sessions[0]);
-              }}
-              className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-            >
-              Begin {suggestedNextTrack.shortTitle}
-            </button>
-          </section>
+        {/* One main card: Today's verse (no track in progress) OR the track's next day */}
+        {dailyOnTop ? (
+          <>
+            <DailyVerseCard {...dailyCardProps} />
+            {suggestedNextTrack && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSelectTrack(suggestedNextTrack.id);
+                  onStartSession(suggestedNextTrack.sessions[0]);
+                }}
+                className="mt-4 flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface/65 px-4 py-3 text-left transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+              >
+                <div>
+                  <span className="block text-xs font-semibold tracking-wider uppercase text-sage">
+                    A path to try next · Track {suggestedNextTrack.order}
+                  </span>
+                  <span className="block text-sm font-medium text-charcoal">
+                    {suggestedNextTrack.title}
+                  </span>
+                </div>
+                <span className="shrink-0 text-xs font-medium text-stone-muted">
+                  {suggestedNextTrack.sessions.length} days →
+                </span>
+              </button>
+            )}
+          </>
         ) : (
+          <>
           <section
             aria-label="Next session"
             className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
@@ -181,6 +208,8 @@ export function TodayScreen({
               Begin
             </button>
           </section>
+          <DailyVerseCard {...dailyCardProps} compact />
+          </>
         )}
 
         {/* Quiet Evening Examen suggestion after 6 p.m. */}

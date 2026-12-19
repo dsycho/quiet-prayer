@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { QuietAudioEngine } from '../lib/audioEngine';
 import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
+import { QuietVoiceGuide } from '../lib/voiceGuide';
 import type { CheckInTag, DurationMinutes, PrayerSession } from '../types/prayer';
 import { BreathingRing } from './BreathingRing';
 import { GroundingDrawer } from './GroundingDrawer';
@@ -11,6 +12,7 @@ interface PlayerScreenProps {
   initialDurationMin: DurationMinutes;
   ambientVolume: number;
   openEyesMode: boolean;
+  voiceGuideEnabled: boolean;
   savedReflection: string;
   savedCheckIn?: CheckInTag;
   backLabel: string;
@@ -18,6 +20,7 @@ interface PlayerScreenProps {
   onChangeDuration: (minutes: DurationMinutes) => void;
   onChangeAmbientVolume: (volume: number) => void;
   onToggleOpenEyesMode: (enabled: boolean) => void;
+  onToggleVoiceGuide: (enabled: boolean) => void;
   onCompleteSession: (sessionId: string) => void;
   onSaveReflection: (sessionId: string, note: string) => void;
   onSaveCheckIn: (sessionId: string, tag: CheckInTag) => void;
@@ -37,6 +40,7 @@ export function PlayerScreen({
   initialDurationMin,
   ambientVolume,
   openEyesMode,
+  voiceGuideEnabled,
   savedReflection,
   savedCheckIn,
   backLabel,
@@ -44,6 +48,7 @@ export function PlayerScreen({
   onChangeDuration,
   onChangeAmbientVolume,
   onToggleOpenEyesMode,
+  onToggleVoiceGuide,
   onCompleteSession,
   onSaveReflection,
   onSaveCheckIn,
@@ -52,13 +57,15 @@ export function PlayerScreen({
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
-  const [reflection, setReflection] = useState(savedReflection);
-  const [reflectionSaved, setReflectionSaved] = useState(false);
+  const [prayerText, setPrayerText] = useState(savedReflection);
+  const [prayerOffered, setPrayerOffered] = useState(false);
   const [selectedCheckIn, setSelectedCheckIn] = useState<CheckInTag | undefined>(savedCheckIn);
   const [showGrounding, setShowGrounding] = useState(false);
 
   const audioRef = useRef<QuietAudioEngine | null>(null);
+  const voiceRef = useRef<QuietVoiceGuide | null>(null);
   const bellRungIndexRef = useRef<number | null>(null);
+  const spokenCueIndexRef = useRef<number | null>(null);
   const completedRef = useRef(false);
 
   const timeline = useMemo(
@@ -66,20 +73,33 @@ export function PlayerScreen({
     [session.cues, durationMin]
   );
 
-  // Initialize and dispose Web Audio engine per player mount
+  // Initialize and dispose Web Audio hymn engine + Web Speech voice guide
   useEffect(() => {
     const engine = new QuietAudioEngine();
+    const voice = new QuietVoiceGuide(voiceGuideEnabled);
     audioRef.current = engine;
+    voiceRef.current = voice;
     return () => {
+      voice.dispose();
       engine.dispose();
+      voiceRef.current = null;
       audioRef.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Sync ambient slider changes immediately while playing
+  // Sync hymn volume slider immediately
   useEffect(() => {
-    audioRef.current?.setAmbientVolume(ambientVolume);
+    audioRef.current?.setHymnVolume(ambientVolume);
   }, [ambientVolume]);
+
+  // Sync voice toggle immediately
+  useEffect(() => {
+    voiceRef.current?.setEnabled(voiceGuideEnabled);
+    if (!voiceGuideEnabled) {
+      audioRef.current?.setDucked(false);
+    }
+  }, [voiceGuideEnabled]);
 
   // Smooth playback timer using monotonic timestamps
   useEffect(() => {
@@ -108,17 +128,36 @@ export function PlayerScreen({
     [timeline.items, elapsedSec]
   );
 
-  // Trigger subtle closing chime when reaching a bell cue
+  const speakCueNow = (index: number, text: string, audioSrc: string | null) => {
+    if (!voiceGuideEnabled) return;
+    spokenCueIndexRef.current = index;
+    voiceRef.current?.speak(text, audioSrc, {
+      onStart: () => audioRef.current?.setDucked(true),
+      onEnd: () => audioRef.current?.setDucked(false),
+    });
+  };
+
+  // Trigger spoken voice cues and closing chime cleanly as cues advance
   useEffect(() => {
     if (!isPlaying || !activeCue) return;
+
+    if (
+      activeCue.cue.type === 'voice' &&
+      spokenCueIndexRef.current !== activeCue.index
+    ) {
+      speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
+    }
+
     if (
       activeCue.cue.type === 'bell' &&
       bellRungIndexRef.current !== activeCue.index
     ) {
       bellRungIndexRef.current = activeCue.index;
+      audioRef.current?.setDucked(false);
       audioRef.current?.playChime();
     }
-  }, [isPlaying, activeCue]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, activeCue, voiceGuideEnabled]);
 
   // Handle natural completion when timeline finishes
   useEffect(() => {
@@ -126,7 +165,9 @@ export function PlayerScreen({
       completedRef.current = true;
       setIsPlaying(false);
       setIsFinished(true);
-      audioRef.current?.pauseAmbient();
+      voiceRef.current?.stop();
+      audioRef.current?.setDucked(false);
+      audioRef.current?.pauseHymn();
       if (bellRungIndexRef.current === null) {
         audioRef.current?.playChime();
       }
@@ -138,20 +179,47 @@ export function PlayerScreen({
     if (isFinished) {
       completedRef.current = false;
       bellRungIndexRef.current = null;
+      spokenCueIndexRef.current = null;
+      setPrayerOffered(false);
       setElapsedSec(0);
       setIsFinished(false);
       setIsPlaying(true);
-      audioRef.current?.startAmbient(ambientVolume);
+      audioRef.current?.resetHymnPosition();
+      audioRef.current?.startHymn(ambientVolume);
+      const firstCue = timeline.items[0];
+      if (firstCue && firstCue.cue.type === 'voice') {
+        speakCueNow(firstCue.index, firstCue.cue.text, firstCue.cue.audioSrc);
+      }
       return;
     }
 
     if (isPlaying) {
       setIsPlaying(false);
-      audioRef.current?.pauseAmbient();
+      voiceRef.current?.pause();
+      audioRef.current?.setDucked(false);
+      audioRef.current?.pauseHymn();
     } else {
       setIsPlaying(true);
-      audioRef.current?.startAmbient(ambientVolume);
+      audioRef.current?.startHymn(ambientVolume);
+      if (activeCue && activeCue.cue.type === 'voice') {
+        if (spokenCueIndexRef.current === activeCue.index) {
+          voiceRef.current?.resume();
+        } else {
+          speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
+        }
+      }
     }
+  };
+
+  const handleFinishEarlyToPray = () => {
+    completedRef.current = true;
+    setIsPlaying(false);
+    setIsFinished(true);
+    voiceRef.current?.stop();
+    audioRef.current?.setDucked(false);
+    audioRef.current?.pauseHymn();
+    audioRef.current?.playChime();
+    onCompleteSession(session.id);
   };
 
   const handleSelectDuration = (nextMin: DurationMinutes) => {
@@ -166,6 +234,7 @@ export function PlayerScreen({
     if (isFinished) {
       completedRef.current = false;
       bellRungIndexRef.current = null;
+      spokenCueIndexRef.current = null;
       setIsFinished(false);
       setElapsedSec(0);
     } else {
@@ -173,19 +242,17 @@ export function PlayerScreen({
     }
   };
 
-  const handleReflectionChange = (value: string) => {
-    setReflection(value);
-    setReflectionSaved(false);
-    onSaveReflection(session.id, value);
-    if (value.trim().length > 0) {
-      setReflectionSaved(true);
-    }
+  const handleOfferPrayer = () => {
+    onSaveReflection(session.id, prayerText);
+    setPrayerOffered(true);
   };
 
   const handleOpenGrounding = () => {
     if (isPlaying) {
       setIsPlaying(false);
-      audioRef.current?.pauseAmbient();
+      voiceRef.current?.pause();
+      audioRef.current?.setDucked(false);
+      audioRef.current?.pauseHymn();
     }
     setShowGrounding(true);
   };
@@ -193,33 +260,36 @@ export function PlayerScreen({
   const badgeText =
     session.category === 'foundation' && session.dayNumber
       ? `Day ${session.dayNumber} of ${totalFoundationDays}`
-      : 'Right Now';
+      : session.category === 'theme'
+        ? 'Theme'
+        : 'Right Now';
 
   const progressRatio =
     timeline.totalSec > 0 ? Math.min(1, elapsedSec / timeline.totalSec) : 0;
   const remainingSec = Math.max(0, Math.ceil(timeline.totalSec - elapsedSec));
 
   const captionText = isFinished
-    ? 'Offer this quiet time once and rest as you step back into your day.'
+    ? 'Your quiet meditation is complete. Respond to God with a brief closing prayer below.'
     : !activeCue
       ? session.focus
       : activeCue.cue.type === 'voice'
         ? activeCue.cue.text
         : activeCue.cue.type === 'silence'
-          ? 'Rest in quiet stillness. Follow the slow 6-breaths-per-minute pace if helpful.'
+          ? 'Meditate gently on the verse above as you follow the unhurried rhythm.'
           : 'Listen to the closing chime.';
 
   const cueKind = !activeCue ? 'idle' : activeCue.cue.type;
-  const ambientPercent = Math.round(ambientVolume * 100);
+  const hymnPercent = Math.round(ambientVolume * 100);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-6 pb-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-5 pb-8">
       {/* Header */}
       <header className="flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
-            audioRef.current?.pauseAmbient();
+            voiceRef.current?.stop();
+            audioRef.current?.pauseHymn();
             onBack();
           }}
           className="-ml-2 inline-flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
@@ -244,40 +314,100 @@ export function PlayerScreen({
         </span>
       </header>
 
-      {/* Center session title, ring, and caption */}
-      <section className="my-5 flex flex-col items-center text-center">
+      {/* Center session title, Scripture anchor, ring, and guidance */}
+      <section className="my-4 flex flex-col items-center text-center">
         <h1 className="font-serif text-2xl leading-snug font-normal text-charcoal">
           {session.title}
         </h1>
 
-        <div className="mt-6">
-          <BreathingRing
-            progress={progressRatio}
-            elapsedSec={elapsedSec}
-            remainingSec={remainingSec}
-            isPlaying={isPlaying}
-            isFinished={isFinished}
-            openEyesMode={openEyesMode}
-            cueKind={cueKind}
-          />
-        </div>
-
-        <div
-          className="mt-6 flex min-h-[92px] max-w-sm items-center justify-center px-2"
-          aria-live="polite"
-        >
-          <p className="font-serif text-lg leading-relaxed text-charcoal">
-            {captionText}
+        {/* Single-verse BSB Scripture Anchor */}
+        <blockquote className="mt-4 w-full rounded-2xl border border-border-warm bg-card px-4 py-3.5 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
+          <p className="font-serif text-base leading-relaxed italic text-charcoal">
+            “{session.scripture.text}”
           </p>
-        </div>
+          <footer className="mt-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
+            {session.scripture.reference} · {session.scripture.translation}
+          </footer>
+        </blockquote>
+
+        {!isFinished && (
+          <>
+            <div className="mt-5">
+              <BreathingRing
+                progress={progressRatio}
+                elapsedSec={elapsedSec}
+                remainingSec={remainingSec}
+                isPlaying={isPlaying}
+                isFinished={isFinished}
+                openEyesMode={openEyesMode}
+                cueKind={cueKind}
+              />
+            </div>
+
+            <div
+              className="mt-4 flex min-h-[76px] max-w-sm items-center justify-center px-1"
+              aria-live="polite"
+            >
+              <p className="font-serif text-base leading-relaxed text-charcoal">
+                {captionText}
+              </p>
+            </div>
+          </>
+        )}
       </section>
 
-      {/* Controls or Completion Reflection */}
-      <section className="space-y-4">
+      {/* Controls or Closing Prayer Response */}
+      <section className="space-y-3.5">
         {isFinished ? (
           <div className="space-y-4 rounded-2xl border border-border-warm bg-card p-5">
-            {/* Gentle 3-tap post-session check-in */}
             <div>
+              <p className="text-xs font-semibold tracking-wider uppercase text-sage">
+                Closing response
+              </p>
+              <h2 className="mt-1 font-serif text-xl font-normal text-charcoal">
+                Offer a closing prayer
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
+                {session.closingPrayerPrompt}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <label htmlFor="closing-prayer" className="sr-only">
+                Your closing prayer response
+              </label>
+              <textarea
+                id="closing-prayer"
+                rows={3}
+                maxLength={280}
+                value={prayerText}
+                onChange={(e) => {
+                  setPrayerText(e.target.value);
+                  setPrayerOffered(false);
+                }}
+                placeholder={session.closingPrayerStarter}
+                className="w-full resize-none rounded-xl border border-border-warm bg-paper px-3.5 py-3 font-serif text-base leading-relaxed text-charcoal placeholder:text-stone-muted/70 focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
+              />
+
+              {prayerOffered ? (
+                <div className="flex items-center justify-between rounded-xl bg-sage-soft px-3.5 py-2.5 text-sm text-charcoal">
+                  <span className="font-medium text-sage">
+                    Prayer offered &amp; saved privately. You may rest now.
+                  </span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleOfferPrayer}
+                  className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                >
+                  Offer prayer &amp; rest
+                </button>
+              )}
+            </div>
+
+            {/* Gentle 3-tap post-session check-in */}
+            <div className="pt-1">
               <p className="text-xs font-medium tracking-wider uppercase text-stone-muted">
                 What stood out? (optional)
               </p>
@@ -306,33 +436,14 @@ export function PlayerScreen({
               </div>
             </div>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="reflection-note"
-                  className="text-sm font-medium text-charcoal"
-                >
-                  One-line reflection (optional)
-                </label>
-                {reflectionSaved && (
-                  <span className="text-xs font-medium text-sage">Saved</span>
-                )}
-              </div>
-              <input
-                id="reflection-note"
-                type="text"
-                maxLength={140}
-                value={reflection}
-                onChange={(e) => handleReflectionChange(e.target.value)}
-                placeholder="A quiet word or gratitude to remember..."
-                className="min-h-[48px] w-full rounded-xl border border-border-warm bg-paper px-3.5 text-sm text-charcoal placeholder:text-stone-muted/75 focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
-              />
-            </div>
-
             <button
               type="button"
               onClick={onBack}
-              className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+              className={`flex min-h-[52px] w-full items-center justify-center rounded-xl px-5 py-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                prayerOffered
+                  ? 'bg-sage text-white hover:bg-sage-dark'
+                  : 'border border-border-warm bg-paper text-charcoal hover:bg-surface'
+              }`}
             >
               Return to {backLabel}
             </button>
@@ -343,7 +454,7 @@ export function PlayerScreen({
                 onClick={handleTogglePlay}
                 className="flex min-h-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
               >
-                Pray again
+                Meditate again
               </button>
               <button
                 type="button"
@@ -418,51 +529,75 @@ export function PlayerScreen({
               </div>
             </div>
 
-            {/* Ambient Volume Slider */}
+            {/* Instrumental Hymn Volume Slider */}
             <div className="rounded-2xl border border-border-warm bg-card px-4 pt-3 pb-1">
-              <div className="flex items-center justify-between text-xs font-medium">
-                <label htmlFor="ambient-volume" className="text-charcoal">
-                  Ambient rain
+              <div className="flex items-center justify-between gap-2 text-xs font-medium">
+                <label htmlFor="hymn-volume" className="text-charcoal">
+                  Instrumental hymn{' '}
+                  <span className="font-normal text-stone-muted">
+                    (Be Thou My Vision)
+                  </span>
                 </label>
-                <span className="tabular-nums text-stone-muted">
-                  {ambientPercent === 0 ? 'Off' : `${ambientPercent}%`}
+                <span className="shrink-0 tabular-nums text-stone-muted">
+                  {hymnPercent === 0 ? 'Off' : `${hymnPercent}%`}
                 </span>
               </div>
               <input
-                id="ambient-volume"
+                id="hymn-volume"
                 type="range"
                 min={0}
                 max={100}
                 step={5}
-                value={ambientPercent}
+                value={hymnPercent}
                 onChange={(e) => onChangeAmbientVolume(Number(e.target.value) / 100)}
-                aria-label="Ambient rain volume"
+                aria-label="Instrumental hymn volume"
                 className="ambient-slider"
               />
             </div>
 
-            {/* Trauma-safe utility controls: Open-Eyes Anchor & Grounding Drawer */}
-            <div className="grid grid-cols-2 gap-2">
+            {/* Voice Guide, Open-Eyes Anchor & Grounding Controls */}
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                aria-pressed={voiceGuideEnabled}
+                onClick={() => onToggleVoiceGuide(!voiceGuideEnabled)}
+                className={`flex min-h-[48px] items-center justify-center rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                  voiceGuideEnabled
+                    ? 'border-sage bg-sage-soft text-charcoal'
+                    : 'border-border-warm bg-card text-stone-muted hover:text-charcoal'
+                }`}
+              >
+                Voice: {voiceGuideEnabled ? 'On' : 'Off'}
+              </button>
               <button
                 type="button"
                 aria-pressed={openEyesMode}
                 onClick={() => onToggleOpenEyesMode(!openEyesMode)}
-                className={`flex min-h-[48px] items-center justify-center rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                className={`flex min-h-[48px] items-center justify-center rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
                   openEyesMode
                     ? 'border-sage bg-sage-soft text-charcoal'
                     : 'border-border-warm bg-card text-stone-muted hover:text-charcoal'
                 }`}
               >
-                Open-eyes: {openEyesMode ? 'On' : 'Off'}
+                Eyes open: {openEyesMode ? 'On' : 'Off'}
               </button>
               <button
                 type="button"
                 onClick={handleOpenGrounding}
-                className="flex min-h-[48px] items-center justify-center rounded-xl border border-border-warm bg-card px-3 text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                className="flex min-h-[48px] items-center justify-center rounded-xl border border-border-warm bg-card px-2 text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
               >
-                Need to ground?
+                Ground?
               </button>
             </div>
+
+            {/* Quiet shortcut to closing prayer response */}
+            <button
+              type="button"
+              onClick={handleFinishEarlyToPray}
+              className="flex min-h-[48px] w-full items-center justify-center rounded-xl text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              Finish &amp; offer closing prayer →
+            </button>
           </>
         )}
       </section>

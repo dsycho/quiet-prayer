@@ -1,10 +1,10 @@
-import type { PrayerSession, UpcomingTheme } from '../types/prayer';
+import type { PrayerSession } from '../types/prayer';
 
 interface WebsiteHomeProps {
   courseTitle: string;
   foundations: PrayerSession[];
   rightNow: PrayerSession[];
-  upcomingThemes: UpcomingTheme[];
+  themes: PrayerSession[];
   completedCount: number;
   onOpenApp: () => void;
   onStartSession: (session: PrayerSession) => void;
@@ -12,16 +12,16 @@ interface WebsiteHomeProps {
 
 const PRINCIPLES = [
   {
-    title: 'Active 6-breaths-per-minute cadence',
-    body: 'Each session includes a gentle ten-second visual breathing ring (~4.5s inhale, ~5.5s exhale) grounded in cardiovascular research on slow rhythmic prayer—supporting active prayer rather than passive background audio.',
+    title: 'Meditate on one verse of Scripture',
+    body: 'Never blank mind-emptying. Every session anchors your mind in a single public-domain Berean Standard Bible (BSB) verse with spoken guidance, a soft instrumental hymn ("Be Thou My Vision"), and a closing prayer response.',
   },
   {
-    title: 'Scripture-anchored, never mind-emptying',
-    body: 'Designed as relational Christian prayer before God rather than secular open-awareness or syncretistic "empty your mind" prompts. Any future Scripture additions use the public-domain Berean Standard Bible (BSB).',
+    title: 'Active 6-breaths-per-minute cadence',
+    body: 'Each session includes a gentle ten-second visual breathing ring (~4.5s inhale, ~5.5s exhale) grounded in cardiovascular research on slow rhythmic prayer—supporting active prayer rather than passive audio.',
   },
   {
     title: 'Trauma-safe & scrupulosity-aware',
-    body: 'Includes an Open-Eyes visual anchor, a discreet 5-Sounds Grounding drawer, "offer it once & rest" phrasing for anxious consciences, and zero AI reassurance chatbots.',
+    body: 'Includes an Open-Eyes visual anchor, a discreet 5-Sounds Grounding drawer, "offer prayer once & rest" framing for anxious consciences, and zero AI reassurance chatbots.',
   },
   {
     title: 'Grace over fragile streaks',
@@ -33,7 +33,7 @@ export function WebsiteHome({
   courseTitle,
   foundations,
   rightNow,
-  upcomingThemes,
+  themes,
   completedCount,
   onOpenApp,
   onStartSession,
@@ -67,7 +67,7 @@ export function WebsiteHome({
               href="#themes"
               className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
             >
-              Upcoming Themes
+              Themes
             </a>
           </nav>
 
@@ -92,8 +92,8 @@ export function WebsiteHome({
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-stone-muted">
             Built like a calm ten-day foundation—not a devotional feed, social network, or
-            guilt-driven habit tracker. Five quiet minutes a day, grounded in historic Christian
-            prayer and behavioral research.
+            guilt-driven habit tracker. Meditate on a single verse of Scripture with gentle spoken
+            guidance, a soft instrumental hymn, and space to respond in prayer.
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -105,15 +105,15 @@ export function WebsiteHome({
               {completedCount > 0 ? 'Continue your quiet rhythm' : 'Take five quiet minutes'}
             </button>
             <a
-              href="#approach"
+              href="#themes"
               className="inline-flex min-h-[52px] items-center justify-center rounded-xl border border-border-warm bg-card px-6 py-3 text-base font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
             >
-              Read our approach
+              Scripture for every moment
             </a>
           </div>
 
           <p className="mt-6 text-xs text-stone-muted">
-            Runs privately in your browser · No accounts, tracking, or external servers.
+            Runs privately in your browser · Berean Standard Bible (BSB) · No accounts or tracking.
           </p>
         </section>
 
@@ -132,7 +132,7 @@ export function WebsiteHome({
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
               Most prayer and mindfulness apps overwhelm beginners with sprawling catalogs or
               fragile streaks. This prototype stays intentionally small—three calm screens shaped
-              by physiology, pastoral care, and trauma-informed guardrails.
+              by Scripture, physiology, and trauma-informed guardrails.
             </p>
 
             <div className="mt-10 grid gap-5 sm:grid-cols-2">
@@ -159,14 +159,14 @@ export function WebsiteHome({
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-                  Available now
+                  Sequential foundation
                 </p>
                 <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
                   {courseTitle}
                 </h2>
                 <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-                  Ten sequential sessions you can scale to 3, 5, or 10 minutes, plus three
-                  immediate resets for heavy moments.
+                  Ten sequential sessions you can scale to 3, 5, or 10 minutes—each anchored in a
+                  single BSB verse and closing with a personal response prayer.
                 </p>
               </div>
               <button
@@ -185,13 +185,15 @@ export function WebsiteHome({
                   <button
                     type="button"
                     onClick={() => onStartSession(session)}
-                    className="flex min-h-[84px] w-full flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                    className="flex min-h-[92px] w-full flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="text-xs font-semibold tracking-wider uppercase text-sage">
                         Day {session.dayNumber}
                       </span>
-                      <span className="text-xs text-stone-muted">3 · 5 · 10 min</span>
+                      <span className="text-xs font-medium text-stone-muted">
+                        {session.scripture.reference}
+                      </span>
                     </div>
                     <h3 className="mt-1.5 font-serif text-lg font-normal text-charcoal">
                       {session.title}
@@ -215,13 +217,15 @@ export function WebsiteHome({
                     key={session.id}
                     type="button"
                     onClick={() => onStartSession(session)}
-                    className="flex min-h-[112px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                    className="flex min-h-[116px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <h3 className="font-serif text-xl font-normal text-charcoal">
                         {session.title}
                       </h3>
-                      <span className="text-xs font-medium text-sage">3 min</span>
+                      <span className="text-xs font-medium text-sage">
+                        {session.scripture.reference}
+                      </span>
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-stone-muted">
                       {session.focus}
@@ -233,45 +237,48 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* Future Thematic Journeys Roadmap */}
+        {/* Playable Scripture for Every Moment Themes */}
         <section
           id="themes"
           className="border-t border-border-warm/80 bg-card/55 py-16 sm:py-20"
         >
           <div className="mx-auto max-w-4xl px-6">
             <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Growing gently by theme
+              Scripture for every moment
             </p>
             <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
-              Upcoming themed paths for every season.
+              Pray through God’s Word by theme.
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
-              Once the ten-day foundation is steady, modular thematic series will plug into the
-              exact same calm player—so you can walk through joy, grief, depression, or forgiveness
-              at your own pace without clutter.
+              Select what you are carrying today to meditate on one Berean Standard Bible verse
+              with spoken guidance, a soft instrumental hymn, and a closing prayer response.
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {upcomingThemes.map((theme) => (
-                <article
+              {themes.map((theme) => (
+                <button
                   key={theme.id}
-                  className="flex flex-col justify-between rounded-2xl border border-border-warm bg-card p-6"
+                  type="button"
+                  onClick={() => onStartSession(theme)}
+                  className="flex min-h-[120px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-6 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
                       <h3 className="font-serif text-xl font-normal text-charcoal">
                         {theme.title}
                       </h3>
-                      <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-[11px] font-medium text-stone-muted">
-                        Planned
+                      <span className="shrink-0 rounded-full bg-sage-soft px-2.5 py-1 text-xs font-medium text-sage">
+                        {theme.scripture.reference}
                       </span>
                     </div>
                     <p className="mt-2.5 text-sm leading-relaxed text-stone-muted">
-                      {theme.summary}
+                      {theme.focus}
                     </p>
                   </div>
-                  <p className="mt-4 text-xs font-medium text-sage">{theme.cadenceNote}</p>
-                </article>
+                  <p className="mt-3 font-serif text-xs italic text-stone-muted line-clamp-2">
+                    “{theme.scripture.text}”
+                  </p>
+                </button>
               ))}
             </div>
           </div>
@@ -285,8 +292,8 @@ export function WebsiteHome({
                 Ready for five quiet minutes?
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-stone-muted">
-                Begin Day 1 right in your browser—complete with a 6-breaths-per-minute visual
-                pacer, soft ambient rain, and local-only reflection notes.
+                Begin Day 1 or pick a theme right in your browser—complete with a spoken guide,
+                instrumental hymn, 6-breaths-per-minute visual pacer, and private closing prayer.
               </p>
 
               <div className="mt-6">
@@ -313,7 +320,7 @@ export function WebsiteHome({
 
       <footer className="border-t border-border-warm/80 py-8">
         <div className="mx-auto flex max-w-4xl flex-col items-start justify-between gap-2 px-6 text-xs text-stone-muted sm:flex-row sm:items-center">
-          <span>{courseTitle} · Static V1 prototype</span>
+          <span>{courseTitle} · Berean Standard Bible (BSB, Public Domain)</span>
           <span>No accounts · No analytics · Local storage only</span>
         </div>
       </footer>

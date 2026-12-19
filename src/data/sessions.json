@@ -1,7 +1,8 @@
 {
   "courseTitle": "Foundations of Quiet Prayer",
-  "traditionVoice": "Scripture-Anchored Christocentric (V1)",
-  "scripturePolicy": "No Scripture quotes included in V1 stub. Any future Scripture additions must use the public-domain Berean Standard Bible (BSB) only.",
+  "traditionVoice": "Scripture-Anchored Christocentric (BSB)",
+  "scripturePolicy": "All Scripture quotations are taken verbatim from the public-domain Berean Standard Bible (BSB).",
+  "hymnCredit": "Instrumental arrangement of \"Be Thou My Vision\" (Slane, traditional Irish melody, public domain).",
   "foundations": [
     {
       "id": "day-01",
@@ -9,6 +10,13 @@
       "dayNumber": 1,
       "title": "Arriving in Stillness",
       "focus": "Notice that you do not need to hurry or perform to enter Christ's presence.",
+      "scripture": {
+        "reference": "Matthew 11:28",
+        "text": "Come to Me, all you who are weary and burdened, and I will give you rest.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Respond to Jesus's invitation in one honest sentence—offer it once and rest.",
+      "closingPrayerStarter": "Lord Jesus, I come to You today carrying...",
       "defaultDurationMin": 5,
       "cues": [
         {
@@ -19,11 +27,21 @@
         },
         {
           "type": "silence",
-          "baseSec": 25
+          "baseSec": 20
         },
         {
           "type": "voice",
-          "text": "You do not have to bring polished words or empty your mind. Simply arrive as you are, before a God who already knows you.",
+          "text": "Hear the words of Jesus from Matthew chapter eleven: Come to Me, all you who are weary and burdened, and I will give you rest.",
+          "audioSrc": null,
+          "estimatedSec": 17
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "You do not need to empty your mind or bring polished words. Let one phrase from that verse rest gently in your attention.",
           "audioSrc": null,
           "estimatedSec": 16
         },
@@ -33,19 +51,9 @@
         },
         {
           "type": "voice",
-          "text": "If your mind drifts to tasks waiting for you, notice the thought without judgment and return gently to stillness.",
+          "text": "As the chime sounds, prepare to respond to Christ with one simple, honest prayer.",
           "audioSrc": null,
-          "estimatedSec": 15
-        },
-        {
-          "type": "silence",
-          "baseSec": 45
-        },
-        {
-          "type": "voice",
-          "text": "Offer one quiet sentence once and rest: Lord, I am here. Thank you for meeting me in this pause.",
-          "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -58,7 +66,14 @@
       "category": "foundation",
       "dayNumber": 2,
       "title": "Rhythmic Breath Prayer",
-      "focus": "Follow a slow, steady six-breaths-per-minute rhythm to quiet your body and focus on God.",
+      "focus": "Follow a slow, steady six-breaths-per-minute rhythm while meditating on the Good Shepherd.",
+      "scripture": {
+        "reference": "Psalm 23:1–2",
+        "text": "The LORD is my shepherd; I shall not want. He makes me lie down in green pastures; He leads me beside quiet waters.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Offer one sentence of trust to the Shepherd who leads you beside quiet waters.",
+      "closingPrayerStarter": "Lord, You are my Shepherd; lead me today in...",
       "defaultDurationMin": 5,
       "cues": [
         {
@@ -69,23 +84,23 @@
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "With each quiet inhale, pray silently: Lord Jesus, be near. With each slow exhale: steady my heart.",
+          "text": "Listen to Psalm twenty-three: The Lord is my shepherd; I shall not want. He makes me lie down in green pastures; He leads me beside quiet waters.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 18
         },
         {
           "type": "silence",
-          "baseSec": 46
+          "baseSec": 45
         },
         {
           "type": "voice",
-          "text": "Keep the cadence unhurried and light. If your breathing feels tight, simply return to your natural pace.",
+          "text": "With each slow inhale, pray quietly: The Lord is my shepherd. With each exhale: lead me beside quiet waters.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 16
         },
         {
           "type": "silence",
@@ -93,9 +108,9 @@
         },
         {
           "type": "voice",
-          "text": "Take one more unhurried breath before stepping back into your day, held by God's steady faithfulness.",
+          "text": "Take one more unhurried breath, and offer a brief closing prayer as this time ends.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -108,24 +123,31 @@
       "category": "foundation",
       "dayNumber": 3,
       "title": "Name & Release",
-      "focus": "Name one weight on your mind, offer it to God once, and let yourself rest.",
+      "focus": "Name one weight on your mind, place it in God's hands once, and let yourself rest.",
+      "scripture": {
+        "reference": "Psalm 55:22",
+        "text": "Cast your burden upon the LORD and He will sustain you; He will never let the righteous be shaken.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Name the burden once before God and leave it in His hands—you do not need to repeat it.",
+      "closingPrayerStarter": "Lord, I place this weight in Your hands once and trust You to sustain me:",
       "defaultDurationMin": 5,
       "cues": [
         {
           "type": "voice",
-          "text": "Pause and notice what is sitting heaviest on your mind or chest today—without trying to fix it right now.",
+          "text": "Pause and notice what is sitting heaviest on your mind or chest today, without trying to solve it right now.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 14
         },
         {
           "type": "silence",
-          "baseSec": 30
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Name that single concern plainly before God. You do not need to repeat it until you feel a certain emotion.",
+          "text": "Receive Psalm fifty-five, verse twenty-two: Cast your burden upon the Lord and He will sustain you; He will never let the righteous be shaken.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 17
         },
         {
           "type": "silence",
@@ -133,7 +155,7 @@
         },
         {
           "type": "voice",
-          "text": "Offer it once with open hands and let the prayer stand. God heard you the first time.",
+          "text": "Name your concern plainly before God once, with open hands. God heard you the first time.",
           "audioSrc": null,
           "estimatedSec": 15
         },
@@ -143,7 +165,7 @@
         },
         {
           "type": "voice",
-          "text": "Rest here for a final moment, trusting that you are not left to figure everything out by yourself.",
+          "text": "Rest in His sustaining care, and offer a simple sentence of surrender as the bell sounds.",
           "audioSrc": null,
           "estimatedSec": 13
         },
@@ -158,34 +180,41 @@
       "category": "foundation",
       "dayNumber": 4,
       "title": "Listening Without Hurry",
-      "focus": "Make room for quiet attentiveness, welcoming whatever surfaces without forcing calm.",
+      "focus": "Make room for quiet attentiveness to a God who draws near when you call in truth.",
+      "scripture": {
+        "reference": "Psalm 145:18",
+        "text": "The LORD is near to all who call on Him, to all who call out to Him in truth.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Speak one truthful sentence to the Lord who is near to you right now.",
+      "closingPrayerStarter": "Lord, in truth, here is where my heart is today...",
       "defaultDurationMin": 5,
       "cues": [
         {
           "type": "voice",
-          "text": "Begin by letting the noise of the day settle around you. Notice the support of the chair beneath you.",
+          "text": "Let the noise of the day settle around you. Notice the solid support of the chair beneath you.",
           "audioSrc": null,
           "estimatedSec": 14
         },
         {
           "type": "silence",
-          "baseSec": 26
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Sometimes slowing down lets buried stress or tiredness rise to the surface. That is normal, not a sign of failure.",
+          "text": "Meditate on Psalm one hundred forty-five: The Lord is near to all who call on Him, to all who call out to Him in truth.",
           "audioSrc": null,
           "estimatedSec": 16
         },
         {
           "type": "silence",
-          "baseSec": 50
+          "baseSec": 48
         },
         {
           "type": "voice",
-          "text": "Stay gently attentive to Christ's presence. If nothing dramatic happens in the quiet, quiet faithfulness is enough.",
+          "text": "Sometimes slowing down lets buried stress rise to the surface. That is normal. Stay gently attentive to God's nearness.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 16
         },
         {
           "type": "silence",
@@ -193,9 +222,9 @@
         },
         {
           "type": "voice",
-          "text": "Give thanks for these unhurried minutes and ask for an attentive ear in the conversations ahead.",
+          "text": "Give thanks that you do not pray into empty air, and respond quietly when the chime rings.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -208,22 +237,29 @@
       "category": "foundation",
       "dayNumber": 5,
       "title": "Simple Gratitude",
-      "focus": "Recall one ordinary mercy from the past day and linger over it in thanksgiving.",
+      "focus": "Recall one ordinary mercy from the past day and linger over God's enduring goodness.",
+      "scripture": {
+        "reference": "Psalm 107:1",
+        "text": "Give thanks to the LORD, for He is good; His loving devotion endures forever.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Thank God for one concrete, ordinary mercy from the past twenty-four hours.",
+      "closingPrayerStarter": "Lord, thank You for Your goodness today, especially...",
       "defaultDurationMin": 5,
       "cues": [
         {
           "type": "voice",
-          "text": "Slow down and look back over the last twenty-four hours with gentle, unhurried eyes.",
+          "text": "Slow down and look back over the last twenty-four hours with unhurried eyes.",
           "audioSrc": null,
           "estimatedSec": 13
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Bring to mind one small, concrete mercy—warm light, a shared meal, a kind word, or a steady breath.",
+          "text": "Hear Psalm one hundred seven, verse one: Give thanks to the Lord, for He is good; His loving devotion endures forever.",
           "audioSrc": null,
           "estimatedSec": 16
         },
@@ -233,19 +269,19 @@
         },
         {
           "type": "voice",
-          "text": "Rather than rushing through a checklist, stay with that single gift and offer a quiet thank you.",
+          "text": "Bring to mind one small, ordinary gift—morning light, a shared meal, a kind word, or steady breath—and linger there.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 16
         },
         {
           "type": "silence",
-          "baseSec": 43
+          "baseSec": 42
         },
         {
           "type": "voice",
-          "text": "Ask God to help you notice ordinary graces that are easy to overlook when life moves quickly.",
+          "text": "Let that single gratitude become your closing prayer to God.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 12
         },
         {
           "type": "bell",
@@ -258,7 +294,14 @@
       "category": "foundation",
       "dayNumber": 6,
       "title": "Holding One Person in Prayer",
-      "focus": "Bring one person you know before God with simplicity, compassion, and care.",
+      "focus": "Bring one person before God and pray the ancient blessing of Numbers over them.",
+      "scripture": {
+        "reference": "Numbers 6:24–26",
+        "text": "May the LORD bless you and keep you; may the LORD cause His face to shine upon you and be gracious to you; may the LORD lift up His countenance toward you and give you peace.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Name the person you held in prayer and entrust them to God's keeping.",
+      "closingPrayerStarter": "Lord, bless and keep...",
       "defaultDurationMin": 5,
       "cues": [
         {
@@ -269,33 +312,33 @@
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Hold them before God. You do not need to solve their struggles—simply entrust them to God's faithful care.",
+          "text": "Pray the blessing of Numbers chapter six over them: May the Lord bless you and keep you; may the Lord cause His face to shine upon you and be gracious to you; may the Lord lift up His countenance toward you and give you peace.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 22
         },
         {
           "type": "silence",
-          "baseSec": 46
+          "baseSec": 45
         },
         {
           "type": "voice",
-          "text": "Quietly ask for what they need most today: steadiness, comfort, courage, or peace.",
+          "text": "You do not have to fix what they are facing. Simply entrust them to God's kindness and peace.",
           "audioSrc": null,
           "estimatedSec": 15
         },
         {
           "type": "silence",
-          "baseSec": 43
+          "baseSec": 40
         },
         {
           "type": "voice",
-          "text": "Release them into God's keeping, grateful that they are known and loved far beyond what you can offer.",
+          "text": "Release them into God's hands and offer a short prayer of blessing as we close.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -308,7 +351,14 @@
       "category": "foundation",
       "dayNumber": 7,
       "title": "Honest Lament",
-      "focus": "Speak plainly about what feels heavy or unresolved without forcing false cheer.",
+      "focus": "Pour out your heart plainly about what feels heavy or unfinished before your Refuge.",
+      "scripture": {
+        "reference": "Psalm 62:8",
+        "text": "Trust in Him at all times, O people; pour out your hearts before Him. God is our refuge.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Offer an honest lament without polishing your words—God is your refuge.",
+      "closingPrayerStarter": "Lord, be my refuge in what feels heavy today:",
       "defaultDurationMin": 5,
       "cues": [
         {
@@ -319,13 +369,13 @@
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Acknowledge one ache, grief, or unanswered question you have been carrying beneath the surface.",
+          "text": "Hear Psalm sixty-two, verse eight: Trust in Him at all times, O people; pour out your hearts before Him. God is our refuge.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 17
         },
         {
           "type": "silence",
@@ -333,7 +383,7 @@
         },
         {
           "type": "voice",
-          "text": "Let that honest sorrow sit in the open without rushing past it. God is not intimidated by your grief.",
+          "text": "Acknowledge one ache, sorrow, or unanswered question beneath the surface. God is not intimidated by your grief.",
           "audioSrc": null,
           "estimatedSec": 15
         },
@@ -343,9 +393,9 @@
         },
         {
           "type": "voice",
-          "text": "Close with a simple prayer: Lord, be near in what remains unfinished, and steady my heart today.",
+          "text": "As the chime sounds, pour out one honest sentence before your Refuge.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -358,7 +408,14 @@
       "category": "foundation",
       "dayNumber": 8,
       "title": "Receiving Mercy",
-      "focus": "Rest in the steady kindness of God rather than your own perfection or scorekeeping.",
+      "focus": "Rest in the forgiving kindness of God rather than your own perfection or scorekeeping.",
+      "scripture": {
+        "reference": "Psalm 86:5",
+        "text": "For You, O Lord, are kind and forgiving, rich in loving devotion to all who call on You.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Receive God's mercy once and thank Him for His steady kindness.",
+      "closingPrayerStarter": "Lord, thank You that You are kind and forgiving...",
       "defaultDurationMin": 5,
       "cues": [
         {
@@ -369,13 +426,13 @@
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "You do not need an exhaustive audit of every flaw. Bring your weariness into the light to be met with mercy.",
+          "text": "Receive Psalm eighty-six, verse five: For You, O Lord, are kind and forgiving, rich in loving devotion to all who call on You.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 17
         },
         {
           "type": "silence",
@@ -383,9 +440,9 @@
         },
         {
           "type": "voice",
-          "text": "Sit quietly for a moment and let yourself be forgiven, welcomed, and unburdened in Christ.",
+          "text": "You do not need an exhaustive audit of every flaw. Rest quietly in the mercy already offered to you in Christ.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 16
         },
         {
           "type": "silence",
@@ -393,7 +450,7 @@
         },
         {
           "type": "voice",
-          "text": "Receive this mercy as a clean beginning, and ask to extend the same patience to others today.",
+          "text": "Close by thanking God for His kindness and asking to carry that same patience into your day.",
           "audioSrc": null,
           "estimatedSec": 14
         },
@@ -408,24 +465,31 @@
       "category": "foundation",
       "dayNumber": 9,
       "title": "Peace for the Hours Ahead",
-      "focus": "Offer the next few hours to God and ask for grace for only the step in front of you.",
+      "focus": "Offer the next few hours to God and trust Him for the single step in front of you.",
+      "scripture": {
+        "reference": "Proverbs 3:5–6",
+        "text": "Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Commit the next few hours of your day to God in one quiet sentence.",
+      "closingPrayerStarter": "Lord, I trust You with the hours ahead, especially...",
       "defaultDurationMin": 5,
       "cues": [
         {
           "type": "voice",
-          "text": "Briefly picture the next few hours of your day—the work, conversations, and ordinary duties waiting for you.",
+          "text": "Briefly picture the next few hours—the work, conversations, and ordinary duties waiting for you.",
           "audioSrc": null,
-          "estimatedSec": 15
+          "estimatedSec": 14
         },
         {
           "type": "silence",
-          "baseSec": 27
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Offer those hours to God. Ask for clarity where things feel tangled and gentleness where tension may rise.",
+          "text": "Reflect on Proverbs chapter three: Trust in the Lord with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 19
         },
         {
           "type": "silence",
@@ -433,19 +497,19 @@
         },
         {
           "type": "voice",
-          "text": "Remember that you only need grace for the step in front of you, not certainty about the entire month at once.",
+          "text": "You only need grace for the step in front of you, not certainty about the whole season at once.",
           "audioSrc": null,
           "estimatedSec": 15
         },
         {
           "type": "silence",
-          "baseSec": 42
+          "baseSec": 40
         },
         {
           "type": "voice",
-          "text": "Take a quiet breath and step forward with an unhurried, attentive spirit.",
+          "text": "Step forward calmly, offering your upcoming hours to God in a short prayer.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -458,22 +522,29 @@
       "category": "foundation",
       "dayNumber": 10,
       "title": "Returning to Quiet",
-      "focus": "Practice returning gently whenever thoughts wander, without frustration or self-blame.",
+      "focus": "Practice returning gently whenever thoughts wander, held steadily by God's right hand.",
+      "scripture": {
+        "reference": "Psalm 73:23",
+        "text": "Yet I am always with You; You hold my right hand.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Thank God for His steady hold on your life—even when your attention wanders.",
+      "closingPrayerStarter": "Lord, thank You that You hold my right hand and stay with me...",
       "defaultDurationMin": 5,
       "cues": [
         {
           "type": "voice",
-          "text": "Over these ten sessions, you have practiced pausing. Today, notice how simple returning can be.",
+          "text": "Over these ten foundations, you have practiced pausing. Today, notice how simple returning can be.",
           "audioSrc": null,
           "estimatedSec": 14
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "A passing or distracting thought is not a deliberate choice or a failed prayer. Let it sit there and return gently.",
+          "text": "Rest in Psalm seventy-three, verse twenty-three: Yet I am always with You; You hold my right hand.",
           "audioSrc": null,
           "estimatedSec": 16
         },
@@ -483,9 +554,9 @@
         },
         {
           "type": "voice",
-          "text": "Stay here in quiet companionship, resting without striving to hold silence perfectly.",
+          "text": "A passing or distracted thought is not a deliberate choice or a failed prayer. Let it pass, knowing God holds you.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 16
         },
         {
           "type": "silence",
@@ -493,9 +564,9 @@
         },
         {
           "type": "voice",
-          "text": "Give thanks for the quiet rhythm you are building—and remember that Sabbath rest belongs in it too.",
+          "text": "Give thanks for this quiet rhythm, and respond with a closing prayer as the chime rings.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -509,7 +580,14 @@
       "id": "reset-anxiety",
       "category": "right-now",
       "title": "Anxiety",
-      "focus": "Pace your breathing at six breaths per minute and release the demand for immediate certainty.",
+      "focus": "Pace your breathing at six breaths per minute and present your requests to God once.",
+      "scripture": {
+        "reference": "Philippians 4:6–7",
+        "text": "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which surpasses all understanding, will guard your hearts and your minds in Christ Jesus.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Present one request with thanksgiving—offer it once and ask God's peace to guard your heart.",
+      "closingPrayerStarter": "Lord, I hand this worry to You and ask Your peace to guard my mind:",
       "defaultDurationMin": 3,
       "cues": [
         {
@@ -520,13 +598,13 @@
         },
         {
           "type": "silence",
-          "baseSec": 25
+          "baseSec": 20
         },
         {
           "type": "voice",
-          "text": "Your mind is trying to protect you by rehearsing every outcome. Name the worry once, and let it sit without solving it.",
+          "text": "Hear Philippians chapter four: Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which surpasses all understanding, will guard your hearts and your minds in Christ Jesus.",
           "audioSrc": null,
-          "estimatedSec": 16
+          "estimatedSec": 22
         },
         {
           "type": "silence",
@@ -534,19 +612,19 @@
         },
         {
           "type": "voice",
-          "text": "Feel the ground beneath your feet and breathe slowly: Lord, give me grace to live with uncertainty today.",
+          "text": "Name the worry once before God and let it sit without rehearsing every outcome. Feel the ground beneath your feet.",
           "audioSrc": null,
           "estimatedSec": 15
         },
         {
           "type": "silence",
-          "baseSec": 50
+          "baseSec": 48
         },
         {
           "type": "voice",
-          "text": "Offer this moment once and rest: Lord, steady my body and show me only the next faithful step.",
+          "text": "As the chime sounds, offer your request once and rest in Christ.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 12
         },
         {
           "type": "bell",
@@ -558,7 +636,14 @@
       "id": "reset-exhaustion",
       "category": "right-now",
       "title": "Exhaustion",
-      "focus": "Stop pushing for three quiet minutes and rest without needing to produce anything.",
+      "focus": "Stop pushing for three quiet minutes and rest in the God who strengthens the weary.",
+      "scripture": {
+        "reference": "Isaiah 40:29",
+        "text": "He gives power to the faint and increases the strength of the weak.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Bring your low energy honestly to God without apology.",
+      "closingPrayerStarter": "Lord, I am tired today; thank You that You give strength to the weary...",
       "defaultDurationMin": 3,
       "cues": [
         {
@@ -569,11 +654,11 @@
         },
         {
           "type": "silence",
-          "baseSec": 28
+          "baseSec": 24
         },
         {
           "type": "voice",
-          "text": "Be honest about how tired you are—in body, mind, or spirit. Bring your low capacity without apology.",
+          "text": "Rest in Isaiah chapter forty, verse twenty-nine: He gives power to the faint and increases the strength of the weak.",
           "audioSrc": null,
           "estimatedSec": 16
         },
@@ -583,7 +668,7 @@
         },
         {
           "type": "voice",
-          "text": "There is nothing to prove right now. Rest quietly under the care of a God who does not grow weary.",
+          "text": "There is nothing to prove right now. Sit quietly under the care of a God who never grows weary.",
           "audioSrc": null,
           "estimatedSec": 15
         },
@@ -593,7 +678,7 @@
         },
         {
           "type": "voice",
-          "text": "Receive a gentle measure of strength for whatever remains today, and permission to rest when you can.",
+          "text": "Close with a brief prayer receiving whatever gentle strength you need for today.",
           "audioSrc": null,
           "estimatedSec": 13
         },
@@ -607,24 +692,41 @@
       "id": "reset-frustration",
       "category": "right-now",
       "title": "Frustration",
-      "focus": "Loosen your grip on tension and bring irritation honestly into the quiet before reacting.",
+      "focus": "Loosen your grip on tension and let Scripture cool the moment before you react.",
+      "scripture": {
+        "reference": "James 1:19–20",
+        "text": "My beloved brothers, understand this: Everyone should be quick to listen, slow to speak, and slow to anger, for man’s anger does not bring about the righteousness that God desires.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Ask God for gentleness, wisdom, and a cool heart in how you respond next.",
+      "closingPrayerStarter": "Lord, slow my heart and give me gentleness as I respond to...",
       "defaultDurationMin": 3,
       "cues": [
         {
           "type": "voice",
-          "text": "Step back for a moment before reacting. Drop your shoulders, loosen your jaw, and take one slow exhale.",
+          "text": "Step back for a moment before reacting. Drop your shoulders, loosen your jaw, and let out a long exhale.",
           "audioSrc": null,
-          "estimatedSec": 13
+          "estimatedSec": 14
         },
         {
           "type": "silence",
-          "baseSec": 26
+          "baseSec": 22
         },
         {
           "type": "voice",
-          "text": "Tell God plainly what feels unfair, draining, or out of your control right now—without polishing your tone.",
+          "text": "Hear James chapter one: Everyone should be quick to listen, slow to speak, and slow to anger, for man's anger does not bring about the righteousness that God desires.",
           "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 18
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "A sharp thought passing through your mind is not a command to act on it. Breathe slowly and bring the irritation honestly to God.",
+          "audioSrc": null,
+          "estimatedSec": 16
         },
         {
           "type": "silence",
@@ -632,19 +734,9 @@
         },
         {
           "type": "voice",
-          "text": "A sharp thought passing through your mind is not a command to act on it. Breathe slowly and let the heat cool.",
+          "text": "Release the need to carry anger forward, and offer a short closing prayer for wisdom.",
           "audioSrc": null,
-          "estimatedSec": 16
-        },
-        {
-          "type": "silence",
-          "baseSec": 47
-        },
-        {
-          "type": "voice",
-          "text": "Release the need to carry anger forward. Ask for clarity, gentleness, and wisdom in how you respond next.",
-          "audioSrc": null,
-          "estimatedSec": 14
+          "estimatedSec": 13
         },
         {
           "type": "bell",
@@ -653,34 +745,454 @@
       ]
     }
   ],
-  "upcomingThemes": [
+  "themes": [
     {
       "id": "theme-joy",
-      "title": "Joy & Everyday Gratitude",
-      "summary": "Unhurried sessions for lingering in ordinary mercies, noticing consolation, and cultivating quiet gladness without forced positivity.",
-      "cadenceNote": "7–10 sessions · 5 min",
-      "status": "planned"
+      "category": "theme",
+      "title": "Joy",
+      "focus": "Linger in quiet gladness and the fullness of life found in God's presence.",
+      "scripture": {
+        "reference": "Psalm 16:11",
+        "text": "You have made known to me the path of life; You will fill me with joy in Your presence, with eternal pleasures at Your right hand.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Thank God for one quiet sign of life or gladness you want to notice today.",
+      "closingPrayerStarter": "Lord, thank You for the gift of Your presence and for...",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Take a slow, unhurried breath and soften your expression. Joy in Scripture is deeper than forced cheerfulness.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Meditate on Psalm sixteen, verse eleven: You have made known to me the path of life; You will fill me with joy in Your presence, with eternal pleasures at Your right hand.",
+          "audioSrc": null,
+          "estimatedSec": 18
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Let the phrase joy in Your presence rest quietly in your mind as you breathe in and out.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "As the chime rings, respond to God with a short prayer of gladness and gratitude.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
     },
     {
       "id": "theme-grief",
-      "title": "Walking Through Grief",
-      "summary": "Honest Christian lament and quiet companionship for seasons of loss—making space for sorrow without spiritual bypassing.",
-      "cadenceNote": "10 sessions · 5–10 min",
-      "status": "planned"
+      "category": "theme",
+      "title": "Grief",
+      "focus": "Sit honestly with sorrow beside the God who promises to walk through deep waters with you.",
+      "scripture": {
+        "reference": "Isaiah 43:2",
+        "text": "When you pass through the waters, I will be with you; and when you go through the rivers, they will not overwhelm you. When you walk through the fire, you will not be scorched; the flames will not set you ablaze.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Offer your grief honestly—even a single sentence asking God to stay near.",
+      "closingPrayerStarter": "Lord, stay close to me in this sorrow over...",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "You do not have to rush past your grief or force gratitude today. Simply sit before God as you are.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Receive Isaiah chapter forty-three, verse two: When you pass through the waters, I will be with you; and when you go through the rivers, they will not overwhelm you.",
+          "audioSrc": null,
+          "estimatedSec": 18
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Notice those four quiet words: I will be with you. Let yourself be accompanied in this loss without trying to fix it.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "When the bell sounds, speak one honest sentence to the God who walks through the waters with you.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
     },
     {
       "id": "theme-depression",
-      "title": "Low Seasons & Depression",
-      "summary": "Gentle, low-capacity prayers when energy and feeling feel far away, built with trauma-safe open-eyes defaults and clear support for professional care.",
-      "cadenceNote": "10 sessions · 3–5 min",
-      "status": "planned"
+      "category": "theme",
+      "title": "Low Seasons",
+      "focus": "Gentle, low-capacity companionship when your soul feels heavy or downcast.",
+      "scripture": {
+        "reference": "Psalm 42:11",
+        "text": "Why are you downcast, O my soul? Why the unease within me? Put your hope in God, for I will yet praise Him, my Savior and my God.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Speak gently to God from right where you are—even a small word of hope is enough.",
+      "closingPrayerStarter": "Lord, my spirit feels heavy today; hold my hope for me...",
+      "defaultDurationMin": 3,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Keep your eyes softly open if that helps you feel grounded. You do not need to feel upbeat to meet with God.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Hear the honesty of Psalm forty-two, verse eleven: Why are you downcast, O my soul? Why the unease within me? Put your hope in God, for I will yet praise Him, my Savior and my God.",
+          "audioSrc": null,
+          "estimatedSec": 20
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "Notice that Scripture makes room for a downcast soul. Simply breathe slowly and let God hold what you cannot lift today.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 42
+        },
+        {
+          "type": "voice",
+          "text": "Close with one quiet sentence to your Savior, and remember it is good to reach out to trusted people and care too.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "theme-fear",
+      "category": "theme",
+      "title": "Fear",
+      "focus": "Anchor a frightened heart in God's steady promise to uphold you.",
+      "scripture": {
+        "reference": "Isaiah 41:10",
+        "text": "Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My righteous right hand.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Name what makes you afraid once and ask God to uphold you today.",
+      "closingPrayerStarter": "Lord, I am afraid of... Please be with me and uphold me.",
+      "defaultDurationMin": 3,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Plant your feet flat on the floor and take a slow exhale. Notice that you are safe in this present minute.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Listen to Isaiah forty-one, verse ten: Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My righteous right hand.",
+          "audioSrc": null,
+          "estimatedSec": 20
+        },
+        {
+          "type": "silence",
+          "baseSec": 45
+        },
+        {
+          "type": "voice",
+          "text": "As you inhale slowly, hear: I am with you. As you exhale: I will uphold you.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "As the closing chime sounds, hand that fear to God in one brief prayer.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "theme-peace",
+      "category": "theme",
+      "title": "Peace",
+      "focus": "Quiet a scattered mind by resting your trust steadily on God.",
+      "scripture": {
+        "reference": "Isaiah 26:3",
+        "text": "You will keep in perfect peace the steadfast of mind, because he trusts in You.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Ask God to steady your mind and keep you in His peace.",
+      "closingPrayerStarter": "Lord, keep my mind steadfast in You and grant me Your peace...",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Let your breath slow down to the unhurried rhythm of the ring. Release the rush of the last hour.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Reflect on Isaiah chapter twenty-six, verse three: You will keep in perfect peace the steadfast of mind, because he trusts in You.",
+          "audioSrc": null,
+          "estimatedSec": 17
+        },
+        {
+          "type": "silence",
+          "baseSec": 48
+        },
+        {
+          "type": "voice",
+          "text": "Notice how peace comes from who holds you, not from controlling every detail around you. Rest your trust on Him.",
+          "audioSrc": null,
+          "estimatedSec": 15
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "Offer one quiet closing prayer of trust as the chime sounds.",
+          "audioSrc": null,
+          "estimatedSec": 12
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
     },
     {
       "id": "theme-forgiveness",
-      "title": "Patient Forgiveness",
-      "summary": "A steady multi-week path inspired by structured forgiveness research—moving honestly from naming hurt toward empathy and release without rushing.",
-      "cadenceNote": "Multi-week series · 10 min",
-      "status": "planned"
+      "category": "theme",
+      "title": "Forgiveness",
+      "focus": "Rest in the completeness of God's forgiveness, and take one patient step toward mercy.",
+      "scripture": {
+        "reference": "Psalm 103:12",
+        "text": "As far as the east is from the west, so far has He removed our transgressions from us.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Thank God for His forgiveness—or ask for patience to take one small step in forgiving another.",
+      "closingPrayerStarter": "Lord, thank You for removing my sin, and help me walk in mercy toward...",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Settle quietly before God. Forgiveness begins by receiving the mercy God has already shown you.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Hear Psalm one hundred three, verse twelve: As far as the east is from the west, so far has He removed our transgressions from us.",
+          "audioSrc": null,
+          "estimatedSec": 17
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Let guilt loosen its grip. If you are also learning to forgive someone who hurt you, ask only for grace for today's step.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "Respond with a brief, honest prayer of mercy as the chime rings.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "theme-uncertainty",
+      "category": "theme",
+      "title": "Uncertainty",
+      "focus": "Practice patient waiting when the road ahead is still unclear.",
+      "scripture": {
+        "reference": "Psalm 27:14",
+        "text": "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Ask God for courage to walk faithfully today without needing every answer yet.",
+      "closingPrayerStarter": "Lord, give me patience and courage while I wait on You regarding...",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Take a steady breath and acknowledge what still feels unanswered or undecided in your life.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Meditate on Psalm twenty-seven, verse fourteen: Wait patiently for the Lord; be strong and courageous. Wait patiently for the Lord!",
+          "audioSrc": null,
+          "estimatedSec": 17
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Waiting is not wasted time. Ask God for grace to live peacefully with uncertainty rather than forcing control.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "As the bell chimes, offer one honest sentence entrusting your next step to the Lord.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
+    },
+    {
+      "id": "theme-weakness",
+      "category": "theme",
+      "title": "Weakness",
+      "focus": "Stop hiding your limits and rest in the sufficiency of Christ's grace.",
+      "scripture": {
+        "reference": "2 Corinthians 12:9",
+        "text": "But He said to me, “My grace is sufficient for you, for My power is perfected in weakness.” Therefore I will boast all the more gladly in my weaknesses, so that the power of Christ may rest on me.",
+        "translation": "BSB"
+      },
+      "closingPrayerPrompt": "Bring one limit or weakness before Christ and receive His sufficient grace.",
+      "closingPrayerStarter": "Lord, I feel weak in... Let Your sufficient grace rest on me today.",
+      "defaultDurationMin": 5,
+      "cues": [
+        {
+          "type": "voice",
+          "text": "Drop the pressure to appear strong or put together. Come before Christ with your real limits.",
+          "audioSrc": null,
+          "estimatedSec": 14
+        },
+        {
+          "type": "silence",
+          "baseSec": 22
+        },
+        {
+          "type": "voice",
+          "text": "Listen to Second Corinthians chapter twelve, verse nine: My grace is sufficient for you, for My power is perfected in weakness.",
+          "audioSrc": null,
+          "estimatedSec": 17
+        },
+        {
+          "type": "silence",
+          "baseSec": 46
+        },
+        {
+          "type": "voice",
+          "text": "Let those simple words settle deeply: My grace is sufficient for you. You are held even where your strength runs out.",
+          "audioSrc": null,
+          "estimatedSec": 16
+        },
+        {
+          "type": "silence",
+          "baseSec": 44
+        },
+        {
+          "type": "voice",
+          "text": "Offer one simple prayer receiving Christ's grace as the chime sounds.",
+          "audioSrc": null,
+          "estimatedSec": 13
+        },
+        {
+          "type": "bell",
+          "estimatedSec": 5
+        }
+      ]
     }
   ]
 }

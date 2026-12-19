@@ -66,7 +66,7 @@ export function TodayScreen({
               ? 'You have walked through all ten foundations. Revisit any quiet session whenever you wish.'
               : daysPaused > 0
                 ? 'Welcome back. Yesterday can stay behind you—begin calmly right where you are.'
-                : 'One unhurried step at a time. Begin wherever you are today.'}
+                : 'One unhurried step at a time. Meditate on a single verse and respond in prayer.'}
           </p>
         </section>
 
@@ -94,7 +94,7 @@ export function TodayScreen({
               )}
             </span>
             <span className="text-xs font-medium text-stone-muted">
-              {progress.preferredDurationMin} min
+              {nextSession.scripture.reference} · {progress.preferredDurationMin} min
             </span>
           </div>
 
@@ -193,11 +193,12 @@ export function TodayScreen({
                           <span className="block text-sm font-medium text-charcoal">
                             Day {session.dayNumber}: {session.title}
                           </span>
-                          {progress.reflections[session.id]?.note && (
-                            <span className="block text-xs text-stone-muted line-clamp-1">
-                              Note: {progress.reflections[session.id].note}
-                            </span>
-                          )}
+                          <span className="block text-xs text-stone-muted">
+                            {session.scripture.reference}
+                            {progress.reflections[session.id]?.note
+                              ? ` · Prayer saved`
+                              : ''}
+                          </span>
                         </div>
                       </div>
                       <span className="shrink-0 text-xs text-stone-muted">
@@ -216,9 +217,9 @@ export function TodayScreen({
             className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
             <span>
-              Right Now{' '}
+              Right Now &amp; Themes{' '}
               <span className="font-normal text-stone-muted">
-                — 3-minute resets
+                — Scripture for every moment
               </span>
             </span>
             <svg
@@ -247,10 +248,7 @@ export function TodayScreen({
               {pausedInLast28} of 28 days paused
             </span>
           </div>
-          <div
-            className="mt-2.5 grid grid-cols-14 gap-1.5"
-            aria-hidden="true"
-          >
+          <div className="mt-2.5 grid grid-cols-14 gap-1.5" aria-hidden="true">
             {rolling28.map((dateKey, index) => {
               const paused = pausedSet.has(dateKey);
               const isToday = index === rolling28.length - 1;

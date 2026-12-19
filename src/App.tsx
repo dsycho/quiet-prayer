@@ -86,11 +86,11 @@ export default function App() {
     [progress.preferredDurationMin, navigateToApp]
   );
 
-  const handleOpenReset = useCallback(
+  const handleOpenRightNowOrTheme = useCallback(
     (session: PrayerSession) => {
       setActiveSession(session);
       setReturnScreen('right-now');
-      setPlayerDuration(3);
+      setPlayerDuration(session.defaultDurationMin);
       setScreen('player');
       navigateToApp();
     },
@@ -99,13 +99,13 @@ export default function App() {
 
   const handleOpenSessionFromWebsite = useCallback(
     (session: PrayerSession) => {
-      if (session.category === 'right-now') {
-        handleOpenReset(session);
-      } else {
+      if (session.category === 'foundation') {
         handleOpenFoundation(session);
+      } else {
+        handleOpenRightNowOrTheme(session);
       }
     },
-    [handleOpenFoundation, handleOpenReset]
+    [handleOpenFoundation, handleOpenRightNowOrTheme]
   );
 
   const handleChangeDuration = useCallback((minutes: DurationMinutes) => {
@@ -119,6 +119,10 @@ export default function App() {
 
   const handleToggleOpenEyesMode = useCallback((openEyesMode: boolean) => {
     setProgress((prev) => updatePreferences(prev, { openEyesMode }));
+  }, []);
+
+  const handleToggleVoiceGuide = useCallback((voiceGuideEnabled: boolean) => {
+    setProgress((prev) => updatePreferences(prev, { voiceGuideEnabled }));
   }, []);
 
   const handleCompleteSession = useCallback((sessionId: string) => {
@@ -139,7 +143,7 @@ export default function App() {
         courseTitle={catalog.courseTitle}
         foundations={catalog.foundations}
         rightNow={catalog.rightNow}
-        upcomingThemes={catalog.upcomingThemes}
+        themes={catalog.themes}
         completedCount={completedFoundationCount}
         onOpenApp={() => {
           setScreen('today');
@@ -154,8 +158,9 @@ export default function App() {
     return (
       <RightNowScreen
         resets={catalog.rightNow}
+        themes={catalog.themes}
         completedSessionIds={progress.completedSessionIds}
-        onSelectReset={handleOpenReset}
+        onSelectSession={handleOpenRightNowOrTheme}
         onBackToToday={() => setScreen('today')}
       />
     );
@@ -170,6 +175,7 @@ export default function App() {
         initialDurationMin={playerDuration}
         ambientVolume={progress.ambientVolume}
         openEyesMode={progress.openEyesMode}
+        voiceGuideEnabled={progress.voiceGuideEnabled}
         savedReflection={progress.reflections[activeSession.id]?.note ?? ''}
         savedCheckIn={progress.checkIns[activeSession.id]}
         backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
@@ -177,6 +183,7 @@ export default function App() {
         onChangeDuration={handleChangeDuration}
         onChangeAmbientVolume={handleChangeAmbientVolume}
         onToggleOpenEyesMode={handleToggleOpenEyesMode}
+        onToggleVoiceGuide={handleToggleVoiceGuide}
         onCompleteSession={handleCompleteSession}
         onSaveReflection={handleSaveReflection}
         onSaveCheckIn={handleSaveCheckIn}

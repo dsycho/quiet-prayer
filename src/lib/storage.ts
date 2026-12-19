@@ -10,6 +10,7 @@ export const DEFAULT_PROGRESS: PrayerProgress = {
   preferredDurationMin: 5,
   ambientVolume: 0.35,
   openEyesMode: false,
+  voiceGuideEnabled: true,
 };
 
 export function getLocalDateKey(date = new Date()): string {
@@ -70,6 +71,10 @@ export function loadProgress(): PrayerProgress {
       preferredDurationMin: duration,
       ambientVolume: volume,
       openEyesMode: Boolean(parsed.openEyesMode),
+      voiceGuideEnabled:
+        typeof parsed.voiceGuideEnabled === 'boolean'
+          ? parsed.voiceGuideEnabled
+          : DEFAULT_PROGRESS.voiceGuideEnabled,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -152,6 +157,7 @@ export function updatePreferences(
     preferredDurationMin: DurationMinutes;
     ambientVolume: number;
     openEyesMode: boolean;
+    voiceGuideEnabled: boolean;
   }>
 ): PrayerProgress {
   const updated: PrayerProgress = {

@@ -2,9 +2,15 @@ export type DurationMinutes = 3 | 5 | 10;
 
 export type ScreenId = 'today' | 'right-now' | 'player';
 
-export type SessionCategory = 'foundation' | 'right-now';
+export type SessionCategory = 'foundation' | 'right-now' | 'theme';
 
 export type CheckInTag = 'peace' | 'presence' | 'connection';
+
+export interface ScriptureAnchor {
+  reference: string;
+  text: string;
+  translation: 'BSB';
+}
 
 export interface VoiceCue {
   type: 'voice';
@@ -31,25 +37,21 @@ export interface PrayerSession {
   dayNumber?: number;
   title: string;
   focus: string;
+  scripture: ScriptureAnchor;
+  closingPrayerPrompt: string;
+  closingPrayerStarter: string;
   defaultDurationMin: DurationMinutes;
   cues: SessionCue[];
-}
-
-export interface UpcomingTheme {
-  id: string;
-  title: string;
-  summary: string;
-  cadenceNote: string;
-  status: 'planned';
 }
 
 export interface SessionsCatalog {
   courseTitle: string;
   traditionVoice: string;
   scripturePolicy: string;
+  hymnCredit: string;
   foundations: PrayerSession[];
   rightNow: PrayerSession[];
-  upcomingThemes: UpcomingTheme[];
+  themes: PrayerSession[];
 }
 
 export interface ScheduledCue {
@@ -73,4 +75,5 @@ export interface PrayerProgress {
   preferredDurationMin: DurationMinutes;
   ambientVolume: number;
   openEyesMode: boolean;
+  voiceGuideEnabled: boolean;
 }

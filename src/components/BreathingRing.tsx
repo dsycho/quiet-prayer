@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { getBreathingPattern, getBreathingState } from '../lib/breathing';
 import { formatTime } from '../lib/timeline';
 import type { BreathingPatternId } from '../types/prayer';
@@ -13,6 +14,23 @@ interface BreathingRingProps {
   cueKind: 'voice' | 'silence' | 'bell' | 'idle';
 }
 
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return false;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setReduced(e.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
 export function BreathingRing({
   progress,
   elapsedSec,
@@ -23,7 +41,9 @@ export function BreathingRing({
   breathingPattern,
   cueKind,
 }: BreathingRingProps) {
-  const size = 200;
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  const size = 204;
   const strokeWidth = 5;
   const radius = (size - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -33,9 +53,15 @@ export function BreathingRing({
   const patternDef = getBreathingPattern(breathingPattern);
   const breath = getBreathingState(breathingPattern, elapsedSec);
 
-  // Smooth synced breathing radius & opacity driven directly by selected pattern
-  const activeScale = isPlaying && !isFinished ? 0.8 + breath.expansion * 0.24 : 0.9;
-  const activeOpacity = isPlaying && !isFinished ? 0.36 + breath.expansion * 0.38 : 0.42;
+  // Respect prefers-reduced-motion cleanly while keeping calm text cues active
+  const activeScale =
+    prefersReducedMotion || !isPlaying || isFinished
+      ? 0.9
+      : 0.8 + breath.expansion * 0.24;
+  const activeOpacity =
+    prefersReducedMotion || !isPlaying || isFinished
+      ? 0.44
+      : 0.36 + breath.expansion * 0.38;
 
   const statusText = isFinished
     ? 'Complete'
@@ -85,7 +111,9 @@ export function BreathingRing({
             transform: `scale(${activeScale.toFixed(4)})`,
             transformOrigin: 'center',
             opacity: activeOpacity,
-            transition: 'transform 140ms linear, opacity 140ms linear',
+            transition: prefersReducedMotion
+              ? 'none'
+              : 'transform 140ms linear, opacity 140ms linear',
           }}
         />
 

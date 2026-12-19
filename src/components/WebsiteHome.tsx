@@ -13,19 +13,19 @@ interface WebsiteHomeProps {
 const PRINCIPLES = [
   {
     title: 'Meditate on one verse of Scripture',
-    body: 'Never blank mind-emptying. Every session anchors your mind in a single public-domain Berean Standard Bible (BSB) verse with spoken guidance, a soft instrumental hymn ("Be Thou My Vision"), and a closing prayer response.',
+    body: 'Never blank mind-emptying. Every session moves gently from Settle to Sit to Respond—anchoring your attention in a single public-domain Berean Standard Bible (BSB) verse with spoken guidance and a soft chapel hymn pad.',
   },
   {
-    title: 'Active 6-breaths-per-minute cadence',
-    body: 'Each session includes a gentle ten-second visual breathing ring (~4.5s inhale, ~5.5s exhale) grounded in cardiovascular research on slow rhythmic prayer—supporting active prayer rather than passive audio.',
+    title: 'Unhurried breathing rhythms',
+    body: 'Defaults to a gentle, hold-free six breaths per minute—with Box (4-4-4-4) and 4-7-8 tucked calmly inside Session Options whenever you want a different pace.',
   },
   {
-    title: 'Trauma-safe & scrupulosity-aware',
-    body: 'Includes an Open-Eyes visual anchor, a discreet 5-Sounds Grounding drawer, "offer prayer once & rest" framing for anxious consciences, and zero AI reassurance chatbots.',
+    title: 'Trauma-informed & gentle on anxious consciences',
+    body: 'Includes an Open-Eyes visual anchor, a persistent Grounding guide, "offer prayer once & rest" framing without guilt or repetition, and zero AI reassurance chatbots.',
   },
   {
     title: 'Grace over fragile streaks',
-    body: 'Replaces punitive streak counters with a rolling 28-day Sabbath-aware rhythm and gentle checkmarks—honoring rest days and welcoming you back calmly whenever you return.',
+    body: 'Replaces punitive streak counters with a quiet, optional 28-day Sabbath-aware rhythm—honoring rest days and welcoming you back calmly whenever you return.',
   },
 ];
 

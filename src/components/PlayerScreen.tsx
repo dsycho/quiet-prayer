@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { QuietAudioEngine } from '../lib/audioEngine';
-import { BREATHING_PATTERNS } from '../lib/breathing';
-import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
+import { getBreathingPattern, getBreathingState } from '../lib/breathing';
+import { buildScheduledTimeline, formatTime, getActiveCueAtTime } from '../lib/timeline';
 import { QuietVoiceGuide, type VoiceOption } from '../lib/voiceGuide';
 import { ScreenWakeLock } from '../lib/wakeLock';
 import type {
@@ -12,11 +12,13 @@ import type {
 } from '../types/prayer';
 import { BreathingRing } from './BreathingRing';
 import { GroundingDrawer } from './GroundingDrawer';
+import { SessionOptionsSheet } from './SessionOptionsSheet';
 
 interface PlayerScreenProps {
   session: PrayerSession;
   totalFoundationDays: number;
   initialDurationMin: DurationMinutes;
+  autoStart?: boolean;
   ambientVolume: number;
   openEyesMode: boolean;
   voiceGuideEnabled: boolean;
@@ -35,7 +37,7 @@ interface PlayerScreenProps {
   onSaveCheckIn: (sessionId: string, tag: CheckInTag) => void;
 }
 
-const DURATION_OPTIONS: DurationMinutes[] = [3, 5, 10];
+type PlayerPhase = 'settle' | 'sit' | 'respond';
 
 const CHECK_IN_OPTIONS: { id: CheckInTag; label: string }[] = [
   { id: 'peace', label: 'Peace' },
@@ -47,6 +49,7 @@ export function PlayerScreen({
   session,
   totalFoundationDays,
   initialDurationMin,
+  autoStart = false,
   ambientVolume,
   openEyesMode,
   voiceGuideEnabled,
@@ -67,11 +70,13 @@ export function PlayerScreen({
   const [durationMin, setDurationMin] = useState<DurationMinutes>(initialDurationMin);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isFinished, setIsFinished] = useState(false);
+  const [isResponding, setIsResponding] = useState(false);
+  const [showWriteBox, setShowWriteBox] = useState(Boolean(savedReflection));
   const [prayerText, setPrayerText] = useState(savedReflection);
   const [prayerOffered, setPrayerOffered] = useState(false);
   const [selectedCheckIn, setSelectedCheckIn] = useState<CheckInTag | undefined>(savedCheckIn);
   const [showGrounding, setShowGrounding] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
   const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
   const [selectedVoiceName, setSelectedVoiceName] = useState('');
 
@@ -87,7 +92,7 @@ export function PlayerScreen({
     [session.cues, durationMin]
   );
 
-  // Initialize and dispose Web Audio hymn engine + Web Speech voice guide
+  // Initialize and dispose audio, voice, and Wake Lock per player mount
   useEffect(() => {
     const engine = new QuietAudioEngine();
     const voice = new QuietVoiceGuide(voiceGuideEnabled, (options, activeName) => {
@@ -98,6 +103,21 @@ export function PlayerScreen({
     audioRef.current = engine;
     voiceRef.current = voice;
     wakeLockRef.current = wakeLock;
+
+    // Immediate zero-setup launch for 3-minute Right Now triage cards
+    if (autoStart) {
+      setIsPlaying(true);
+      engine.startHymn(ambientVolume);
+      const firstCue = timeline.items[0];
+      if (firstCue && firstCue.cue.type === 'voice' && voiceGuideEnabled) {
+        spokenCueIndexRef.current = firstCue.index;
+        voice.speak(firstCue.cue.text, firstCue.cue.audioSrc, {
+          onStart: () => engine.setDucked(true),
+          onEnd: () => engine.setDucked(false),
+        });
+      }
+    }
+
     return () => {
       wakeLock.dispose();
       voice.dispose();
@@ -122,18 +142,18 @@ export function PlayerScreen({
     }
   }, [voiceGuideEnabled]);
 
-  // Keep screen awake during active meditation; release on pause or completion
+  // Keep screen awake during active meditation; release on pause or respond
   useEffect(() => {
-    if (isPlaying && !isFinished) {
+    if (isPlaying && !isResponding) {
       wakeLockRef.current?.acquire();
     } else {
       wakeLockRef.current?.release();
     }
-  }, [isPlaying, isFinished]);
+  }, [isPlaying, isResponding]);
 
   // Smooth playback timer using monotonic timestamps
   useEffect(() => {
-    if (!isPlaying || isFinished) return;
+    if (!isPlaying || isResponding) return;
 
     let lastTime = performance.now();
     const intervalId = window.setInterval(() => {
@@ -151,12 +171,20 @@ export function PlayerScreen({
     }, 100);
 
     return () => window.clearInterval(intervalId);
-  }, [isPlaying, isFinished, timeline.totalSec]);
+  }, [isPlaying, isResponding, timeline.totalSec]);
 
   const activeCue = useMemo(
     () => getActiveCueAtTime(timeline.items, elapsedSec),
     [timeline.items, elapsedSec]
   );
+
+  // Derive the 3 sequential phases gently from the timeline:
+  // Settle (opening cues 0–1) -> Sit (Scripture & stillness cues 2+) -> Respond (closing)
+  const phase: PlayerPhase = isResponding
+    ? 'respond'
+    : !activeCue || activeCue.index <= 1
+      ? 'settle'
+      : 'sit';
 
   const speakCueNow = (index: number, text: string, audioSrc: string | null) => {
     if (!voiceGuideEnabled) return;
@@ -169,7 +197,7 @@ export function PlayerScreen({
 
   // Trigger spoken voice cues and closing chime cleanly as cues advance
   useEffect(() => {
-    if (!isPlaying || !activeCue) return;
+    if (!isPlaying || !activeCue || isResponding) return;
 
     if (
       activeCue.cue.type === 'voice' &&
@@ -187,14 +215,14 @@ export function PlayerScreen({
       audioRef.current?.playChime();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPlaying, activeCue, voiceGuideEnabled]);
+  }, [isPlaying, activeCue, voiceGuideEnabled, isResponding]);
 
   // Handle natural completion when timeline finishes
   useEffect(() => {
     if (elapsedSec >= timeline.totalSec && !completedRef.current) {
       completedRef.current = true;
       setIsPlaying(false);
-      setIsFinished(true);
+      setIsResponding(true);
       voiceRef.current?.stop();
       audioRef.current?.setDucked(false);
       audioRef.current?.pauseHymn();
@@ -206,13 +234,13 @@ export function PlayerScreen({
   }, [elapsedSec, timeline.totalSec, onCompleteSession, session.id]);
 
   const handleTogglePlay = () => {
-    if (isFinished) {
+    if (isResponding) {
       completedRef.current = false;
       bellRungIndexRef.current = null;
       spokenCueIndexRef.current = null;
       setPrayerOffered(false);
       setElapsedSec(0);
-      setIsFinished(false);
+      setIsResponding(false);
       setIsPlaying(true);
       audioRef.current?.resetHymnPosition();
       audioRef.current?.startHymn(ambientVolume);
@@ -241,15 +269,32 @@ export function PlayerScreen({
     }
   };
 
-  const handleFinishEarlyToPray = () => {
-    completedRef.current = true;
+  // Move calmly to Respond phase without prematurely marking the day complete
+  // until the user intentionally taps "Amen — rest here" or "Offer prayer & rest".
+  const handleMoveToRespond = () => {
     setIsPlaying(false);
-    setIsFinished(true);
+    setIsResponding(true);
     voiceRef.current?.stop();
     audioRef.current?.setDucked(false);
     audioRef.current?.pauseHymn();
     audioRef.current?.playChime();
-    onCompleteSession(session.id);
+  };
+
+  const handleAmenAndRest = () => {
+    if (!completedRef.current) {
+      completedRef.current = true;
+      onCompleteSession(session.id);
+    }
+    onBack();
+  };
+
+  const handleOfferWrittenPrayer = () => {
+    if (!completedRef.current) {
+      completedRef.current = true;
+      onCompleteSession(session.id);
+    }
+    onSaveReflection(session.id, prayerText);
+    setPrayerOffered(true);
   };
 
   const handleSelectDuration = (nextMin: DurationMinutes) => {
@@ -261,20 +306,15 @@ export function PlayerScreen({
     setDurationMin(nextMin);
     onChangeDuration(nextMin);
 
-    if (isFinished) {
+    if (isResponding) {
       completedRef.current = false;
       bellRungIndexRef.current = null;
       spokenCueIndexRef.current = null;
-      setIsFinished(false);
+      setIsResponding(false);
       setElapsedSec(0);
     } else {
       setElapsedSec(Math.min(nextTimeline.totalSec - 1, ratio * nextTimeline.totalSec));
     }
-  };
-
-  const handleOfferPrayer = () => {
-    onSaveReflection(session.id, prayerText);
-    setPrayerOffered(true);
   };
 
   const handleOpenGrounding = () => {
@@ -291,30 +331,31 @@ export function PlayerScreen({
     session.category === 'foundation' && session.dayNumber
       ? `Day ${session.dayNumber} of ${totalFoundationDays}`
       : session.category === 'theme'
-        ? 'Theme'
-        : 'Right Now';
+        ? 'Season'
+        : '3-Minute Reset';
 
   const progressRatio =
     timeline.totalSec > 0 ? Math.min(1, elapsedSec / timeline.totalSec) : 0;
   const remainingSec = Math.max(0, Math.ceil(timeline.totalSec - elapsedSec));
+  const patternDef = getBreathingPattern(breathingPattern);
+  const breathState = getBreathingState(breathingPattern, elapsedSec);
 
-  const captionText = isFinished
-    ? 'Your quiet meditation is complete. Respond to God with a brief closing prayer below.'
-    : !activeCue
-      ? session.focus
-      : activeCue.cue.type === 'voice'
-        ? activeCue.cue.text
-        : activeCue.cue.type === 'silence'
-          ? 'Meditate gently on the verse above as you follow the unhurried rhythm.'
-          : 'Listen to the closing chime.';
+  const captionText = !activeCue
+    ? session.focus
+    : activeCue.cue.type === 'voice'
+      ? activeCue.cue.text
+      : activeCue.cue.type === 'silence'
+        ? phase === 'settle'
+          ? 'Follow the slow rhythm and let your shoulders drop.'
+          : 'Linger quietly with one phrase from this verse.'
+        : 'Listen to the closing chime.';
 
   const cueKind = !activeCue ? 'idle' : activeCue.cue.type;
-  const hymnPercent = Math.round(ambientVolume * 100);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-5 pb-8">
-      {/* Header */}
-      <header className="flex items-center justify-between gap-3">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-5 pb-7">
+      {/* Persistent Calm Top Bar: Back + Discreet Grounding Hatch + Session Options */}
+      <header className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => {
@@ -322,7 +363,7 @@ export function PlayerScreen({
             audioRef.current?.pauseHymn();
             onBack();
           }}
-          className="-ml-2 inline-flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          className="-ml-2 inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl px-2 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
         >
           <svg
             className="h-5 w-5 text-stone-muted"
@@ -339,363 +380,326 @@ export function PlayerScreen({
           {backLabel}
         </button>
 
-        <span className="shrink-0 whitespace-nowrap rounded-full bg-surface px-3 py-1 text-xs font-semibold tracking-wider uppercase text-sage">
-          {badgeText}
-        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={handleOpenGrounding}
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl px-3 text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            Ground
+          </button>
+          {!isResponding && (
+            <button
+              type="button"
+              onClick={() => setShowOptions(true)}
+              aria-label="Session options"
+              className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              <svg
+                className="h-5 w-5"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+                <circle cx="7.5" cy="6" r="1.5" fill="currentColor" />
+                <circle cx="13" cy="10" r="1.5" fill="currentColor" />
+                <circle cx="8.5" cy="14" r="1.5" fill="currentColor" />
+              </svg>
+            </button>
+          )}
+        </div>
       </header>
 
-      {/* Center session title, Scripture anchor, ring, and guidance */}
-      <section className="my-4 flex flex-col items-center text-center">
-        <h1 className="font-serif text-2xl leading-snug font-normal text-charcoal">
+      {/* Subtle 3-Phase Indicator: Settle -> Sit -> Respond */}
+      <div className="mt-2 flex flex-col items-center text-center">
+        <p className="text-[11px] font-semibold tracking-widest uppercase text-stone-muted">
+          <span className={phase === 'settle' ? 'text-sage' : ''}>Settle</span>
+          <span className="mx-2 text-border-warm">·</span>
+          <span className={phase === 'sit' ? 'text-sage' : ''}>Sit</span>
+          <span className="mx-2 text-border-warm">·</span>
+          <span className={phase === 'respond' ? 'text-sage' : ''}>Respond</span>
+        </p>
+
+        <h1 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
           {session.title}
         </h1>
+        <p className="mt-0.5 text-xs font-medium text-stone-muted">
+          {badgeText} · {session.scripture.reference}
+        </p>
+      </div>
 
-        {/* Single-verse BSB Scripture Anchor */}
-        <blockquote className="mt-4 w-full rounded-2xl border border-border-warm bg-card px-4 py-3.5 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
-          <p className="font-serif text-base leading-relaxed italic text-charcoal">
-            “{session.scripture.text}”
-          </p>
-          <footer className="mt-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
-            {session.scripture.reference} · {session.scripture.translation}
-          </footer>
-        </blockquote>
+      {/* Phase-Focused Center Stage (Zero Cockpit Clutter) */}
+      {phase === 'settle' && (
+        <section className="my-6 flex flex-col items-center text-center">
+          <BreathingRing
+            progress={progressRatio}
+            elapsedSec={elapsedSec}
+            remainingSec={remainingSec}
+            isPlaying={isPlaying}
+            isFinished={false}
+            openEyesMode={openEyesMode}
+            breathingPattern={breathingPattern}
+            cueKind={cueKind}
+          />
+          <div
+            className="mt-7 flex min-h-[84px] max-w-sm items-center justify-center px-2"
+            aria-live="polite"
+          >
+            <p className="font-serif text-lg leading-relaxed text-charcoal">
+              {captionText}
+            </p>
+          </div>
+        </section>
+      )}
 
-        {!isFinished && (
-          <>
-            <div className="mt-5">
-              <BreathingRing
-                progress={progressRatio}
-                elapsedSec={elapsedSec}
-                remainingSec={remainingSec}
-                isPlaying={isPlaying}
-                isFinished={isFinished}
-                openEyesMode={openEyesMode}
-                breathingPattern={breathingPattern}
-                cueKind={cueKind}
+      {phase === 'sit' && (
+        <section className="my-6 flex flex-col items-center text-center">
+          {/* Single BSB Verse takes serene center stage */}
+          <blockquote className="w-full rounded-2xl border border-border-warm bg-card px-5 py-6 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
+            <p className="font-serif text-xl leading-relaxed italic text-charcoal">
+              “{session.scripture.text}”
+            </p>
+            <footer className="mt-3 text-xs font-semibold tracking-wider uppercase text-sage">
+              {session.scripture.reference} · {session.scripture.translation}
+            </footer>
+          </blockquote>
+
+          {/* Quiet progress + breath strip */}
+          <div className="mt-5 w-full max-w-xs space-y-2">
+            <div className="h-1 w-full overflow-hidden rounded-full bg-surface">
+              <div
+                className="h-full rounded-full bg-sage transition-[width] duration-300 ease-linear"
+                style={{ width: `${Math.round(progressRatio * 100)}%` }}
               />
             </div>
-
-            <div
-              className="mt-4 flex min-h-[76px] max-w-sm items-center justify-center px-1"
-              aria-live="polite"
-            >
-              <p className="font-serif text-base leading-relaxed text-charcoal">
-                {captionText}
-              </p>
+            <div className="flex items-center justify-between text-xs text-stone-muted tabular-nums">
+              <span>{formatTime(remainingSec)} remaining</span>
+              <span className="font-medium text-sage">
+                {isPlaying
+                  ? `${breathState.phase.label} · ${breathState.phaseRemainingSec}`
+                  : 'Paused'}
+              </span>
             </div>
-          </>
-        )}
-      </section>
+          </div>
 
-      {/* Controls or Closing Prayer Response */}
-      <section className="space-y-3.5">
-        {isFinished ? (
+          <div
+            className="mt-5 flex min-h-[72px] max-w-sm items-center justify-center px-2"
+            aria-live="polite"
+          >
+            <p className="font-serif text-base leading-relaxed text-stone-muted">
+              {captionText}
+            </p>
+          </div>
+        </section>
+      )}
+
+      {phase === 'respond' && (
+        <section className="my-5 space-y-5">
+          <blockquote className="rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
+            <p className="font-serif text-base leading-relaxed italic text-charcoal">
+              “{session.scripture.text}”
+            </p>
+            <footer className="mt-2 text-xs font-semibold tracking-wider uppercase text-sage">
+              {session.scripture.reference} · {session.scripture.translation}
+            </footer>
+          </blockquote>
+
           <div className="space-y-4 rounded-2xl border border-border-warm bg-card p-5">
-            <div>
-              <p className="text-xs font-semibold tracking-wider uppercase text-sage">
-                Closing response
-              </p>
-              <h2 className="mt-1 font-serif text-xl font-normal text-charcoal">
-                Offer a closing prayer
+            <div className="text-center">
+              <h2 className="font-serif text-xl font-normal text-charcoal">
+                Respond in quiet prayer
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
                 {session.closingPrayerPrompt}
               </p>
             </div>
 
-            <div className="space-y-2">
-              <label htmlFor="closing-prayer" className="sr-only">
-                Your closing prayer response
-              </label>
-              <textarea
-                id="closing-prayer"
-                rows={3}
-                maxLength={280}
-                value={prayerText}
-                onChange={(e) => {
-                  setPrayerText(e.target.value);
-                  setPrayerOffered(false);
-                }}
-                placeholder={session.closingPrayerStarter}
-                className="w-full resize-none rounded-xl border border-border-warm bg-paper px-3.5 py-3 font-serif text-base leading-relaxed text-charcoal placeholder:text-stone-muted/70 focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
-              />
-
-              {prayerOffered ? (
-                <div className="flex items-center justify-between rounded-xl bg-sage-soft px-3.5 py-2.5 text-sm text-charcoal">
-                  <span className="font-medium text-sage">
-                    Prayer offered &amp; saved privately. You may rest now.
-                  </span>
-                </div>
-              ) : (
+            {/* Low-pressure ending 1: One-tap Amen (zero keyboard required) */}
+            {!showWriteBox && (
+              <div className="space-y-2.5 pt-1">
                 <button
                   type="button"
-                  onClick={handleOfferPrayer}
+                  onClick={handleAmenAndRest}
                   className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                 >
-                  Offer prayer &amp; rest
+                  Amen — rest here
                 </button>
-              )}
-            </div>
-
-            {/* Gentle 3-tap post-session check-in */}
-            <div className="pt-1">
-              <p className="text-xs font-medium tracking-wider uppercase text-stone-muted">
-                What stood out? (optional)
-              </p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
-                {CHECK_IN_OPTIONS.map((opt) => {
-                  const active = selectedCheckIn === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => {
-                        setSelectedCheckIn(opt.id);
-                        onSaveCheckIn(session.id, opt.id);
-                      }}
-                      className={`min-h-[48px] rounded-xl border text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                        active
-                          ? 'border-sage bg-sage-soft text-charcoal'
-                          : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => setShowWriteBox(true)}
+                  className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-border-warm bg-paper px-4 py-2.5 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                >
+                  Write a private line
+                </button>
               </div>
-            </div>
+            )}
 
-            <button
-              type="button"
-              onClick={onBack}
-              className={`flex min-h-[52px] w-full items-center justify-center rounded-xl px-5 py-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                prayerOffered
-                  ? 'bg-sage text-white hover:bg-sage-dark'
-                  : 'border border-border-warm bg-paper text-charcoal hover:bg-surface'
-              }`}
-            >
-              Return to {backLabel}
-            </button>
+            {/* Low-pressure ending 2: Optional private written prayer (expanded only if chosen) */}
+            {showWriteBox && (
+              <div className="space-y-4 pt-1">
+                <div className="space-y-2.5">
+                  <label htmlFor="closing-prayer" className="sr-only">
+                    Write a private prayer line
+                  </label>
+                  <textarea
+                    id="closing-prayer"
+                    rows={3}
+                    maxLength={280}
+                    value={prayerText}
+                    onChange={(e) => {
+                      setPrayerText(e.target.value);
+                      setPrayerOffered(false);
+                    }}
+                    placeholder={session.closingPrayerStarter}
+                    className="w-full resize-none rounded-xl border border-border-warm bg-paper px-3.5 py-3 font-serif text-base leading-relaxed text-charcoal placeholder:text-stone-muted/70 focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
+                  />
 
-            <div className="flex items-center justify-between gap-2">
+                  {prayerOffered ? (
+                    <div className="rounded-xl bg-sage-soft px-3.5 py-2.5 text-center text-sm font-medium text-sage">
+                      Prayer offered &amp; saved privately. You may rest now.
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleOfferWrittenPrayer}
+                      className="flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                    >
+                      Offer prayer &amp; rest
+                    </button>
+                  )}
+                </div>
+
+                <div>
+                  <p className="text-xs font-medium tracking-wider uppercase text-stone-muted">
+                    What stood out? (optional)
+                  </p>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {CHECK_IN_OPTIONS.map((opt) => {
+                      const active = selectedCheckIn === opt.id;
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => {
+                            setSelectedCheckIn(opt.id);
+                            onSaveCheckIn(session.id, opt.id);
+                          }}
+                          className={`min-h-[48px] rounded-xl border text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                            active
+                              ? 'border-sage bg-sage-soft text-charcoal'
+                              : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAmenAndRest}
+                  className={`flex min-h-[52px] w-full items-center justify-center rounded-xl px-5 py-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                    prayerOffered
+                      ? 'bg-sage text-white hover:bg-sage-dark'
+                      : 'border border-border-warm bg-paper text-charcoal hover:bg-surface'
+                  }`}
+                >
+                  Amen — return to {backLabel}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-center pt-1">
               <button
                 type="button"
                 onClick={handleTogglePlay}
-                className="flex min-h-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                className="flex min-h-[48px] items-center justify-center rounded-xl px-4 text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
               >
                 Meditate again
               </button>
-              <button
-                type="button"
-                onClick={handleOpenGrounding}
-                className="flex min-h-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-              >
-                Need to ground?
-              </button>
             </div>
           </div>
-        ) : (
-          <>
-            {/* Single Primary Action: Large Play / Pause */}
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={handleTogglePlay}
-                aria-label={isPlaying ? 'Pause session' : 'Play session'}
-                className="flex h-16 w-16 items-center justify-center rounded-full bg-sage text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage"
-              >
-                {isPlaying ? (
-                  <svg
-                    className="h-7 w-7"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <rect x="6" y="5" width="4" height="14" rx="1" />
-                    <rect x="14" y="5" width="4" height="14" rx="1" />
-                  </svg>
-                ) : (
-                  <svg
-                    className="ml-0.5 h-7 w-7"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M7.5 5.25a.75.75 0 0 1 1.13-.65l10.5 6.75a.75.75 0 0 1 0 1.3l-10.5 6.75a.75.75 0 0 1-1.13-.65V5.25Z" />
-                  </svg>
-                )}
-              </button>
-            </div>
+        </section>
+      )}
 
-            {/* Breathing Pattern Selector (6/min, Box 4-4-4-4, 4-7-8) */}
-            <div>
-              <div className="mb-1.5 flex items-center justify-between px-1 text-xs">
-                <span id="breath-pattern-label" className="font-medium text-charcoal">
-                  Breathing pace
-                </span>
-                <span className="text-[11px] text-stone-muted">
-                  Skip holds if tight
-                </span>
-              </div>
-              <div
-                role="group"
-                aria-labelledby="breath-pattern-label"
-                className="grid grid-cols-3 gap-2 rounded-2xl bg-surface p-1.5"
-              >
-                {BREATHING_PATTERNS.map((pattern) => {
-                  const selected = breathingPattern === pattern.id;
-                  return (
-                    <button
-                      key={pattern.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => onChangeBreathingPattern(pattern.id)}
-                      className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 py-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                        selected
-                          ? 'bg-card text-charcoal shadow-xs ring-1 ring-border-warm'
-                          : 'text-stone-muted hover:text-charcoal'
-                      }`}
-                    >
-                      <span className="text-xs font-semibold leading-tight">
-                        {pattern.shortLabel}
-                      </span>
-                      <span className="text-[11px] leading-tight text-stone-muted">
-                        {pattern.subLabel}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Duration Toggle */}
-            <div>
-              <span className="sr-only" id="duration-label">
-                Session duration
-              </span>
-              <div
-                role="group"
-                aria-labelledby="duration-label"
-                className="grid grid-cols-3 gap-2 rounded-2xl bg-surface p-1.5"
-              >
-                {DURATION_OPTIONS.map((minutes) => {
-                  const selected = durationMin === minutes;
-                  return (
-                    <button
-                      key={minutes}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => handleSelectDuration(minutes)}
-                      className={`min-h-[48px] rounded-xl text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                        selected
-                          ? 'bg-card text-charcoal shadow-xs ring-1 ring-border-warm'
-                          : 'text-stone-muted hover:text-charcoal'
-                      }`}
-                    >
-                      {minutes} min
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Ambient Hymn Pad Volume Slider & Voice Selector */}
-            <div className="rounded-2xl border border-border-warm bg-card px-4 pt-3 pb-2">
-              <div className="flex items-center justify-between gap-2 text-xs font-medium">
-                <label htmlFor="hymn-volume" className="text-charcoal">
-                  Ambient hymn pad{' '}
-                  <span className="font-normal text-stone-muted">
-                    (Be Thou My Vision)
-                  </span>
-                </label>
-                <span className="shrink-0 tabular-nums text-stone-muted">
-                  {hymnPercent === 0 ? 'Off' : `${hymnPercent}%`}
-                </span>
-              </div>
-              <input
-                id="hymn-volume"
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                value={hymnPercent}
-                onChange={(e) => onChangeAmbientVolume(Number(e.target.value) / 100)}
-                aria-label="Ambient hymn pad volume"
-                className="ambient-slider"
-              />
-              {voiceGuideEnabled && voiceOptions.length > 1 && (
-                <div className="mt-1 flex items-center justify-between gap-3 border-t border-border-warm/70 pt-2">
-                  <label htmlFor="voice-select" className="shrink-0 text-xs font-medium text-stone-muted">
-                    Guide voice
-                  </label>
-                  <select
-                    id="voice-select"
-                    value={selectedVoiceName}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      setSelectedVoiceName(next);
-                      voiceRef.current?.setVoiceByName(next);
-                    }}
-                    className="min-h-[48px] max-w-[200px] truncate rounded-xl border border-border-warm bg-paper px-2.5 text-xs text-charcoal focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
-                  >
-                    {voiceOptions.map((opt) => (
-                      <option key={opt.name} value={opt.name}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-            </div>
-
-            {/* Voice Guide, Open-Eyes Anchor & Grounding Controls */}
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                aria-pressed={voiceGuideEnabled}
-                onClick={() => onToggleVoiceGuide(!voiceGuideEnabled)}
-                className={`flex min-h-[48px] items-center justify-center rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                  voiceGuideEnabled
-                    ? 'border-sage bg-sage-soft text-charcoal'
-                    : 'border-border-warm bg-card text-stone-muted hover:text-charcoal'
-                }`}
-              >
-                Voice: {voiceGuideEnabled ? 'On' : 'Off'}
-              </button>
-              <button
-                type="button"
-                aria-pressed={openEyesMode}
-                onClick={() => onToggleOpenEyesMode(!openEyesMode)}
-                className={`flex min-h-[48px] items-center justify-center rounded-xl border px-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                  openEyesMode
-                    ? 'border-sage bg-sage-soft text-charcoal'
-                    : 'border-border-warm bg-card text-stone-muted hover:text-charcoal'
-                }`}
-              >
-                Eyes open: {openEyesMode ? 'On' : 'Off'}
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenGrounding}
-                className="flex min-h-[48px] items-center justify-center rounded-xl border border-border-warm bg-card px-2 text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-              >
-                Ground?
-              </button>
-            </div>
-
-            {/* Quiet shortcut to closing prayer response */}
+      {/* Minimal Bottom Action Bar during Settle & Sit */}
+      {!isResponding ? (
+        <footer className="space-y-4">
+          <div className="flex justify-center">
             <button
               type="button"
-              onClick={handleFinishEarlyToPray}
-              className="flex min-h-[48px] w-full items-center justify-center rounded-xl text-xs font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+              onClick={handleTogglePlay}
+              aria-label={isPlaying ? 'Pause session' : 'Play session'}
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-sage text-white shadow-sm transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage"
             >
-              Finish &amp; offer closing prayer →
+              {isPlaying ? (
+                <svg className="h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="5" width="4" height="14" rx="1" />
+                  <rect x="14" y="5" width="4" height="14" rx="1" />
+                </svg>
+              ) : (
+                <svg
+                  className="ml-0.5 h-7 w-7"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M7.5 5.25a.75.75 0 0 1 1.13-.65l10.5 6.75a.75.75 0 0 1 0 1.3l-10.5 6.75a.75.75 0 0 1-1.13-.65V5.25Z" />
+                </svg>
+              )}
             </button>
-          </>
-        )}
-      </section>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-xs text-stone-muted">
+            <button
+              type="button"
+              onClick={() => setShowOptions(true)}
+              className="inline-flex min-h-[48px] items-center rounded-xl px-2 font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              {durationMin} min · {patternDef.shortLabel}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleMoveToRespond}
+              className="inline-flex min-h-[48px] items-center rounded-xl px-2 font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            >
+              Respond in prayer →
+            </button>
+          </div>
+        </footer>
+      ) : (
+        <div aria-hidden="true" />
+      )}
+
+      {showOptions && (
+        <SessionOptionsSheet
+          durationMin={durationMin}
+          breathingPattern={breathingPattern}
+          ambientVolume={ambientVolume}
+          voiceGuideEnabled={voiceGuideEnabled}
+          openEyesMode={openEyesMode}
+          voiceOptions={voiceOptions}
+          selectedVoiceName={selectedVoiceName}
+          onChangeDuration={handleSelectDuration}
+          onChangeBreathingPattern={onChangeBreathingPattern}
+          onChangeAmbientVolume={onChangeAmbientVolume}
+          onToggleVoiceGuide={onToggleVoiceGuide}
+          onSelectVoice={(name) => {
+            setSelectedVoiceName(name);
+            voiceRef.current?.setVoiceByName(name);
+          }}
+          onToggleOpenEyesMode={onToggleOpenEyesMode}
+          onClose={() => setShowOptions(false)}
+        />
+      )}
 
       {showGrounding && <GroundingDrawer onClose={() => setShowGrounding(false)} />}
     </main>

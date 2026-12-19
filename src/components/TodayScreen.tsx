@@ -10,6 +10,7 @@ interface TodayScreenProps {
   onStartSession: (session: PrayerSession) => void;
   onOpenRightNow: () => void;
   onOpenWebsite: () => void;
+  onClearData: () => void;
 }
 
 export function TodayScreen({
@@ -20,8 +21,11 @@ export function TodayScreen({
   onStartSession,
   onOpenRightNow,
   onOpenWebsite,
+  onClearData,
 }: TodayScreenProps) {
   const [showAllDays, setShowAllDays] = useState(false);
+  const [showRhythm, setShowRhythm] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const completedCount = foundations.filter((s) =>
     progress.completedSessionIds.includes(s.id)
@@ -37,43 +41,31 @@ export function TodayScreen({
   );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-10 pb-8">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-12 pb-8">
       <div>
-        {/* Top grace-based header */}
+        {/* Calm Header */}
         <header className="flex items-center justify-between gap-4">
           <p className="text-xs font-medium tracking-widest uppercase text-stone-muted">
             {courseTitle}
           </p>
-          <span
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3 py-1 text-xs font-medium text-charcoal"
-            aria-label={`Days paused: ${daysPaused}`}
-          >
-            <span
-              className="inline-block h-2 w-2 rounded-full bg-sage"
-              aria-hidden="true"
-            />
-            Days paused: {daysPaused}
-          </span>
         </header>
 
-        {/* Calm greeting */}
-        <section className="mt-8">
-          <h1 className="font-serif text-[2rem] leading-tight font-normal tracking-tight text-charcoal">
+        {/* Quiet Greeting */}
+        <section className="mt-10">
+          <h1 className="font-serif text-[2.1rem] leading-tight font-normal tracking-tight text-charcoal">
             Take five quiet minutes
           </h1>
-          <p className="mt-2.5 text-base leading-relaxed text-stone-muted">
+          <p className="mt-3 text-base leading-relaxed text-stone-muted">
             {allComplete
               ? 'You have walked through all ten foundations. Revisit any quiet session whenever you wish.'
-              : daysPaused > 0
-                ? 'Welcome back. Yesterday can stay behind you—begin calmly right where you are.'
-                : 'One unhurried step at a time. Meditate on a single verse and respond in prayer.'}
+              : 'One unhurried step at a time. Meditate on a single verse and respond in prayer.'}
           </p>
         </section>
 
-        {/* Next session card */}
+        {/* Single Hero Focal Point: Today's Curriculum Card */}
         <section
           aria-label="Next foundation session"
-          className="mt-7 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_2px_rgba(35,34,32,0.04)]"
+          className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
         >
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
@@ -106,18 +98,43 @@ export function TodayScreen({
             {nextSession.focus}
           </p>
 
-          {/* Single primary action on Today */}
+          {/* One calm primary Begin button */}
           <button
             type="button"
             onClick={() => onStartSession(nextSession)}
             className="mt-6 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
-            Start
+            Begin
           </button>
         </section>
 
-        {/* Subtle navigation links */}
-        <nav aria-label="Course navigation" className="mt-6 space-y-2">
+        {/* Quiet Secondary Links */}
+        <nav aria-label="Course navigation" className="mt-7 space-y-1.5">
+          <button
+            type="button"
+            onClick={onOpenRightNow}
+            className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+          >
+            <span>
+              Right Now &amp; Seasons{' '}
+              <span className="font-normal text-stone-muted">
+                — 3-min resets &amp; themes
+              </span>
+            </span>
+            <svg
+              className="h-5 w-5 text-stone-muted"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                d="M7.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 1 1-1.06-1.06L10.94 10 7.22 6.28a.75.75 0 0 1 0-1.06Z"
+                clipRule="evenodd"
+              />
+            </svg>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowAllDays((prev) => !prev)}
@@ -128,7 +145,7 @@ export function TodayScreen({
             <span>
               Browse Days 1–10{' '}
               <span className="font-normal text-stone-muted">
-                ({completedCount} of {foundations.length} completed)
+                ({completedCount} of {foundations.length})
               </span>
             </span>
             <svg
@@ -174,11 +191,7 @@ export function TodayScreen({
                           aria-hidden="true"
                         >
                           {isDone ? (
-                            <svg
-                              className="h-4 w-4"
-                              viewBox="0 0 20 20"
-                              fill="currentColor"
-                            >
+                            <svg className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                               <path
                                 fillRule="evenodd"
                                 d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
@@ -195,14 +208,12 @@ export function TodayScreen({
                           </span>
                           <span className="block text-xs text-stone-muted">
                             {session.scripture.reference}
-                            {progress.reflections[session.id]?.note
-                              ? ` · Prayer saved`
-                              : ''}
+                            {progress.reflections[session.id]?.note ? ' · Note saved' : ''}
                           </span>
                         </div>
                       </div>
                       <span className="shrink-0 text-xs text-stone-muted">
-                        {isDone ? 'Completed' : isNext ? 'Next' : ''}
+                        {isDone ? 'Done' : isNext ? 'Next' : ''}
                       </span>
                     </button>
                   </li>
@@ -211,68 +222,109 @@ export function TodayScreen({
             </ol>
           )}
 
+          {/* De-emphasized, Expandable Quiet Rhythm Drawer (soft marks, zero guilt) */}
           <button
             type="button"
-            onClick={onOpenRightNow}
-            className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            onClick={() => {
+              setShowRhythm((prev) => !prev);
+              setConfirmClear(false);
+            }}
+            aria-expanded={showRhythm}
+            aria-controls="quiet-rhythm-panel"
+            className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
             <span>
-              Right Now &amp; Themes{' '}
-              <span className="font-normal text-stone-muted">
-                — Scripture for every moment
+              Quiet rhythm{' '}
+              <span className="font-normal">
+                · Days paused: {daysPaused}
               </span>
             </span>
             <svg
-              className="h-5 w-5 text-stone-muted"
+              className={`h-5 w-5 text-stone-muted transition-transform duration-200 ${
+                showRhythm ? 'rotate-180' : ''
+              }`}
               viewBox="0 0 20 20"
               fill="currentColor"
               aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
-                d="M7.22 5.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.75.75 0 1 1-1.06-1.06L10.94 10 7.22 6.28a.75.75 0 0 1 0-1.06Z"
+                d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
                 clipRule="evenodd"
               />
             </svg>
           </button>
-        </nav>
 
-        {/* Rolling 28-Day Sabbath-Aware Rhythm (zero streaks) */}
-        <section
-          aria-label="Rolling 28-day rhythm"
-          className="mt-6 rounded-2xl border border-border-warm bg-card/70 px-4 py-3.5"
-        >
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="font-medium text-charcoal">28-day grace rhythm</span>
-            <span className="text-stone-muted tabular-nums">
-              {pausedInLast28} of 28 days paused
-            </span>
-          </div>
-          <div className="mt-2.5 grid grid-cols-14 gap-1.5" aria-hidden="true">
-            {rolling28.map((dateKey, index) => {
-              const paused = pausedSet.has(dateKey);
-              const isToday = index === rolling28.length - 1;
-              return (
-                <span
-                  key={dateKey}
-                  className={`h-2.5 w-full rounded-full ${
-                    paused
-                      ? 'bg-sage'
-                      : isToday
-                        ? 'border border-sage/60 bg-sage-soft'
-                        : 'bg-surface'
-                  }`}
-                />
-              );
-            })}
-          </div>
-          <p className="mt-2 text-[11px] leading-relaxed text-stone-muted">
-            Aim softly for five days a week. Rest and Sabbath days belong in a faithful rhythm.
-          </p>
-        </section>
+          {showRhythm && (
+            <div
+              id="quiet-rhythm-panel"
+              className="rounded-2xl border border-border-warm/80 bg-card/75 px-4 py-4"
+            >
+              <div className="flex items-center justify-between gap-2 text-xs text-stone-muted">
+                <span>Past 28 days</span>
+                <span className="tabular-nums">
+                  {pausedInLast28} {pausedInLast28 === 1 ? 'day' : 'days'} paused
+                </span>
+              </div>
+              {/* Soft low-contrast filled marks rather than empty checkboxes */}
+              <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
+                {rolling28.map((dateKey) => {
+                  const paused = pausedSet.has(dateKey);
+                  return (
+                    <span
+                      key={dateKey}
+                      className={`h-2 w-2 rounded-full ${
+                        paused ? 'bg-sage/85' : 'bg-border-warm/50'
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-stone-muted">
+                Sabbath and rest days belong in a faithful rhythm. Pick up calmly whenever you return.
+              </p>
+
+              {/* Privacy control for shared devices */}
+              <div className="mt-3 border-t border-border-warm/70 pt-3">
+                {!confirmClear ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClear(true)}
+                    className="inline-flex min-h-[48px] items-center rounded-xl px-1 text-xs font-medium text-stone-muted underline decoration-border-warm underline-offset-4 transition-colors hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                  >
+                    Clear saved progress &amp; prayers on this device
+                  </button>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-charcoal">Clear all local notes?</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClear(false)}
+                        className="min-h-[48px] rounded-xl px-3 text-xs font-medium text-stone-muted hover:bg-surface"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClearData();
+                          setConfirmClear(false);
+                        }}
+                        className="min-h-[48px] rounded-xl bg-charcoal px-3 text-xs font-medium text-white hover:opacity-90"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </nav>
       </div>
 
-      <footer className="mt-6 flex items-center justify-between gap-4 pt-2 text-xs text-stone-muted">
+      <footer className="mt-10 flex items-center justify-between gap-4 pt-2 text-xs text-stone-muted">
         <span>No hurry. Pick up whenever you return.</span>
         <button
           type="button"

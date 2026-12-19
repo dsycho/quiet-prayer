@@ -182,3 +182,14 @@ export function updatePreferences(
   saveProgress(updated);
   return updated;
 }
+
+export function clearAllProgress(): PrayerProgress {
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return { ...DEFAULT_PROGRESS };
+}

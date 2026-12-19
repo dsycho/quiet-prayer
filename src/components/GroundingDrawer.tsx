@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 interface GroundingDrawerProps {
   onClose: () => void;
 }
@@ -11,14 +13,30 @@ const GROUNDING_STEPS = [
 ];
 
 export function GroundingDrawer({ onClose }: GroundingDrawerProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="grounding-title"
       className="fixed inset-0 z-50 flex items-end justify-center bg-charcoal/40 p-4 sm:items-center"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-border-warm bg-paper p-6 shadow-lg">
+      <div className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border-warm bg-paper p-6 shadow-lg">
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-wider uppercase text-sage">
@@ -32,6 +50,7 @@ export function GroundingDrawer({ onClose }: GroundingDrawerProps) {
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close grounding guide"

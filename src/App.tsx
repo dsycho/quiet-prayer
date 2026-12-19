@@ -5,6 +5,7 @@ import { RightNowScreen } from './components/RightNowScreen';
 import { TodayScreen } from './components/TodayScreen';
 import { WebsiteHome } from './components/WebsiteHome';
 import {
+  clearAllProgress,
   loadProgress,
   markSessionCompleted,
   saveCheckInTag,
@@ -78,6 +79,7 @@ export default function App() {
     return 'today';
   });
   const [progress, setProgress] = useState<PrayerProgress>(() => loadProgress());
+  const [autoStartPlayer, setAutoStartPlayer] = useState(false);
   const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(() => {
     const initial =
       typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
@@ -165,15 +167,27 @@ export default function App() {
   const handleOpenFoundation = useCallback(
     (session: PrayerSession) => {
       setReturnScreen('today');
+      setAutoStartPlayer(false);
       setPlayerDuration(progress.preferredDurationMin);
       pushHash(getHashForScreen('player', session.id));
     },
     [progress.preferredDurationMin, pushHash]
   );
 
-  const handleOpenRightNowOrTheme = useCallback(
+  const handleOpenUrgentReset = useCallback(
     (session: PrayerSession) => {
       setReturnScreen('right-now');
+      setAutoStartPlayer(true);
+      setPlayerDuration(3);
+      pushHash(getHashForScreen('player', session.id));
+    },
+    [pushHash]
+  );
+
+  const handleOpenSeasonTheme = useCallback(
+    (session: PrayerSession) => {
+      setReturnScreen('right-now');
+      setAutoStartPlayer(false);
       setPlayerDuration(session.defaultDurationMin);
       pushHash(getHashForScreen('player', session.id));
     },
@@ -184,12 +198,18 @@ export default function App() {
     (session: PrayerSession) => {
       if (session.category === 'foundation') {
         handleOpenFoundation(session);
+      } else if (session.category === 'right-now') {
+        handleOpenUrgentReset(session);
       } else {
-        handleOpenRightNowOrTheme(session);
+        handleOpenSeasonTheme(session);
       }
     },
-    [handleOpenFoundation, handleOpenRightNowOrTheme]
+    [handleOpenFoundation, handleOpenUrgentReset, handleOpenSeasonTheme]
   );
+
+  const handleClearData = useCallback(() => {
+    setProgress(clearAllProgress());
+  }, []);
 
   const handleChangeDuration = useCallback((minutes: DurationMinutes) => {
     setPlayerDuration(minutes);
@@ -247,7 +267,8 @@ export default function App() {
         resets={catalog.rightNow}
         themes={catalog.themes}
         completedSessionIds={progress.completedSessionIds}
-        onSelectSession={handleOpenRightNowOrTheme}
+        onSelectUrgentReset={handleOpenUrgentReset}
+        onSelectSeasonTheme={handleOpenSeasonTheme}
         onBackToToday={() => navigateBackTo('#app/today')}
       />
     );
@@ -261,6 +282,7 @@ export default function App() {
         session={activeSession}
         totalFoundationDays={catalog.foundations.length}
         initialDurationMin={playerDuration}
+        autoStart={autoStartPlayer}
         ambientVolume={progress.ambientVolume}
         openEyesMode={progress.openEyesMode}
         voiceGuideEnabled={progress.voiceGuideEnabled}
@@ -268,9 +290,10 @@ export default function App() {
         savedReflection={progress.reflections[activeSession.id]?.note ?? ''}
         savedCheckIn={progress.checkIns[activeSession.id]}
         backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
-        onBack={() =>
-          navigateBackTo(returnScreen === 'right-now' ? '#app/right-now' : '#app/today')
-        }
+        onBack={() => {
+          setAutoStartPlayer(false);
+          navigateBackTo(returnScreen === 'right-now' ? '#app/right-now' : '#app/today');
+        }}
         onChangeDuration={handleChangeDuration}
         onChangeAmbientVolume={handleChangeAmbientVolume}
         onToggleOpenEyesMode={handleToggleOpenEyesMode}
@@ -292,6 +315,7 @@ export default function App() {
       onStartSession={handleOpenFoundation}
       onOpenRightNow={() => pushHash('#app/right-now')}
       onOpenWebsite={() => navigateBackTo('')}
+      onClearData={handleClearData}
     />
   );
 }

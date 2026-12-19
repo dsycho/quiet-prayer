@@ -235,7 +235,7 @@ export function TodayScreen({
         <span>
           <span className="block text-sm font-medium text-charcoal">Need a moment right now?</span>
           <span className="block text-xs leading-relaxed text-stone-muted">
-            3-minute resets, and verses for hard seasons
+            3-minute resets, and Scripture for every moment
           </span>
         </span>
         <ChevronRight />

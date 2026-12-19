@@ -8,7 +8,7 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
 ## Evidence-Based & Devotional Principles
 1. **Scripture-Anchored & Christocentric (Public-Domain BSB Only)**
    - Every session centers on verbatim public-domain **Berean Standard Bible (BSB)** Scripture so users meditate on God's Word rather than sitting in blank mind-emptying silence.
-   - Single-verse anchor across Foundations, Breath Prayer, Ignatian Examen, Practicing Silence, Right Now, and Seasons—with one explicit **full-passage exception** for **Track 3: Lectio Divina (Psalm 23:1–6)**.
+   - Single-verse anchor across Foundations, Breath Prayer, Ignatian Examen, Practicing Silence, Right Now, Today's verse, and Scripture for every moment (short passages of up to four verses where the thought needs them)—with one explicit **full-passage exception** for **Track 3: Lectio Divina (Psalm 23:1–6)**.
    - Never invent Bible quotes or copy copyrighted translations.
 
 ## Five Progressive Tracks (Suggested Order, Never Locked)
@@ -39,13 +39,22 @@ Tracks are for people who want structure; **Today's verse** is for people who wa
 - **The person chooses how to pray** (remembered): Read & rest, Breathe it, Stay with a word, Just silence. Same Player and 3/5/10 min; route `#app/daily`.
 - **"Keep praying this one"** holds a verse across days until "Back to today's verse".
 - **Today screen:** Today's verse is always the main card, above the Tracks list. "Prayed today" is shown; nothing is ever marked missed.
-- **Scripture check:** `npm run verses:fill` fills empty verse texts from the BSB; `npm run verses:check` (also run in CI before every deploy) fails if any verse in `daily.json` or `sessions.json` is not word-for-word BSB, or a breath phrase is not words from its verse. A hand-set text must be an exact excerpt (used to drop psalm headings like "For the choirmaster."). The BSB file is cached in `.cache/` (git-ignored).
+- **Scripture check:** `npm run verses:fill` fills empty verse texts from the BSB; `npm run verses:check` (also run in CI before every deploy) fails if any verse in `daily.json`, `moments.json` or `sessions.json` is not word-for-word BSB, or a breath phrase is not words from its verse. A hand-set text must be an exact excerpt (used to drop psalm headings like "For the choirmaster."). The BSB file is cached in `.cache/` (git-ignored).
 - **Preview any day:** add `?date=YYYY-MM-DD` before the hash, e.g. `/?date=2027-02-10#app/today` for Ash Wednesday.
+
+## Scripture for Every Moment (Themes, Several Verses Each)
+For when someone knows what they are carrying. Taken from the Christian portion (Old and New Testament) of the "Scriptures for Every Life Moment" handbook, re-quoted word for word from the BSB.
+- **19 themes in the handbook's four arcs** (after Brueggemann's orientation, disorientation, and new orientation): Light and belonging: Joy, Gratitude, Wonder, Love; Storm and shadow: Grief, Fear, Loneliness, Low seasons, Anger, Doubt, Guilt; Through the valley: Weariness, Waiting, Peace, Forgiveness; Renewal and purpose: Hope, Decisions, Work, Growing older.
+- **135 verses, 6–8 per theme**, in `src/data/moments.json`: reference, verbatim BSB text, a breath phrase from the verse's own words, and an optional one-line context note. Checked by `npm run verses:check` like every other verse.
+- **Order inside a theme:** honest lament before hope (e.g. Grief opens with "Jesus wept." and Psalm 88 before Revelation 21:4), so no one is rushed from verse 1 to verse 6.
+- **Context notes** restore the setting of often-misread verses instead of dropping them: Jeremiah 29:11 (exiles told to wait seventy years), Philippians 4:11–13 (contentment in hunger and plenty, not winning), 1 Corinthians 10:13 (temptation, not "more than you can handle"), Psalm 46:10 ("let go," spoken over war), Proverbs 3:5–6 (a proverb, not a contract), Romans 12:18 (forgiving never means going back to someone unsafe). Romans 8:28 is left out.
+- **Kept out on purpose:** verses whose second half undercuts the moment (e.g. the end of Ecclesiastes 9:10 is trimmed), healing promises that can shame the chronically ill (James 5:14–15), and "not a spirit of fear" (2 Timothy 1:7) for anxious readers.
+- **Praying a verse:** same four ways as Today's verse (one shared choice), same Player and 3/5/10 min. Routes: `#app/moment/<theme>` (the theme page) and `#app/moment/<theme>/<verse>` (the session, e.g. `#app/moment/grief/psalm-34-18`). A gentle check marks verses prayed before. The eight earlier single-verse themes (`#app/player/theme-joy` and so on) redirect to the same verse in its new theme.
 
 ## App Screens (EXACTLY 3) + Companion Editorial Website
 - **Editorial Website** (`#` home): Introduces the approach, links directly into Days 1–10, Right Now resets, and Scripture-for-Every-Moment themes.
 - **Screen 1 — Today (`#app/today`)**: Built around two things, Today's verse and Tracks. Top: the church day in its season color (`"Friday · Advent, week 3"`), a calm greeting (`"Take five quiet minutes"`), and the season's line. Then the **Today's verse** card (verse, four ways to pray, `Begin`, "Keep praying this one"). Then **Tracks**: one list of all five tracks (title, what it teaches, length, and a quiet status: `Start here`, `Next: <day title>`, or `Walked through`). Tapping a track opens its days with `Begin` / `Continue` / `Begin again`. No "Day X of N" counters anywhere. Below: a `Need a moment right now?` row to Right Now & Seasons, and the `"X days in stillness"` line only once it is above zero.
-- **Screen 2 — Right Now & Themes**: Top 3 quick resets (**Anxiety**, **Exhaustion**, **Frustration**) plus **Scripture for Every Moment** playable themes (**Joy**, **Grief**, **Low Seasons**, **Fear**, **Peace**, **Forgiveness**, **Uncertainty**, **Weakness**). Tapping any card opens the Player.
+- **Screen 2 — Right Now & Themes**: Top 3 quick resets (**Anxiety**, **Exhaustion**, **Frustration**) that start at once, then **Scripture for every moment**: 19 themes in four groups. Tapping a theme opens its page (way to pray + a list of verses with any context notes); tapping a verse opens the Player.
 - **Screen 3 — Player**: Session title & badge, 1-verse BSB Scripture anchor card, 6-breaths/min breathing/progress ring (with Open-Eyes toggle), live cue caption, large Play/Pause button, `3 min` / `5 min` / `10 min` duration toggle, Instrumental Hymn volume slider, `Voice: On/Off`, `Eyes open: On/Off`, `Ground?`, quiet `"Finish & offer closing prayer →"` option, and the Closing Prayer Response screen (`Offer prayer & rest` + optional `Peace / Presence / Connection` check-in).
 
 ## Explicit Non-Goals (DO NOT BUILD)

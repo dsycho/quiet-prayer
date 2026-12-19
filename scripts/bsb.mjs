@@ -3,9 +3,9 @@
  * Keeps every Bible verse in the app word for word with the public-domain
  * Berean Standard Bible (BSB).
  *
- *   node scripts/bsb.mjs fill    Fill empty verse texts in src/data/daily.json from the BSB.
- *   node scripts/bsb.mjs check   Check every verse and breath phrase in daily.json and
- *                                sessions.json against the BSB. Exits 1 on any mismatch.
+ *   node scripts/bsb.mjs fill    Fill empty verse texts in daily.json and moments.json from the BSB.
+ *   node scripts/bsb.mjs check   Check every verse and breath phrase in daily.json, moments.json
+ *                                and sessions.json against the BSB. Exits 1 on any mismatch.
  *
  * The BSB text (bsb.txt, ~4 MB) is downloaded once from bereanbible.com into .cache/.
  */
@@ -18,6 +18,7 @@ const BSB_URL = 'https://bereanbible.com/bsb.txt';
 const cachePath = join(root, '.cache', 'bsb.txt');
 const dailyPath = join(root, 'src', 'data', 'daily.json');
 const sessionsPath = join(root, 'src', 'data', 'sessions.json');
+const momentsPath = join(root, 'src', 'data', 'moments.json');
 
 async function loadBsb() {
   if (!existsSync(cachePath)) {
@@ -90,33 +91,49 @@ function dailyEntries(daily) {
   return list;
 }
 
+function momentEntries(moments) {
+  const list = [];
+  for (const group of moments.groups) {
+    for (const theme of group.themes) {
+      theme.verses.forEach((e) => list.push({ where: `moments ${theme.id}`, entry: e }));
+    }
+  }
+  return list;
+}
+
 function sessionEntries(catalog) {
-  const all = [...catalog.tracks.flatMap((t) => t.sessions), ...catalog.rightNow, ...catalog.themes];
+  const all = [...catalog.tracks.flatMap((t) => t.sessions), ...catalog.rightNow];
   return all.map((s) => ({
     where: `sessions ${s.id}`,
     entry: { reference: s.scripture.reference, text: s.scripture.text, breathPhrase: s.breathPhrase },
   }));
 }
 
-async function fill() {
-  const verses = await loadBsb();
-  const daily = JSON.parse(readFileSync(dailyPath, 'utf8'));
+function fillFile(verses, path, entriesOf) {
+  const data = JSON.parse(readFileSync(path, 'utf8'));
   let filled = 0;
-  for (const { entry } of dailyEntries(daily)) {
+  for (const { entry } of entriesOf(data)) {
     if (!entry.text) {
       entry.text = tidyQuotes(bsbText(verses, entry.reference));
       filled += 1;
     }
   }
-  writeFileSync(dailyPath, JSON.stringify(daily, null, 2) + '\n');
-  console.log(`Filled ${filled} verse text(s) in src/data/daily.json.`);
+  if (filled > 0) writeFileSync(path, JSON.stringify(data, null, 2) + '\n');
+  console.log(`Filled ${filled} verse text(s) in ${path.slice(root.length + 1)}.`);
+}
+
+async function fill() {
+  const verses = await loadBsb();
+  fillFile(verses, dailyPath, dailyEntries);
+  fillFile(verses, momentsPath, momentEntries);
 }
 
 async function check() {
   const verses = await loadBsb();
   const daily = JSON.parse(readFileSync(dailyPath, 'utf8'));
+  const moments = JSON.parse(readFileSync(momentsPath, 'utf8'));
   const catalog = JSON.parse(readFileSync(sessionsPath, 'utf8'));
-  const items = [...dailyEntries(daily), ...sessionEntries(catalog)];
+  const items = [...dailyEntries(daily), ...momentEntries(moments), ...sessionEntries(catalog)];
 
   const problems = [];
   let exact = 0;

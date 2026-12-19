@@ -1,0 +1,1286 @@
+{
+  "about": "Scripture for every moment: the Christian portion (Old and New Testament) of the 'Scriptures for Every Life Moment' handbook, grouped by its four arcs (after Walter Brueggemann's orientation, disorientation, and new orientation). Every verse is quoted word for word from the public-domain Berean Standard Bible (BSB) and checked by `npm run verses:check`. Empty texts are filled by `npm run verses:fill`; a hand-set text must be an exact excerpt (used to drop psalm headings, 'Selah', and half-sentences). Within a theme, honest lament comes before hope, so no one is rushed from verse 1 to verse 6. Verses that are often misread (Jeremiah 29:11, Philippians 4:13, 1 Corinthians 10:13, Psalm 46:10, Proverbs 3:5-6) carry a short note restoring their context.",
+  "groups": [
+    {
+      "id": "light",
+      "title": "Light and belonging",
+      "themes": [
+        {
+          "id": "joy",
+          "title": "Joy",
+          "line": "Gladness that runs deeper than a good mood.",
+          "intro": "Joy in Scripture is deeper than forced cheerfulness.",
+          "verses": [
+            {
+              "reference": "Psalm 16:11",
+              "text": "You have made known to me the path of life; You will fill me with joy in Your presence, with eternal pleasures at Your right hand.",
+              "breathPhrase": {
+                "inhale": "You will fill me",
+                "exhale": "with joy in Your presence"
+              }
+            },
+            {
+              "reference": "Psalm 118:24",
+              "text": "This is the day that the LORD has made; we will rejoice and be glad in it.",
+              "breathPhrase": {
+                "inhale": "This is the day",
+                "exhale": "the LORD has made"
+              }
+            },
+            {
+              "reference": "Zephaniah 3:17",
+              "text": "The LORD your God is among you; He is mighty to save. He will rejoice over you with gladness; He will quiet you with His love; He will rejoice over you with singing.",
+              "breathPhrase": {
+                "inhale": "He will quiet you",
+                "exhale": "with His love"
+              }
+            },
+            {
+              "reference": "Nehemiah 8:10",
+              "text": "Do not grieve, for the joy of the LORD is your strength.",
+              "breathPhrase": {
+                "inhale": "The joy of the LORD",
+                "exhale": "is your strength"
+              }
+            },
+            {
+              "reference": "John 15:11",
+              "text": "I have told you these things so that My joy may be in you and your joy may be complete.",
+              "breathPhrase": {
+                "inhale": "so that My joy may be in you",
+                "exhale": "and your joy may be complete"
+              }
+            },
+            {
+              "reference": "Philippians 4:4",
+              "text": "Rejoice in the Lord always. I will say it again: Rejoice!",
+              "breathPhrase": {
+                "inhale": "Rejoice in the Lord",
+                "exhale": "always"
+              },
+              "note": "Paul wrote this from prison. Joy here is a steady way of living, not a mood."
+            },
+            {
+              "reference": "Habakkuk 3:17–18",
+              "text": "Though the fig tree does not bud and no fruit is on the vines, though the olive crop fails and the fields produce no food, though the sheep are cut off from the fold and no cattle are in the stalls, yet I will exult in the LORD; I will rejoice in the God of my salvation!",
+              "breathPhrase": {
+                "inhale": "Though the fig tree does not bud",
+                "exhale": "yet I will exult in the LORD"
+              },
+              "note": "Joy chosen after the harvest failed. It doesn't depend on things going well."
+            }
+          ]
+        },
+        {
+          "id": "gratitude",
+          "title": "Gratitude",
+          "line": "Noticing what's good, even on ordinary days.",
+          "intro": "Gratitude is a quiet way of noticing what is already here.",
+          "verses": [
+            {
+              "reference": "Psalm 107:1",
+              "text": "Give thanks to the LORD, for He is good; His loving devotion endures forever.",
+              "breathPhrase": {
+                "inhale": "Give thanks to the LORD",
+                "exhale": "for He is good"
+              }
+            },
+            {
+              "reference": "Psalm 103:2",
+              "text": "Bless the LORD, O my soul, and do not forget all His kind deeds",
+              "breathPhrase": {
+                "inhale": "Bless the LORD, O my soul",
+                "exhale": "do not forget all His kind deeds"
+              }
+            },
+            {
+              "reference": "Psalm 100:4–5",
+              "text": "Enter His gates with thanksgiving and His courts with praise; give thanks to Him and bless His name. For the LORD is good, and His loving devotion endures forever; His faithfulness continues to all generations.",
+              "breathPhrase": {
+                "inhale": "For the LORD is good",
+                "exhale": "His loving devotion endures forever"
+              }
+            },
+            {
+              "reference": "James 1:17",
+              "text": "Every good and perfect gift is from above, coming down from the Father of the heavenly lights, with whom there is no change or shifting shadow.",
+              "breathPhrase": {
+                "inhale": "Every good and perfect gift",
+                "exhale": "is from above"
+              }
+            },
+            {
+              "reference": "Colossians 3:15",
+              "text": "Let the peace of Christ rule in your hearts, for to this you were called as members of one body. And be thankful.",
+              "breathPhrase": {
+                "inhale": "The peace of Christ",
+                "exhale": "And be thankful"
+              }
+            },
+            {
+              "reference": "1 Thessalonians 5:16–18",
+              "text": "Rejoice at all times. Pray without ceasing. Give thanks in every circumstance, for this is God’s will for you in Christ Jesus.",
+              "breathPhrase": {
+                "inhale": "Pray without ceasing",
+                "exhale": "Give thanks in every circumstance"
+              },
+              "note": "Thanks in every circumstance, not for every circumstance. It never asks you to be glad about harm."
+            },
+            {
+              "reference": "Philippians 4:11–13",
+              "text": "I am not saying this out of need, for I have learned to be content regardless of my circumstances. I know how to live humbly, and I know how to abound. In any and every situation I have learned the secret of being filled and being hungry, of having plenty and having need. I can do all things through Christ who gives me strength.",
+              "breathPhrase": {
+                "inhale": "I have learned to be content",
+                "exhale": "through Christ who gives me strength"
+              },
+              "note": "Written from prison, about going hungry and having plenty. \"All things\" means enduring both, not winning at everything."
+            }
+          ]
+        },
+        {
+          "id": "wonder",
+          "title": "Wonder",
+          "line": "Awe at creation, and at being known.",
+          "intro": "Let the size and beauty of creation turn you toward God.",
+          "verses": [
+            {
+              "reference": "Psalm 19:1–2",
+              "text": "The heavens declare the glory of God; the skies proclaim the work of His hands. Day after day they pour forth speech; night after night they reveal knowledge.",
+              "breathPhrase": {
+                "inhale": "The heavens declare",
+                "exhale": "the glory of God"
+              }
+            },
+            {
+              "reference": "Psalm 8:3–4",
+              "text": "When I behold Your heavens, the work of Your fingers, the moon and the stars, which You have set in place— what is man that You are mindful of him, or the son of man that You care for him?",
+              "breathPhrase": {
+                "inhale": "When I behold Your heavens",
+                "exhale": "that You care for him"
+              }
+            },
+            {
+              "reference": "Isaiah 40:26",
+              "text": "Lift up your eyes on high: Who created all these? He leads forth the starry host by number; He calls each one by name. Because of His great power and mighty strength, not one of them is missing.",
+              "breathPhrase": {
+                "inhale": "Lift up your eyes on high",
+                "exhale": "He calls each one by name"
+              }
+            },
+            {
+              "reference": "Psalm 104:24",
+              "text": "How many are Your works, O LORD! In wisdom You have made them all; the earth is full of Your creatures.",
+              "breathPhrase": {
+                "inhale": "How many are Your works",
+                "exhale": "In wisdom You have made them all"
+              }
+            },
+            {
+              "reference": "Matthew 6:28–29",
+              "text": "And why do you worry about clothes? Consider how the lilies of the field grow: They do not labor or spin. Yet I tell you that not even Solomon in all his glory was adorned like one of these.",
+              "breathPhrase": {
+                "inhale": "Consider how the lilies",
+                "exhale": "of the field grow"
+              }
+            },
+            {
+              "reference": "Psalm 139:14",
+              "text": "I praise You, for I am fearfully and wonderfully made. Marvelous are Your works, and I know this very well.",
+              "breathPhrase": {
+                "inhale": "I praise You",
+                "exhale": "for I am fearfully and wonderfully made"
+              }
+            },
+            {
+              "reference": "Romans 11:33",
+              "text": "O, the depth of the riches of the wisdom and knowledge of God! How unsearchable are His judgments, and untraceable His ways!",
+              "breathPhrase": {
+                "inhale": "O, the depth of the riches",
+                "exhale": "of the wisdom and knowledge of God"
+              }
+            }
+          ]
+        },
+        {
+          "id": "love",
+          "title": "Love",
+          "line": "For marriage, friendship, and belonging.",
+          "intro": "Love in Scripture is patient, faithful, and shared.",
+          "verses": [
+            {
+              "reference": "1 John 4:16",
+              "text": "And we have come to know and believe the love that God has for us. God is love; whoever abides in love abides in God, and God in him.",
+              "breathPhrase": {
+                "inhale": "God is love",
+                "exhale": "whoever abides in love abides in God"
+              }
+            },
+            {
+              "reference": "1 Corinthians 13:4–7",
+              "text": "Love is patient, love is kind. It does not envy, it does not boast, it is not proud. It is not rude, it is not self-seeking, it is not easily angered, it keeps no account of wrongs. Love takes no pleasure in evil, but rejoices in the truth. It bears all things, believes all things, hopes all things, endures all things.",
+              "breathPhrase": {
+                "inhale": "Love is patient",
+                "exhale": "love is kind"
+              }
+            },
+            {
+              "reference": "1 Corinthians 13:13",
+              "text": "And now these three remain: faith, hope, and love; but the greatest of these is love.",
+              "breathPhrase": {
+                "inhale": "faith, hope, and love",
+                "exhale": "the greatest of these is love"
+              }
+            },
+            {
+              "reference": "Mark 12:30–31",
+              "text": "Love the Lord your God with all your heart and with all your soul and with all your mind and with all your strength. The second is this: Love your neighbor as yourself.",
+              "breathPhrase": {
+                "inhale": "Love the Lord your God",
+                "exhale": "Love your neighbor as yourself"
+              }
+            },
+            {
+              "reference": "Song of Solomon 8:7",
+              "text": "Mighty waters cannot quench love; rivers cannot sweep it away.",
+              "breathPhrase": {
+                "inhale": "Mighty waters",
+                "exhale": "cannot quench love"
+              }
+            },
+            {
+              "reference": "Colossians 3:14",
+              "text": "And over all these virtues put on love, which is the bond of perfect unity.",
+              "breathPhrase": {
+                "inhale": "put on love",
+                "exhale": "the bond of perfect unity"
+              }
+            },
+            {
+              "reference": "Ecclesiastes 4:12",
+              "text": "And though one may be overpowered, two can resist. Moreover, a cord of three strands is not quickly broken.",
+              "breathPhrase": {
+                "inhale": "a cord of three strands",
+                "exhale": "is not quickly broken"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storm",
+      "title": "Storm and shadow",
+      "themes": [
+        {
+          "id": "grief",
+          "title": "Grief",
+          "line": "Sorrow is welcome here. There's no hurry.",
+          "intro": "You don't need to feel better before you pray. Sorrow is welcome here.",
+          "verses": [
+            {
+              "reference": "John 11:35",
+              "text": "Jesus wept.",
+              "breathPhrase": {
+                "inhale": "Jesus",
+                "exhale": "wept"
+              },
+              "note": "Jesus wept at His friend's grave, knowing He would raise him. Grief is not a lack of faith."
+            },
+            {
+              "reference": "Psalm 34:18",
+              "text": "The LORD is near to the brokenhearted; He saves the contrite in spirit.",
+              "breathPhrase": {
+                "inhale": "The LORD is near",
+                "exhale": "to the brokenhearted"
+              }
+            },
+            {
+              "reference": "Psalm 88:1–2",
+              "text": "O LORD, the God of my salvation, day and night I cry out before You. May my prayer come before You; incline Your ear to my cry.",
+              "breathPhrase": {
+                "inhale": "day and night I cry out",
+                "exhale": "incline Your ear to my cry"
+              },
+              "note": "Psalm 88 never turns to praise. Honest sorrow is still prayer."
+            },
+            {
+              "reference": "Matthew 5:4",
+              "text": "Blessed are those who mourn, for they will be comforted.",
+              "breathPhrase": {
+                "inhale": "Blessed are those who mourn",
+                "exhale": "they will be comforted"
+              }
+            },
+            {
+              "reference": "Psalm 23:4",
+              "text": "Even though I walk through the valley of the shadow of death, I will fear no evil, for You are with me; Your rod and Your staff, they comfort me.",
+              "breathPhrase": {
+                "inhale": "I will fear no evil",
+                "exhale": "for You are with me"
+              }
+            },
+            {
+              "reference": "Isaiah 43:2",
+              "text": "When you pass through the waters, I will be with you; and when you go through the rivers, they will not overwhelm you. When you walk through the fire, you will not be scorched; the flames will not set you ablaze.",
+              "breathPhrase": {
+                "inhale": "When you pass through the waters",
+                "exhale": "I will be with you"
+              }
+            },
+            {
+              "reference": "Revelation 21:4",
+              "text": "He will wipe away every tear from their eyes, and there will be no more death or mourning or crying or pain, for the former things have passed away.",
+              "breathPhrase": {
+                "inhale": "He will wipe away",
+                "exhale": "every tear from their eyes"
+              }
+            }
+          ]
+        },
+        {
+          "id": "fear",
+          "title": "Fear",
+          "line": "For anxious days and sleepless nights.",
+          "intro": "Fear is not a failure of faith. Bring it to God as it is.",
+          "verses": [
+            {
+              "reference": "Isaiah 41:10",
+              "text": "Do not fear, for I am with you; do not be afraid, for I am your God. I will strengthen you; I will surely help you; I will uphold you with My righteous right hand.",
+              "breathPhrase": {
+                "inhale": "Do not fear, for I am with you",
+                "exhale": "I will uphold you"
+              }
+            },
+            {
+              "reference": "Psalm 94:19",
+              "text": "When anxiety overwhelms me, Your consolation delights my soul.",
+              "breathPhrase": {
+                "inhale": "When anxiety overwhelms me",
+                "exhale": "Your consolation delights my soul"
+              }
+            },
+            {
+              "reference": "Psalm 27:1",
+              "text": "The LORD is my light and my salvation—whom shall I fear? The LORD is the stronghold of my life—whom shall I dread?",
+              "breathPhrase": {
+                "inhale": "The LORD is my light",
+                "exhale": "whom shall I fear"
+              }
+            },
+            {
+              "reference": "1 Peter 5:7",
+              "text": "Cast all your anxiety on Him, because He cares for you.",
+              "breathPhrase": {
+                "inhale": "Cast all your anxiety on Him",
+                "exhale": "because He cares for you"
+              }
+            },
+            {
+              "reference": "Philippians 4:6–7",
+              "text": "Be anxious for nothing, but in everything, by prayer and petition, with thanksgiving, present your requests to God. And the peace of God, which surpasses all understanding, will guard your hearts and your minds in Christ Jesus.",
+              "breathPhrase": {
+                "inhale": "The peace of God",
+                "exhale": "will guard your hearts"
+              }
+            },
+            {
+              "reference": "Matthew 6:34",
+              "text": "Therefore do not worry about tomorrow, for tomorrow will worry about itself. Today has enough trouble of its own.",
+              "breathPhrase": {
+                "inhale": "Do not worry about tomorrow",
+                "exhale": "Today has enough trouble"
+              }
+            },
+            {
+              "reference": "Joshua 1:9",
+              "text": "Do not be afraid; do not be discouraged, for the LORD your God is with you wherever you go.",
+              "breathPhrase": {
+                "inhale": "the LORD your God is with you",
+                "exhale": "wherever you go"
+              }
+            },
+            {
+              "reference": "Psalm 4:8",
+              "text": "I will lie down and sleep in peace, for You alone, O LORD, make me dwell in safety.",
+              "breathPhrase": {
+                "inhale": "I will lie down and sleep in peace",
+                "exhale": "make me dwell in safety"
+              }
+            }
+          ]
+        },
+        {
+          "id": "loneliness",
+          "title": "Loneliness",
+          "line": "When you feel alone or left out.",
+          "intro": "Even when no one else is near, God is with you.",
+          "verses": [
+            {
+              "reference": "Psalm 25:16",
+              "text": "Turn to me and be gracious, for I am lonely and afflicted.",
+              "breathPhrase": {
+                "inhale": "Turn to me and be gracious",
+                "exhale": "for I am lonely"
+              }
+            },
+            {
+              "reference": "Psalm 139:7–10",
+              "text": "Where can I go to escape Your Spirit? Where can I flee from Your presence? If I ascend to the heavens, You are there; if I make my bed in Sheol, You are there. If I rise on the wings of the dawn, if I settle by the farthest sea, even there Your hand will guide me; Your right hand will hold me fast.",
+              "breathPhrase": {
+                "inhale": "Where can I go",
+                "exhale": "Your hand will guide me"
+              }
+            },
+            {
+              "reference": "Psalm 27:10",
+              "text": "Though my father and mother forsake me, the LORD will receive me.",
+              "breathPhrase": {
+                "inhale": "Though my father and mother forsake me",
+                "exhale": "the LORD will receive me"
+              }
+            },
+            {
+              "reference": "John 14:18",
+              "text": "I will not leave you as orphans; I will come to you.",
+              "breathPhrase": {
+                "inhale": "I will not leave you",
+                "exhale": "I will come to you"
+              }
+            },
+            {
+              "reference": "Psalm 68:6",
+              "text": "God settles the lonely in families",
+              "breathPhrase": {
+                "inhale": "God settles the lonely",
+                "exhale": "in families"
+              }
+            },
+            {
+              "reference": "Deuteronomy 31:8",
+              "text": "The LORD Himself goes before you; He will be with you. He will never leave you nor forsake you. Do not be afraid or discouraged.",
+              "breathPhrase": {
+                "inhale": "The LORD Himself goes before you",
+                "exhale": "He will never leave you"
+              }
+            },
+            {
+              "reference": "Matthew 28:20",
+              "text": "And surely I am with you always, even to the end of the age.",
+              "breathPhrase": {
+                "inhale": "I am with you always",
+                "exhale": "even to the end of the age"
+              }
+            }
+          ]
+        },
+        {
+          "id": "low",
+          "title": "Low seasons",
+          "line": "For heavy days. Small is enough.",
+          "intro": "On heavy days, small is enough. You don't have to do this well.",
+          "verses": [
+            {
+              "reference": "Psalm 42:11",
+              "text": "Why are you downcast, O my soul? Why the unease within me? Put your hope in God, for I will yet praise Him, my Savior and my God.",
+              "breathPhrase": {
+                "inhale": "Why are you downcast, O my soul",
+                "exhale": "Put your hope in God"
+              }
+            },
+            {
+              "reference": "Isaiah 42:3",
+              "text": "A bruised reed He will not break and a smoldering wick He will not extinguish; He will faithfully bring forth justice.",
+              "breathPhrase": {
+                "inhale": "A bruised reed",
+                "exhale": "He will not break"
+              }
+            },
+            {
+              "reference": "1 Kings 19:7",
+              "text": "A second time the angel of the LORD returned and touched him, saying, “Get up and eat, or the journey will be too much for you.”",
+              "breathPhrase": {
+                "inhale": "Get up and eat",
+                "exhale": "or the journey will be too much"
+              },
+              "note": "Elijah wanted to give up. Before any answers, God gave him sleep and food."
+            },
+            {
+              "reference": "Psalm 40:1–2",
+              "text": "I waited patiently for the LORD; He inclined to me and heard my cry. He lifted me up from the pit of despair, out of the miry clay; He set my feet upon a rock, and made my footsteps firm.",
+              "breathPhrase": {
+                "inhale": "He inclined to me",
+                "exhale": "and heard my cry"
+              }
+            },
+            {
+              "reference": "Psalm 3:3",
+              "text": "But You, O LORD, are a shield around me, my glory, and the One who lifts my head.",
+              "breathPhrase": {
+                "inhale": "You, O LORD, are a shield around me",
+                "exhale": "the One who lifts my head"
+              }
+            },
+            {
+              "reference": "Psalm 143:8",
+              "text": "Let me hear Your loving devotion in the morning, for I have put my trust in You. Teach me the way I should walk, for to You I lift up my soul.",
+              "breathPhrase": {
+                "inhale": "Let me hear Your loving devotion",
+                "exhale": "in the morning"
+              }
+            },
+            {
+              "reference": "2 Corinthians 1:8–9",
+              "text": "We do not want you to be unaware, brothers, of the hardships we encountered in the province of Asia. We were under a burden far beyond our ability to endure, so that we despaired even of life. Indeed, we felt we were under the sentence of death, in order that we would not trust in ourselves, but in God, who raises the dead.",
+              "breathPhrase": {
+                "inhale": "not trust in ourselves",
+                "exhale": "but in God"
+              },
+              "note": "Even Paul said it was far more than he could bear. Struggling like this is not a failure."
+            }
+          ]
+        },
+        {
+          "id": "anger",
+          "title": "Anger",
+          "line": "Bring it to God before it sets.",
+          "intro": "Anger is allowed here. Bring it honestly to God.",
+          "verses": [
+            {
+              "reference": "Psalm 4:4",
+              "text": "Be angry, yet do not sin; on your bed, search your heart and be still.",
+              "breathPhrase": {
+                "inhale": "search your heart",
+                "exhale": "and be still"
+              }
+            },
+            {
+              "reference": "Ephesians 4:26",
+              "text": "Be angry, yet do not sin. Do not let the sun set upon your anger",
+              "breathPhrase": {
+                "inhale": "Be angry, yet do not sin",
+                "exhale": "Do not let the sun set"
+              },
+              "note": "Paul is quoting Psalm 4:4. Anger itself isn't the sin; letting it settle in is the danger."
+            },
+            {
+              "reference": "James 1:19–20",
+              "text": "My beloved brothers, understand this: Everyone should be quick to listen, slow to speak, and slow to anger, for man’s anger does not bring about the righteousness that God desires.",
+              "breathPhrase": {
+                "inhale": "quick to listen",
+                "exhale": "slow to anger"
+              }
+            },
+            {
+              "reference": "Proverbs 15:1",
+              "text": "A gentle answer turns away wrath, but a harsh word stirs up anger.",
+              "breathPhrase": {
+                "inhale": "A gentle answer",
+                "exhale": "turns away wrath"
+              }
+            },
+            {
+              "reference": "Psalm 37:8",
+              "text": "Refrain from anger and abandon wrath; do not fret—it can only bring harm.",
+              "breathPhrase": {
+                "inhale": "Refrain from anger",
+                "exhale": "do not fret"
+              }
+            },
+            {
+              "reference": "Amos 5:24",
+              "text": "But let justice roll on like a river, and righteousness like an ever-flowing stream.",
+              "breathPhrase": {
+                "inhale": "let justice roll on like a river",
+                "exhale": "righteousness like an ever-flowing stream"
+              },
+              "note": "Some anger is right: the prophets were angry at injustice. Amos turns it toward justice, not revenge."
+            }
+          ]
+        },
+        {
+          "id": "doubt",
+          "title": "Doubt",
+          "line": "Honest questions are part of faith.",
+          "intro": "Doubt and questions are welcome here. Faith can be honest.",
+          "verses": [
+            {
+              "reference": "Psalm 13:1–2",
+              "text": "How long, O LORD? Will You forget me forever? How long will You hide Your face from me? How long must I wrestle in my soul, with sorrow in my heart each day?",
+              "breathPhrase": {
+                "inhale": "How long, O LORD",
+                "exhale": "How long must I wrestle"
+              },
+              "note": "This psalm turns to trust only in its last two verses. Bringing hard questions to God is faith, not rebellion."
+            },
+            {
+              "reference": "Mark 9:24",
+              "text": "Immediately the boy’s father cried out, “I do believe; help my unbelief!”",
+              "breathPhrase": {
+                "inhale": "I do believe",
+                "exhale": "help my unbelief"
+              },
+              "note": "Jesus healed the boy without asking for more certainty first."
+            },
+            {
+              "reference": "Matthew 14:31",
+              "text": "Immediately Jesus reached out His hand and took hold of Peter.",
+              "breathPhrase": {
+                "inhale": "Jesus reached out His hand",
+                "exhale": "and took hold of Peter"
+              }
+            },
+            {
+              "reference": "Psalm 73:26",
+              "text": "My flesh and my heart may fail, but God is the strength of my heart and my portion forever.",
+              "breathPhrase": {
+                "inhale": "My flesh and my heart may fail",
+                "exhale": "but God is the strength of my heart"
+              }
+            },
+            {
+              "reference": "1 Corinthians 13:12",
+              "text": "Now we see but a dim reflection as in a mirror; then we shall see face to face. Now I know in part; then I shall know fully, even as I am fully known.",
+              "breathPhrase": {
+                "inhale": "Now I know in part",
+                "exhale": "then I shall know fully"
+              }
+            },
+            {
+              "reference": "Isaiah 55:9",
+              "text": "For as the heavens are higher than the earth, so My ways are higher than your ways and My thoughts than your thoughts.",
+              "breathPhrase": {
+                "inhale": "My ways are higher",
+                "exhale": "than your ways"
+              }
+            }
+          ]
+        },
+        {
+          "id": "guilt",
+          "title": "Guilt",
+          "line": "Honest confession, without shame.",
+          "intro": "Come as you are. God meets honesty with mercy, not shame.",
+          "verses": [
+            {
+              "reference": "Psalm 51:10",
+              "text": "Create in me a clean heart, O God, and renew a right spirit within me.",
+              "breathPhrase": {
+                "inhale": "Create in me a clean heart, O God",
+                "exhale": "renew a right spirit within me"
+              }
+            },
+            {
+              "reference": "Psalm 32:5",
+              "text": "Then I acknowledged my sin to You and did not hide my iniquity. I said, “I will confess my transgressions to the LORD,” and You forgave the guilt of my sin.",
+              "breathPhrase": {
+                "inhale": "I will confess",
+                "exhale": "You forgave the guilt of my sin"
+              }
+            },
+            {
+              "reference": "Psalm 51:17",
+              "text": "The sacrifices of God are a broken spirit; a broken and a contrite heart, O God, You will not despise.",
+              "breathPhrase": {
+                "inhale": "a broken and a contrite heart",
+                "exhale": "You will not despise"
+              }
+            },
+            {
+              "reference": "1 John 1:9",
+              "text": "If we confess our sins, He is faithful and just to forgive us our sins and to cleanse us from all unrighteousness.",
+              "breathPhrase": {
+                "inhale": "He is faithful and just",
+                "exhale": "to forgive us our sins"
+              }
+            },
+            {
+              "reference": "Hebrews 4:15–16",
+              "text": "For we do not have a high priest who is unable to sympathize with our weaknesses, but we have one who was tempted in every way that we are, yet was without sin. Let us then approach the throne of grace with confidence, so that we may receive mercy and find grace to help us in our time of need.",
+              "breathPhrase": {
+                "inhale": "approach the throne of grace",
+                "exhale": "with confidence"
+              }
+            },
+            {
+              "reference": "Romans 8:1",
+              "text": "Therefore, there is now no condemnation for those who are in Christ Jesus.",
+              "breathPhrase": {
+                "inhale": "There is now",
+                "exhale": "no condemnation"
+              }
+            },
+            {
+              "reference": "1 Corinthians 10:13",
+              "text": "No temptation has seized you except what is common to man. And God is faithful; He will not let you be tempted beyond what you can bear. But when you are tempted, He will also provide an escape, so that you can stand up under it.",
+              "breathPhrase": {
+                "inhale": "God is faithful",
+                "exhale": "He will also provide an escape"
+              },
+              "note": "This is about temptation. It doesn't promise that hard times will never be more than you can handle (see 2 Corinthians 1:8)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "valley",
+      "title": "Through the valley",
+      "themes": [
+        {
+          "id": "weariness",
+          "title": "Weariness",
+          "line": "For illness, pain, and exhaustion.",
+          "intro": "If your body or mind is tired, rest is part of this prayer.",
+          "verses": [
+            {
+              "reference": "Matthew 11:28",
+              "text": "Come to Me, all you who are weary and burdened, and I will give you rest.",
+              "breathPhrase": {
+                "inhale": "Come to Me",
+                "exhale": "I will give you rest"
+              }
+            },
+            {
+              "reference": "Psalm 6:2",
+              "text": "Be merciful to me, O LORD, for I am frail; heal me, O LORD, for my bones are in agony.",
+              "breathPhrase": {
+                "inhale": "Be merciful to me, O LORD",
+                "exhale": "for I am frail"
+              }
+            },
+            {
+              "reference": "Mark 6:31",
+              "text": "Come with Me privately to a solitary place, and let us rest for a while.",
+              "breathPhrase": {
+                "inhale": "Come with Me",
+                "exhale": "and let us rest for a while"
+              },
+              "note": "Jesus said this to tired friends who hadn't even had time to eat."
+            },
+            {
+              "reference": "Psalm 127:2",
+              "text": "In vain you rise early and stay up late, toiling for bread to eat—for He gives sleep to His beloved.",
+              "breathPhrase": {
+                "inhale": "He gives sleep",
+                "exhale": "to His beloved"
+              }
+            },
+            {
+              "reference": "Psalm 41:3",
+              "text": "The LORD will sustain him on his bed of illness and restore him from his bed of sickness.",
+              "breathPhrase": {
+                "inhale": "The LORD will sustain him",
+                "exhale": "on his bed of illness"
+              }
+            },
+            {
+              "reference": "2 Corinthians 12:9",
+              "text": "But He said to me, “My grace is sufficient for you, for My power is perfected in weakness.” Therefore I will boast all the more gladly in my weaknesses, so that the power of Christ may rest on me.",
+              "breathPhrase": {
+                "inhale": "My grace is sufficient for you",
+                "exhale": "My power is perfected in weakness"
+              },
+              "note": "Paul asked three times to be relieved, and wasn't. This was the answer. Ongoing illness is not a spiritual failure."
+            },
+            {
+              "reference": "Isaiah 40:31",
+              "text": "But those who wait upon the LORD will renew their strength; they will mount up with wings like eagles; they will run and not grow weary, they will walk and not faint.",
+              "breathPhrase": {
+                "inhale": "those who wait upon the LORD",
+                "exhale": "will renew their strength"
+              }
+            }
+          ]
+        },
+        {
+          "id": "waiting",
+          "title": "Waiting",
+          "line": "When the answer hasn't come yet.",
+          "intro": "Waiting is hard. You can wait with God, not alone.",
+          "verses": [
+            {
+              "reference": "Psalm 27:14",
+              "text": "Wait patiently for the LORD; be strong and courageous. Wait patiently for the LORD!",
+              "breathPhrase": {
+                "inhale": "Wait patiently for the LORD",
+                "exhale": "be strong and courageous"
+              }
+            },
+            {
+              "reference": "Psalm 130:5–6",
+              "text": "I wait for the LORD; my soul does wait, and in His word I put my hope. My soul waits for the Lord more than watchmen wait for the morning—more than watchmen wait for the morning.",
+              "breathPhrase": {
+                "inhale": "I wait for the LORD",
+                "exhale": "in His word I put my hope"
+              }
+            },
+            {
+              "reference": "Lamentations 3:26",
+              "text": "It is good to wait quietly for the salvation of the LORD.",
+              "breathPhrase": {
+                "inhale": "It is good to wait quietly",
+                "exhale": "for the salvation of the LORD"
+              }
+            },
+            {
+              "reference": "Psalm 37:7",
+              "text": "Be still before the LORD and wait patiently for Him",
+              "breathPhrase": {
+                "inhale": "Be still before the LORD",
+                "exhale": "and wait patiently for Him"
+              }
+            },
+            {
+              "reference": "Ecclesiastes 3:1",
+              "text": "To everything there is a season, and a time for every purpose under heaven",
+              "breathPhrase": {
+                "inhale": "To everything there is a season",
+                "exhale": "a time for every purpose"
+              }
+            },
+            {
+              "reference": "James 5:7",
+              "text": "Be patient, then, brothers, until the Lord’s coming. See how the farmer awaits the precious fruit of the soil—how patient he is for the fall and spring rains.",
+              "breathPhrase": {
+                "inhale": "See how the farmer awaits",
+                "exhale": "how patient he is"
+              }
+            },
+            {
+              "reference": "Romans 5:3–5",
+              "text": "Not only that, but we also rejoice in our sufferings, because we know that suffering produces perseverance; perseverance, character; and character, hope. And hope does not disappoint us, because God has poured out His love into our hearts through the Holy Spirit, whom He has given us.",
+              "breathPhrase": {
+                "inhale": "hope does not disappoint us",
+                "exhale": "God has poured out His love"
+              }
+            }
+          ]
+        },
+        {
+          "id": "peace",
+          "title": "Peace",
+          "line": "Stillness for a busy mind.",
+          "intro": "Let your thoughts slow down. You don't have to hold everything together.",
+          "verses": [
+            {
+              "reference": "Psalm 23:2",
+              "text": "He makes me lie down in green pastures; He leads me beside quiet waters.",
+              "breathPhrase": {
+                "inhale": "He makes me lie down in green pastures",
+                "exhale": "He leads me beside quiet waters"
+              }
+            },
+            {
+              "reference": "Isaiah 26:3",
+              "text": "You will keep in perfect peace the steadfast of mind, because he trusts in You.",
+              "breathPhrase": {
+                "inhale": "You will keep in perfect peace",
+                "exhale": "the steadfast of mind"
+              }
+            },
+            {
+              "reference": "Psalm 131:2",
+              "text": "Surely I have stilled and quieted my soul; like a weaned child with his mother, like a weaned child is my soul within me.",
+              "breathPhrase": {
+                "inhale": "I have stilled and quieted my soul",
+                "exhale": "like a weaned child with his mother"
+              }
+            },
+            {
+              "reference": "Psalm 62:5",
+              "text": "Rest in God alone, O my soul, for my hope comes from Him.",
+              "breathPhrase": {
+                "inhale": "Rest in God alone, O my soul",
+                "exhale": "my hope comes from Him"
+              }
+            },
+            {
+              "reference": "Psalm 46:10",
+              "text": "Be still and know that I am God",
+              "breathPhrase": {
+                "inhale": "Be still",
+                "exhale": "and know that I am God"
+              },
+              "note": "Spoken over war and earthquake (46:2–6). \"Be still\" means let go and stop striving, more than relax."
+            },
+            {
+              "reference": "John 14:27",
+              "text": "Peace I leave with you; My peace I give to you. I do not give to you as the world gives. Do not let your hearts be troubled; do not be afraid.",
+              "breathPhrase": {
+                "inhale": "Peace I leave with you",
+                "exhale": "My peace I give to you"
+              }
+            },
+            {
+              "reference": "John 16:33",
+              "text": "I have told you these things so that in Me you may have peace. In the world you will have tribulation. But take courage; I have overcome the world!",
+              "breathPhrase": {
+                "inhale": "in Me you may have peace",
+                "exhale": "I have overcome the world"
+              }
+            },
+            {
+              "reference": "Numbers 6:24–26",
+              "text": "May the LORD bless you and keep you; may the LORD cause His face to shine upon you and be gracious to you; may the LORD lift up His countenance toward you and give you peace.",
+              "breathPhrase": {
+                "inhale": "the LORD bless you",
+                "exhale": "and give you peace"
+              }
+            }
+          ]
+        },
+        {
+          "id": "forgiveness",
+          "title": "Forgiveness",
+          "line": "Receiving mercy, and slowly giving it.",
+          "intro": "Forgiveness takes time. Start by resting in the mercy you have received.",
+          "verses": [
+            {
+              "reference": "Psalm 103:12",
+              "text": "As far as the east is from the west, so far has He removed our transgressions from us.",
+              "breathPhrase": {
+                "inhale": "As far as the east is from the west",
+                "exhale": "so far has He removed our transgressions"
+              }
+            },
+            {
+              "reference": "Ephesians 4:32",
+              "text": "Be kind and tenderhearted to one another, forgiving each other just as in Christ God forgave you.",
+              "breathPhrase": {
+                "inhale": "Be kind and tenderhearted",
+                "exhale": "forgiving each other"
+              }
+            },
+            {
+              "reference": "Colossians 3:13",
+              "text": "Bear with one another and forgive any complaint you may have against someone else. Forgive as the Lord forgave you.",
+              "breathPhrase": {
+                "inhale": "Bear with one another",
+                "exhale": "Forgive as the Lord forgave you"
+              }
+            },
+            {
+              "reference": "Matthew 6:12",
+              "text": "And forgive us our debts, as we also have forgiven our debtors.",
+              "breathPhrase": {
+                "inhale": "forgive us our debts",
+                "exhale": "as we also have forgiven"
+              }
+            },
+            {
+              "reference": "Luke 23:34",
+              "text": "Father, forgive them, for they do not know what they are doing.",
+              "breathPhrase": {
+                "inhale": "Father, forgive them",
+                "exhale": "they do not know what they are doing"
+              }
+            },
+            {
+              "reference": "Genesis 50:20",
+              "text": "As for you, what you intended against me for evil, God intended for good, in order to accomplish a day like this—to preserve the lives of many people.",
+              "breathPhrase": {
+                "inhale": "what you intended against me for evil",
+                "exhale": "God intended for good"
+              },
+              "note": "Joseph names the harm honestly. Forgiving is not pretending it was fine."
+            },
+            {
+              "reference": "Romans 12:18",
+              "text": "If it is possible on your part, live at peace with everyone.",
+              "breathPhrase": {
+                "inhale": "If it is possible",
+                "exhale": "live at peace with everyone"
+              },
+              "note": "\"If it is possible.\" Forgiving never means going back to someone who isn't safe."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "renewal",
+      "title": "Renewal and purpose",
+      "themes": [
+        {
+          "id": "hope",
+          "title": "Hope",
+          "line": "New mercies, and new beginnings.",
+          "intro": "Hope in Scripture often begins in the dark.",
+          "verses": [
+            {
+              "reference": "Lamentations 3:22–24",
+              "text": "Because of the loving devotion of the LORD we are not consumed, for His mercies never fail. They are new every morning; great is Your faithfulness! “The LORD is my portion,” says my soul, “therefore I will hope in Him.”",
+              "breathPhrase": {
+                "inhale": "His mercies never fail",
+                "exhale": "They are new every morning"
+              },
+              "note": "Written in the middle of a book of grief. Hope here remembers the loss."
+            },
+            {
+              "reference": "Psalm 30:5",
+              "text": "For His anger is fleeting, but His favor lasts a lifetime. Weeping may stay the night, but joy comes in the morning.",
+              "breathPhrase": {
+                "inhale": "Weeping may stay the night",
+                "exhale": "but joy comes in the morning"
+              }
+            },
+            {
+              "reference": "Isaiah 43:18–19",
+              "text": "Do not call to mind the former things; pay no attention to the things of old. Behold, I am about to do something new; even now it is coming. Do you not see it? Indeed, I will make a way in the wilderness and streams in the desert.",
+              "breathPhrase": {
+                "inhale": "I am about to do something new",
+                "exhale": "a way in the wilderness"
+              }
+            },
+            {
+              "reference": "Romans 15:13",
+              "text": "Now may the God of hope fill you with all joy and peace as you believe in Him, so that you may overflow with hope by the power of the Holy Spirit.",
+              "breathPhrase": {
+                "inhale": "May the God of hope",
+                "exhale": "fill you with all joy and peace"
+              }
+            },
+            {
+              "reference": "Hebrews 6:19",
+              "text": "We have this hope as an anchor for the soul, firm and secure.",
+              "breathPhrase": {
+                "inhale": "this hope as an anchor",
+                "exhale": "firm and secure"
+              }
+            },
+            {
+              "reference": "2 Corinthians 5:17",
+              "text": "Therefore if anyone is in Christ, he is a new creation. The old has passed away. Behold, the new has come!",
+              "breathPhrase": {
+                "inhale": "The old has passed away",
+                "exhale": "the new has come"
+              }
+            },
+            {
+              "reference": "Jeremiah 29:11",
+              "text": "For I know the plans I have for you, declares the LORD, plans to prosper you and not to harm you, to give you a future and a hope.",
+              "breathPhrase": {
+                "inhale": "I know the plans I have for you",
+                "exhale": "to give you a future and a hope"
+              },
+              "note": "Written to exiles who were told to settle in for seventy years (29:5–10). A promise for the long haul, not a quick way out."
+            },
+            {
+              "reference": "Romans 8:38–39",
+              "text": "For I am convinced that neither death nor life, neither angels nor principalities, neither the present nor the future, nor any powers, neither height nor depth, nor anything else in all creation, will be able to separate us from the love of God that is in Christ Jesus our Lord.",
+              "breathPhrase": {
+                "inhale": "neither death nor life",
+                "exhale": "separate us from the love of God"
+              }
+            }
+          ]
+        },
+        {
+          "id": "decisions",
+          "title": "Decisions",
+          "line": "Light for the next step.",
+          "intro": "You don't need the whole map. Ask for light for the next step.",
+          "verses": [
+            {
+              "reference": "James 1:5",
+              "text": "Now if any of you lacks wisdom, he should ask God, who gives generously to all without finding fault, and it will be given to him.",
+              "breathPhrase": {
+                "inhale": "if any of you lacks wisdom",
+                "exhale": "ask God, who gives generously"
+              }
+            },
+            {
+              "reference": "Psalm 25:4–5",
+              "text": "Show me Your ways, O LORD; teach me Your paths. Guide me in Your truth and teach me, for You are the God of my salvation; all day long I wait for You.",
+              "breathPhrase": {
+                "inhale": "Show me Your ways, O LORD",
+                "exhale": "teach me Your paths"
+              }
+            },
+            {
+              "reference": "Psalm 119:105",
+              "text": "Your word is a lamp to my feet and a light to my path.",
+              "breathPhrase": {
+                "inhale": "Your word is a lamp to my feet",
+                "exhale": "and a light to my path"
+              },
+              "note": "A lamp lights the next step, not the whole road."
+            },
+            {
+              "reference": "Psalm 32:8",
+              "text": "I will instruct you and teach you the way you should go; I will give you counsel and watch over you.",
+              "breathPhrase": {
+                "inhale": "I will instruct you and teach you",
+                "exhale": "I will give you counsel"
+              }
+            },
+            {
+              "reference": "Isaiah 30:21",
+              "text": "And whether you turn to the right or to the left, your ears will hear this command behind you: “This is the way. Walk in it.”",
+              "breathPhrase": {
+                "inhale": "This is the way",
+                "exhale": "Walk in it"
+              }
+            },
+            {
+              "reference": "Proverbs 3:5–6",
+              "text": "Trust in the LORD with all your heart, and lean not on your own understanding; in all your ways acknowledge Him, and He will make your paths straight.",
+              "breathPhrase": {
+                "inhale": "Trust in the LORD with all your heart",
+                "exhale": "He will make your paths straight"
+              },
+              "note": "A proverb describes how life usually goes. It isn't a guarantee that your path will always be smooth."
+            },
+            {
+              "reference": "Proverbs 16:9",
+              "text": "A man’s heart plans his course, but the LORD determines his steps.",
+              "breathPhrase": {
+                "inhale": "A man’s heart plans his course",
+                "exhale": "the LORD determines his steps"
+              }
+            }
+          ]
+        },
+        {
+          "id": "work",
+          "title": "Work",
+          "line": "Meaning in ordinary work.",
+          "intro": "Your work matters to God, and your worth is not your work.",
+          "verses": [
+            {
+              "reference": "Matthew 11:29–30",
+              "text": "Take My yoke upon you and learn from Me, for I am gentle and humble in heart, and you will find rest for your souls. For My yoke is easy and My burden is light.",
+              "breathPhrase": {
+                "inhale": "I am gentle and humble in heart",
+                "exhale": "you will find rest for your souls"
+              }
+            },
+            {
+              "reference": "Psalm 90:17",
+              "text": "May the favor of the Lord our God rest upon us; establish for us the work of our hands—yes, establish the work of our hands!",
+              "breathPhrase": {
+                "inhale": "May the favor of the Lord our God rest upon us",
+                "exhale": "establish the work of our hands"
+              }
+            },
+            {
+              "reference": "Colossians 3:23",
+              "text": "Whatever you do, work at it with your whole being, as for the Lord and not for men",
+              "breathPhrase": {
+                "inhale": "Whatever you do",
+                "exhale": "as for the Lord"
+              }
+            },
+            {
+              "reference": "Micah 6:8",
+              "text": "He has shown you, O man, what is good. And what does the LORD require of you but to act justly, to love mercy, and to walk humbly with your God?",
+              "breathPhrase": {
+                "inhale": "to act justly, to love mercy",
+                "exhale": "and to walk humbly with your God"
+              }
+            },
+            {
+              "reference": "Ephesians 2:10",
+              "text": "For we are God’s workmanship, created in Christ Jesus to do good works, which God prepared in advance as our way of life.",
+              "breathPhrase": {
+                "inhale": "we are God’s workmanship",
+                "exhale": "created in Christ Jesus"
+              },
+              "note": "It comes right after \"by grace you have been saved, not by works\" (2:8–9). Your worth isn't what you produce."
+            },
+            {
+              "reference": "Ecclesiastes 9:10",
+              "text": "Whatever you find to do with your hands, do it with all your might",
+              "breathPhrase": {
+                "inhale": "Whatever you find to do",
+                "exhale": "do it with all your might"
+              }
+            },
+            {
+              "reference": "Galatians 6:9",
+              "text": "Let us not grow weary in well-doing, for in due time we will reap a harvest if we do not give up.",
+              "breathPhrase": {
+                "inhale": "Let us not grow weary in well-doing",
+                "exhale": "in due time we will reap a harvest"
+              }
+            }
+          ]
+        },
+        {
+          "id": "aging",
+          "title": "Growing older",
+          "line": "For aging, and for facing death with hope.",
+          "intro": "Every season of life is held by God, including the last.",
+          "verses": [
+            {
+              "reference": "Isaiah 46:4",
+              "text": "Even to your old age, I will be the same, and I will bear you up when you turn gray. I have made you, and I will carry you; I will sustain you and deliver you.",
+              "breathPhrase": {
+                "inhale": "Even to your old age",
+                "exhale": "I will carry you"
+              },
+              "note": "Just before this, people carry their idols (46:1–2). Here, God carries His people."
+            },
+            {
+              "reference": "Psalm 71:18",
+              "text": "Even when I am old and gray, do not forsake me, O God, until I proclaim Your power to the next generation, Your might to all who are to come.",
+              "breathPhrase": {
+                "inhale": "Even when I am old and gray",
+                "exhale": "do not forsake me, O God"
+              }
+            },
+            {
+              "reference": "Psalm 92:14",
+              "text": "In old age they will still bear fruit; healthy and green they will remain",
+              "breathPhrase": {
+                "inhale": "In old age",
+                "exhale": "they will still bear fruit"
+              }
+            },
+            {
+              "reference": "2 Corinthians 4:16",
+              "text": "Therefore we do not lose heart. Though our outer self is wasting away, yet our inner self is being renewed day by day.",
+              "breathPhrase": {
+                "inhale": "we do not lose heart",
+                "exhale": "renewed day by day"
+              }
+            },
+            {
+              "reference": "Psalm 90:12",
+              "text": "So teach us to number our days, that we may present a heart of wisdom.",
+              "breathPhrase": {
+                "inhale": "teach us to number our days",
+                "exhale": "that we may present a heart of wisdom"
+              }
+            },
+            {
+              "reference": "John 14:1–2",
+              "text": "Do not let your hearts be troubled. You believe in God; believe in Me as well. In My Father’s house are many rooms. If it were not so, would I have told you that I am going there to prepare a place for you?",
+              "breathPhrase": {
+                "inhale": "Do not let your hearts be troubled",
+                "exhale": "In My Father’s house are many rooms"
+              }
+            },
+            {
+              "reference": "Romans 14:8",
+              "text": "If we live, we live to the Lord, and if we die, we die to the Lord. So whether we live or die, we belong to the Lord.",
+              "breathPhrase": {
+                "inhale": "whether we live or die",
+                "exhale": "we belong to the Lord"
+              }
+            },
+            {
+              "reference": "2 Timothy 4:7",
+              "text": "I have fought the good fight, I have finished the race, I have kept the faith.",
+              "breathPhrase": {
+                "inhale": "I have finished the race",
+                "exhale": "I have kept the faith"
+              },
+              "note": "Paul wrote this near the end of his life."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

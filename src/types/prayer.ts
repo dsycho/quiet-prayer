@@ -6,7 +6,7 @@ export type ScreenId = 'today' | 'right-now' | 'player';
 
 export type SessionCategory = 'foundation' | 'track' | 'right-now' | 'theme' | 'daily';
 
-/** How someone chooses to pray Today's verse. */
+/** How someone chooses to pray a verse (Today's verse and Scripture for every moment). */
 export type DailyMode = 'read' | 'breathe' | 'word' | 'silence';
 
 export type CheckInTag = 'peace' | 'presence' | 'connection';
@@ -84,6 +84,31 @@ export interface HeldDailyVerse {
   since: string;
 }
 
+/** One verse in a "Scripture for every moment" theme (src/data/moments.json) */
+export interface MomentVerse {
+  reference: string;
+  text: string;
+  breathPhrase: BreathPhrase;
+  /** Short note restoring the verse's context, shown under it */
+  note?: string;
+}
+
+export interface MomentTheme {
+  id: string;
+  title: string;
+  /** One line shown under the title */
+  line: string;
+  /** Spoken at the start of a session */
+  intro: string;
+  verses: MomentVerse[];
+}
+
+export interface MomentGroup {
+  id: string;
+  title: string;
+  themes: MomentTheme[];
+}
+
 export interface PrayerTrack {
   id: string;
   order: number;
@@ -102,7 +127,6 @@ export interface SessionsCatalog {
   hymnCredit: string;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
-  themes: PrayerSession[];
 }
 
 export interface ScheduledCue {

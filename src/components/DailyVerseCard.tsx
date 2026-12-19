@@ -1,4 +1,5 @@
-import { DAILY_MODE_OPTIONS, type DailyDay } from '../lib/dailyVerse';
+import type { DailyDay } from '../lib/dailyVerse';
+import { PrayModePicker } from './PrayModePicker';
 import type { DailyMode, DurationMinutes } from '../types/prayer';
 
 interface DailyVerseCardProps {
@@ -52,7 +53,6 @@ export function DailyVerseCard({
   onRelease,
 }: DailyVerseCardProps) {
   const { entry, held } = day;
-  const activeMode = DAILY_MODE_OPTIONS.find((m) => m.id === mode) ?? DAILY_MODE_OPTIONS[0];
 
   return (
     <section
@@ -86,32 +86,7 @@ export function DailyVerseCard({
       </blockquote>
 
       <div className="mt-6">
-        <p id="daily-mode-label" className="text-xs font-medium text-stone-muted">
-          How would you like to pray it?
-        </p>
-        <div role="group" aria-labelledby="daily-mode-label" className="mt-2 grid grid-cols-2 gap-2">
-          {DAILY_MODE_OPTIONS.map((opt) => {
-            const active = opt.id === activeMode.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChangeMode(opt.id)}
-                className={`min-h-[48px] rounded-xl border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
-                  active
-                    ? 'border-sage bg-sage-soft text-charcoal'
-                    : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-        <p className="mt-2 text-xs leading-relaxed text-stone-muted" aria-live="polite">
-          {activeMode.hint}
-        </p>
+        <PrayModePicker mode={mode} label="How would you like to pray it?" onChange={onChangeMode} />
       </div>
 
       <button

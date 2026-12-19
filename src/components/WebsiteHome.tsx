@@ -1,14 +1,15 @@
+import { MOMENT_GROUPS, MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
 import type { PrayerSession, PrayerTrack } from '../types/prayer';
 
 interface WebsiteHomeProps {
   courseTitle: string;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
-  themes: PrayerSession[];
   completedCount: number;
   onOpenApp: () => void;
   onStartSession: (session: PrayerSession) => void;
   onOpenTrack: (track: PrayerTrack) => void;
+  onOpenMoment: (themeId: string) => void;
 }
 
 const PRINCIPLES = [
@@ -34,11 +35,11 @@ export function WebsiteHome({
   courseTitle,
   tracks,
   rightNow,
-  themes,
   completedCount,
   onOpenApp,
   onStartSession,
   onOpenTrack,
+  onOpenMoment,
 }: WebsiteHomeProps) {
   const foundations = tracks[0]?.sessions ?? [];
 
@@ -71,7 +72,7 @@ export function WebsiteHome({
               href="#themes"
               className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
             >
-              Seasons
+              Every moment
             </a>
           </nav>
 
@@ -96,8 +97,9 @@ export function WebsiteHome({
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-stone-muted">
             Five progressive tracks—from ten Foundations days through Breath Prayer, Lectio
-            Divina, Evening Examen, and Practicing Silence—plus 3-minute resets and Scripture for
-            every season. No feeds, no accounts, no streaks.
+            Divina, Evening Examen, and Practicing Silence—plus Today&rsquo;s verse through the
+            church year, 3-minute resets, and Scripture for every moment. No feeds, no accounts,
+            no streaks.
           </p>
 
           <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -273,48 +275,58 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* Playable Scripture for Every Moment Themes */}
+        {/* Scripture for Every Moment: themes in four groups, each opening a page of verses */}
         <section
           id="themes"
           className="border-t border-border-warm/80 bg-card/55 py-16 sm:py-20"
         >
           <div className="mx-auto max-w-4xl px-6">
             <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Pray through a season
+              Scripture for every moment
             </p>
             <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
-              Scripture for every moment.
+              Pray what you&rsquo;re carrying.
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
-              Select what you are carrying today to meditate on one Berean Standard Bible verse
-              with spoken guidance, a soft ambient hymn pad, and a quiet closing response.
+              {MOMENT_THEMES.length} moments of life, from joy to grief to growing older, with{' '}
+              {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly. Read and rest,
+              breathe a few words, stay with one word, or sit in silence. Verses that are often
+              misread come with a short note on their context.
             </p>
 
             <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {themes.map((theme) => (
-                <button
-                  key={theme.id}
-                  type="button"
-                  onClick={() => onStartSession(theme)}
-                  className="flex min-h-[120px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-6 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3">
-                      <h3 className="font-serif text-xl font-normal text-charcoal">
-                        {theme.title}
-                      </h3>
-                      <span className="shrink-0 rounded-full bg-sage-soft px-2.5 py-1 text-xs font-medium text-sage">
-                        {theme.scripture.reference}
-                      </span>
-                    </div>
-                    <p className="mt-2.5 text-sm leading-relaxed text-stone-muted">
-                      {theme.focus}
-                    </p>
-                  </div>
-                  <p className="mt-3 font-serif text-xs italic text-stone-muted line-clamp-2">
-                    “{theme.scripture.text}”
-                  </p>
-                </button>
+              {MOMENT_GROUPS.map((group) => (
+                <div key={group.id} className="rounded-2xl border border-border-warm bg-card p-6">
+                  <h3
+                    id={`site-moment-group-${group.id}`}
+                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
+                  >
+                    {group.title}
+                  </h3>
+                  <ul aria-labelledby={`site-moment-group-${group.id}`} className="mt-2 divide-y divide-border-warm/70">
+                    {group.themes.map((theme) => (
+                      <li key={theme.id}>
+                        <button
+                          type="button"
+                          onClick={() => onOpenMoment(theme.id)}
+                          className="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-lg py-3 text-left transition-colors hover:text-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                        >
+                          <span>
+                            <span className="block font-serif text-lg font-normal text-charcoal">
+                              {theme.title}
+                            </span>
+                            <span className="block text-sm leading-snug text-stone-muted">
+                              {theme.line}
+                            </span>
+                          </span>
+                          <span className="shrink-0 text-xs font-medium text-sage">
+                            {theme.verses.length} verses
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </div>
           </div>

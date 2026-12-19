@@ -181,9 +181,12 @@ const silence = (baseSec: number): SilenceCue => ({ type: 'silence', baseSec });
 const bell = (): BellCue => ({ type: 'bell', estimatedSec: 5 });
 const softBell = (): BellCue => ({ type: 'bell', estimatedSec: 3, soft: true });
 
-function buildCues(day: DailyDay, mode: DailyMode): SessionCue[] {
-  const { entry } = day;
-  const intro = day.todaysEntry.intro ?? day.season.intro;
+/** The spoken session for one verse, in any of the four ways to pray. `intro` opens it. */
+export function buildVerseCues(
+  entry: Pick<DailyEntry, 'reference' | 'text' | 'breathPhrase'>,
+  intro: string,
+  mode: DailyMode
+): SessionCue[] {
   const hear = `Hear ${spokenReference(entry.reference)}. ${spoken(entry.text)}`;
   const inhale = spoken(entry.breathPhrase.inhale);
   const exhale = spoken(entry.breathPhrase.exhale);
@@ -247,7 +250,7 @@ function buildCues(day: DailyDay, mode: DailyMode): SessionCue[] {
   }
 }
 
-const CLOSINGS: Record<DailyMode, { prompt: string; starter: string }> = {
+export const VERSE_CLOSINGS: Record<DailyMode, { prompt: string; starter: string }> = {
   read: {
     prompt: 'Tell God one honest thing this verse stirred in you, or simply rest.',
     starter: 'Lord, as I hear these words...',
@@ -281,9 +284,9 @@ export function buildDailySession(day: DailyDay, mode: DailyMode): PrayerSession
       translation: 'BSB',
     },
     breathPhrase: mode === 'breathe' ? day.entry.breathPhrase : undefined,
-    closingPrayerPrompt: CLOSINGS[mode].prompt,
-    closingPrayerStarter: CLOSINGS[mode].starter,
+    closingPrayerPrompt: VERSE_CLOSINGS[mode].prompt,
+    closingPrayerStarter: VERSE_CLOSINGS[mode].starter,
     defaultDurationMin: 5,
-    cues: buildCues(day, mode),
+    cues: buildVerseCues(day.entry, day.todaysEntry.intro ?? day.season.intro, mode),
   };
 }

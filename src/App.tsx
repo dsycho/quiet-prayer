@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import sessionsJson from './data/sessions.json';
 import { PlayerScreen, type BreathPhraseOption } from './components/PlayerScreen';
+import { MomentScreen } from './components/MomentScreen';
 import { RightNowScreen } from './components/RightNowScreen';
 import { TodayScreen } from './components/TodayScreen';
 import { WebsiteHome } from './components/WebsiteHome';
 import { buildDailySession, getAppDate, getDailyDay } from './lib/dailyVerse';
+import {
+  LEGACY_THEME_SESSIONS,
+  buildMomentSession,
+  findMomentGroup,
+  findMomentTheme,
+  findMomentVerse,
+  momentHash,
+} from './lib/moments';
 import { startSessionPlaybackInGesture } from './lib/sessionMedia';
 import {
   clearAllProgress,
@@ -20,6 +29,8 @@ import type {
   CheckInTag,
   DailyMode,
   DurationMinutes,
+  MomentTheme,
+  MomentVerse,
   PrayerProgress,
   PrayerSession,
   PrayerTrack,
@@ -29,11 +40,7 @@ import type {
 
 const catalog = sessionsJson as SessionsCatalog;
 const allTrackSessions: PrayerSession[] = catalog.tracks.flatMap((t) => t.sessions);
-const allSessions: PrayerSession[] = [
-  ...allTrackSessions,
-  ...catalog.rightNow,
-  ...catalog.themes,
-];
+const allSessions: PrayerSession[] = [...allTrackSessions, ...catalog.rightNow];
 
 function findSessionById(id: string): PrayerSession | undefined {
   return allSessions.find((s) => s.id === id);
@@ -61,10 +68,31 @@ type AppRoute =
   | { view: 'app'; screen: 'today' }
   | { view: 'app'; screen: 'right-now' }
   | { view: 'app'; screen: 'daily' }
+  | { view: 'app'; screen: 'moment'; theme: MomentTheme }
+  | { view: 'app'; screen: 'moment-verse'; theme: MomentTheme; verse: MomentVerse }
   | { view: 'app'; screen: 'player'; session: PrayerSession };
 
 interface RouteHistoryState {
   from?: string;
+}
+
+interface BackTarget {
+  hash: string;
+  label: string;
+}
+
+const TODAY_BACK: BackTarget = { hash: '#app/today', label: 'Today' };
+const RIGHT_NOW_BACK: BackTarget = { hash: '#app/right-now', label: 'Right Now' };
+
+/** Where the Player's back button goes, which follows from how the session was opened. */
+function backTargetFor(route: AppRoute): BackTarget {
+  if (route.view === 'app' && route.screen === 'moment-verse') {
+    return { hash: momentHash(route.theme.id), label: route.theme.title };
+  }
+  if (route.view === 'app' && route.screen === 'player' && route.session.category === 'right-now') {
+    return RIGHT_NOW_BACK;
+  }
+  return TODAY_BACK;
 }
 
 function normalizeHash(rawHash: string): string {
@@ -86,14 +114,38 @@ function parseHashRoute(rawHash: string): AppRoute {
   if (hash === 'app/daily') {
     return { view: 'app', screen: 'daily' };
   }
+  if (hash.startsWith('app/moment/')) {
+    const [themeId, slug] = hash.slice('app/moment/'.length).split('/').map(decodeURIComponent);
+    const theme = findMomentTheme(themeId);
+    if (!theme) return { view: 'app', screen: 'right-now' };
+    const verse = slug ? findMomentVerse(theme, slug) : undefined;
+    return verse
+      ? { view: 'app', screen: 'moment-verse', theme, verse }
+      : { view: 'app', screen: 'moment', theme };
+  }
   if (hash.startsWith('app/player/')) {
     const sessionId = decodeURIComponent(hash.slice('app/player/'.length));
     const found = findSessionById(sessionId);
     if (found) {
       return { view: 'app', screen: 'player', session: found };
     }
+    // The eight earlier single-verse themes now live in Scripture for every moment.
+    const legacy = LEGACY_THEME_SESSIONS[sessionId];
+    const theme = legacy && findMomentTheme(legacy.themeId);
+    const verse = theme && theme.verses.find((v) => v.reference === legacy.reference);
+    if (theme && verse) {
+      return { view: 'app', screen: 'moment-verse', theme, verse };
+    }
   }
   return { view: 'app', screen: 'today' };
+}
+
+/** The address a route is shown at (old theme links are rewritten to their new one). */
+function canonicalHash(route: AppRoute): string | null {
+  if (route.view !== 'app') return null;
+  if (route.screen === 'moment-verse') return momentHash(route.theme.id, route.verse);
+  if (route.screen === 'moment') return momentHash(route.theme.id);
+  return null;
 }
 
 function getHashForScreen(screen: ScreenId, sessionId?: string): string {
@@ -109,7 +161,6 @@ function resolveDefaultDuration(
   if (session.category === 'right-now') return 3;
   // Practicing Silence (10-min default track) always opens at 10 min initially
   if (session.defaultDurationMin === 10) return 10;
-  if (session.category === 'theme') return session.defaultDurationMin;
   return preferredDurationMin;
 }
 
@@ -117,16 +168,6 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     typeof window === 'undefined' ? { view: 'website' } : parseHashRoute(window.location.hash)
   );
-  const [returnScreen, setReturnScreen] = useState<'today' | 'right-now'>(() => {
-    const initial =
-      typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
-    if (initial.view === 'app' && initial.screen === 'player') {
-      return initial.session.category === 'right-now' || initial.session.category === 'theme'
-        ? 'right-now'
-        : 'today';
-    }
-    return 'today';
-  });
   const [progress, setProgress] = useState<PrayerProgress>(() => loadProgress());
   const [prestartState, setPrestartState] = useState<{
     prestarted: boolean;
@@ -156,15 +197,14 @@ export default function App() {
     }
 
     setAppDate(getAppDate());
-    if (nextRoute.view === 'app' && nextRoute.screen === 'daily') {
-      setReturnScreen('today');
+
+    const canonical = canonicalHash(nextRoute);
+    if (canonical && canonical !== window.location.hash) {
+      window.history.replaceState(window.history.state, '', canonical);
     }
 
     if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
       const s = nextRoute.session;
-      setReturnScreen(
-        s.category === 'right-now' || s.category === 'theme' ? 'right-now' : 'today'
-      );
       setPlayerDuration((prev) => resolveDefaultDuration(s, prev));
     }
 
@@ -178,6 +218,11 @@ export default function App() {
     if (typeof window === 'undefined') return;
     if (window.location.hash === '#app' || window.location.hash === '#app/') {
       window.history.replaceState(window.history.state, '', '#app/today');
+      return;
+    }
+    const canonical = canonicalHash(parseHashRoute(window.location.hash));
+    if (canonical && canonical !== window.location.hash) {
+      window.history.replaceState(window.history.state, '', canonical);
     }
   }, []);
 
@@ -246,6 +291,14 @@ export default function App() {
     [dailyDay, progress.dailyMode]
   );
 
+  const momentSession = useMemo(
+    () =>
+      route.view === 'app' && route.screen === 'moment-verse'
+        ? buildMomentSession(route.theme, route.verse, progress.dailyMode)
+        : null,
+    [route, progress.dailyMode]
+  );
+
   const completedTotalCount = useMemo(
     () => progress.completedSessionIds.length,
     [progress.completedSessionIds]
@@ -260,7 +313,6 @@ export default function App() {
       if (session.trackId && session.trackId !== progress.activeTrackId) {
         setProgress((prev) => updatePreferences(prev, { activeTrackId: session.trackId! }));
       }
-      setReturnScreen('today');
       setPrestartState({ prestarted: false, spokenCueIndex: null });
       setPlayerDuration(resolveDefaultDuration(session, progress.preferredDurationMin));
       pushRoute(getHashForScreen('player', session.id));
@@ -275,7 +327,6 @@ export default function App() {
         progress.ambientVolume,
         progress.voiceGuideEnabled
       );
-      setReturnScreen('right-now');
       setPrestartState({ prestarted: true, spokenCueIndex });
       setPlayerDuration(3);
       pushRoute(getHashForScreen('player', session.id));
@@ -283,27 +334,31 @@ export default function App() {
     [progress.ambientVolume, progress.voiceGuideEnabled, pushRoute]
   );
 
-  const handleOpenSeasonTheme = useCallback(
-    (session: PrayerSession) => {
-      setReturnScreen('right-now');
-      setPrestartState({ prestarted: false, spokenCueIndex: null });
-      setPlayerDuration(session.defaultDurationMin);
-      pushRoute(getHashForScreen('player', session.id));
+  const handleOpenMoment = useCallback(
+    (themeId: string) => {
+      pushRoute(momentHash(themeId));
     },
     [pushRoute]
+  );
+
+  const handleBeginMomentVerse = useCallback(
+    (theme: MomentTheme, verse: MomentVerse) => {
+      setPrestartState({ prestarted: false, spokenCueIndex: null });
+      setPlayerDuration(progress.preferredDurationMin);
+      pushRoute(momentHash(theme.id, verse));
+    },
+    [progress.preferredDurationMin, pushRoute]
   );
 
   const handleOpenSessionFromWebsite = useCallback(
     (session: PrayerSession) => {
       if (session.category === 'right-now') {
         handleOpenUrgentReset(session);
-      } else if (session.category === 'theme') {
-        handleOpenSeasonTheme(session);
       } else {
         handleOpenTrackSession(session);
       }
     },
-    [handleOpenTrackSession, handleOpenUrgentReset, handleOpenSeasonTheme]
+    [handleOpenTrackSession, handleOpenUrgentReset]
   );
 
   const handleOpenTrackFromWebsite = useCallback(
@@ -326,7 +381,6 @@ export default function App() {
   }, []);
 
   const handleOpenDaily = useCallback(() => {
-    setReturnScreen('today');
     setPrestartState({ prestarted: false, spokenCueIndex: null });
     setPlayerDuration(progress.preferredDurationMin);
     pushRoute('#app/daily');
@@ -396,11 +450,11 @@ export default function App() {
         courseTitle={catalog.courseTitle}
         tracks={catalog.tracks}
         rightNow={catalog.rightNow}
-        themes={catalog.themes}
         completedCount={completedTotalCount}
         onOpenApp={() => pushRoute('#app/today')}
         onStartSession={handleOpenSessionFromWebsite}
         onOpenTrack={handleOpenTrackFromWebsite}
+        onOpenMoment={handleOpenMoment}
       />
     );
   }
@@ -409,17 +463,38 @@ export default function App() {
     return (
       <RightNowScreen
         resets={catalog.rightNow}
-        themes={catalog.themes}
         completedSessionIds={progress.completedSessionIds}
         onSelectUrgentReset={handleOpenUrgentReset}
-        onSelectSeasonTheme={handleOpenSeasonTheme}
+        onOpenMoment={handleOpenMoment}
         onBackToToday={() => navigateBackTo('#app/today')}
       />
     );
   }
 
-  if (route.screen === 'player' || route.screen === 'daily') {
-    const activeSession = route.screen === 'daily' ? dailySession : route.session;
+  if (route.screen === 'moment') {
+    const { theme } = route;
+    return (
+      <MomentScreen
+        theme={theme}
+        groupTitle={findMomentGroup(theme.id)?.title ?? 'Scripture for every moment'}
+        mode={progress.dailyMode}
+        durationMin={progress.preferredDurationMin}
+        completedSessionIds={progress.completedSessionIds}
+        onChangeMode={handleChangeDailyMode}
+        onBegin={(verse) => handleBeginMomentVerse(theme, verse)}
+        onBack={() => navigateBackTo('#app/right-now')}
+      />
+    );
+  }
+
+  if (route.screen === 'player' || route.screen === 'daily' || route.screen === 'moment-verse') {
+    const activeSession =
+      route.screen === 'daily'
+        ? dailySession
+        : route.screen === 'moment-verse'
+          ? momentSession!
+          : route.session;
+    const back = backTargetFor(route);
     const sessionTrack = findTrackById(activeSession.trackId);
     return (
       <PlayerScreen
@@ -437,10 +512,10 @@ export default function App() {
         breathingPattern={progress.breathingPattern}
         savedReflection={progress.reflections[activeSession.id]?.note ?? ''}
         savedCheckIn={progress.checkIns[activeSession.id]}
-        backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
+        backLabel={back.label}
         onBack={() => {
           setPrestartState({ prestarted: false, spokenCueIndex: null });
-          navigateBackTo(returnScreen === 'right-now' ? '#app/right-now' : '#app/today');
+          navigateBackTo(back.hash);
         }}
         onChangeDuration={handleChangeDuration}
         onChangeAmbientVolume={handleChangeAmbientVolume}

@@ -27,8 +27,8 @@ const PRINCIPLES = [
     body: 'Every session moves gently from Settle to Sit to Respond—anchoring your attention in verbatim public-domain Berean Standard Bible (BSB) Scripture with spoken guidance and a soft chapel hymn pad.',
   },
   {
-    title: 'Five progressive prayer paths, walked in order',
-    body: 'Begin with ten Foundations days, then unlock Breath Prayer, Lectio Divina (Psalm 23), Evening Ignatian Examen, and Practicing Silence one step at a time—while Today’s verse and Scripture for every moment are always open.',
+    title: 'Five prayer paths, one day at a time',
+    body: 'Begin with ten Foundations days, then choose your next path: Breath Prayer, Lectio Divina (Psalm 23), the evening Ignatian Examen, or Practicing Silence. Today’s verse and Scripture for every moment are always open.',
   },
   {
     title: 'Trauma-informed & gentle on anxious consciences',
@@ -82,6 +82,7 @@ export function WebsiteHome({
   onOpenMoment,
 }: WebsiteHomeProps) {
   const [expandedTrackId, setExpandedTrackId] = useState<string | null>(null);
+  const [peekDayId, setPeekDayId] = useState<string | null>(null);
 
   return (
     <div className="min-h-dvh bg-paper text-charcoal">
@@ -205,23 +206,16 @@ export function WebsiteHome({
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-                  Walk in order · one day unlocks the next
+                  Foundations first · then any path
                 </p>
                 <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
                   Five paths into quiet prayer
                 </h2>
                 <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-                  Select any track below to preview its days and Scripture passages. Each day and
-                  track unlocks in order as you complete the one before it.
+                  Select a track to see its days and Scripture. Begin with Foundations; after that,
+                  choose any path. Days open one at a time.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onOpenApp}
-                className="inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-xl border border-border-warm bg-card px-5 py-2.5 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-              >
-                Open Today view
-              </button>
             </div>
 
             <div className="mt-8 space-y-3">
@@ -244,7 +238,10 @@ export function WebsiteHome({
                   >
                     <button
                       type="button"
-                      onClick={() => setExpandedTrackId(isExpanded ? null : track.id)}
+                      onClick={() => {
+                        setExpandedTrackId(isExpanded ? null : track.id);
+                        setPeekDayId(null);
+                      }}
                       aria-expanded={isExpanded}
                       aria-controls={panelId}
                       className="flex min-h-[88px] w-full items-start justify-between gap-4 p-5 text-left transition-colors hover:bg-surface/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage"
@@ -264,11 +261,6 @@ export function WebsiteHome({
                           <span className="text-xs text-stone-muted">
                             {track.sessions.length} days · {track.defaultDurationMin} min
                           </span>
-                          {lockReason && (
-                            <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-medium text-stone-muted">
-                              {lockReason}
-                            </span>
-                          )}
                           {unlocked && doneCount > 0 && !finished && (
                             <span className="text-xs font-medium text-sage">
                               {doneCount} of {track.sessions.length} done
@@ -309,8 +301,8 @@ export function WebsiteHome({
                         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                           <p className="text-xs text-stone-muted">
                             {unlocked
-                              ? 'Days unlock in order as you complete each session.'
-                              : `${lockReason} to unlock this track.`}
+                              ? 'Days open one at a time.'
+                              : `${lockReason}. Prayed it before? Tap any day to open it.`}
                           </p>
                           {unlocked && (
                             <button
@@ -342,27 +334,45 @@ export function WebsiteHome({
                             );
 
                             if (!sessionUnlocked) {
+                              const peeking = peekDayId === session.id;
+                              const peekId = `site-day-peek-${session.id}`;
                               return (
-                                <li
-                                  key={session.id}
-                                  className="flex min-h-[76px] flex-col justify-between rounded-xl border border-border-warm/60 bg-surface/45 p-3.5 text-left opacity-75"
-                                >
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-muted">
-                                      <LockIcon className="h-3.5 w-3.5" />
-                                      Day {session.dayNumber}
+                                <li key={session.id}>
+                                  <button
+                                    type="button"
+                                    onClick={() => setPeekDayId(peeking ? null : session.id)}
+                                    aria-expanded={peeking}
+                                    aria-controls={peekId}
+                                    className="flex min-h-[76px] w-full flex-col justify-between rounded-xl border border-border-warm/60 bg-surface/45 p-3.5 text-left transition-colors hover:bg-surface/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                                  >
+                                    <div className="flex w-full items-center justify-between gap-2 opacity-75">
+                                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-muted">
+                                        <LockIcon className="h-3.5 w-3.5" />
+                                        Day {session.dayNumber}
+                                        <span className="sr-only"> (not open yet)</span>
+                                      </span>
+                                      <span className="text-xs text-stone-muted">
+                                        {session.scripture.reference}
+                                      </span>
+                                    </div>
+                                    <span className="mt-1 font-serif text-base text-charcoal/75">
+                                      {session.title}
                                     </span>
-                                    <span className="text-xs text-stone-muted">
-                                      {session.scripture.reference}
-                                    </span>
-                                  </div>
-                                  <span className="mt-1 font-serif text-base text-charcoal/80">
-                                    {session.title}
-                                  </span>
-                                  {reason && (
-                                    <span className="mt-0.5 text-[11px] text-stone-muted">
-                                      {reason}
-                                    </span>
+                                  </button>
+                                  {peeking && (
+                                    <div
+                                      id={peekId}
+                                      className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-surface/70 pl-3 pr-1"
+                                    >
+                                      <span className="py-2 text-xs text-stone-muted">{reason}.</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => onStartSession(session)}
+                                        className="inline-flex min-h-[48px] items-center rounded-lg px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                                      >
+                                        Pray it now
+                                      </button>
+                                    </div>
                                   )}
                                 </li>
                               );

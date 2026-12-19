@@ -1,5 +1,18 @@
 import type { PrayerSession, PrayerTrack } from '../types/prayer';
 
+/*
+ * Tracks are a guided path, not a gate:
+ * - Foundations (the first track) is always open. Once it is finished, any
+ *   other track can be chosen next, in any order.
+ * - Inside a track, days open one at a time: every day up to one past the
+ *   furthest day prayed.
+ * - A track with any day prayed stays open, so progress made with "Pray it
+ *   now" (for someone whose saved progress was lost) keeps opening the way.
+ * - Today's verse, Right Now resets and Scripture for every moment are never
+ *   locked.
+ * The screens decide how locked items look; none of this blocks a link.
+ */
+
 export function isTrackCompleted(
   track: PrayerTrack,
   completedSessionIds: string[]
@@ -10,10 +23,14 @@ export function isTrackCompleted(
   );
 }
 
-/**
- * Sequential track unlocking: Track 1 is always unlocked; Track K unlocks
- * once every day in Track K-1 has been completed.
- */
+function furthestPrayedIndex(track: PrayerTrack, completedSessionIds: string[]): number {
+  let furthest = -1;
+  track.sessions.forEach((s, i) => {
+    if (completedSessionIds.includes(s.id)) furthest = i;
+  });
+  return furthest;
+}
+
 export function isTrackUnlocked(
   tracks: PrayerTrack[],
   trackId: string,
@@ -21,7 +38,8 @@ export function isTrackUnlocked(
 ): boolean {
   const idx = tracks.findIndex((t) => t.id === trackId);
   if (idx <= 0) return true;
-  return isTrackCompleted(tracks[idx - 1], completedSessionIds);
+  if (furthestPrayedIndex(tracks[idx], completedSessionIds) >= 0) return true;
+  return isTrackCompleted(tracks[0], completedSessionIds);
 }
 
 export function getTrackLockReason(
@@ -29,37 +47,21 @@ export function getTrackLockReason(
   trackId: string,
   completedSessionIds: string[]
 ): string | null {
-  const idx = tracks.findIndex((t) => t.id === trackId);
-  if (idx <= 0) return null;
-  if (isTrackCompleted(tracks[idx - 1], completedSessionIds)) return null;
-  return `Complete ${tracks[idx - 1].shortTitle} first`;
+  if (isTrackUnlocked(tracks, trackId, completedSessionIds)) return null;
+  return `Opens after ${tracks[0].shortTitle}`;
 }
 
-/**
- * Sequential day unlocking inside tracks:
- * - Right Now resets and Seasons themes are always unlocked for immediate care.
- * - Day 1 of an unlocked track is unlocked; Day N unlocks once Day N-1 is completed.
- */
 export function isSessionUnlocked(
   tracks: PrayerTrack[],
   session: PrayerSession,
   completedSessionIds: string[]
 ): boolean {
-  if (
-    session.category === 'right-now' ||
-    session.category === 'theme' ||
-    session.category === 'daily'
-  ) {
-    return true;
-  }
+  if (session.category !== 'foundation' && session.category !== 'track') return true;
   const track = tracks.find((t) => t.id === session.trackId);
   if (!track) return true;
-  if (!isTrackUnlocked(tracks, track.id, completedSessionIds)) {
-    return false;
-  }
+  if (!isTrackUnlocked(tracks, track.id, completedSessionIds)) return false;
   const dayIdx = track.sessions.findIndex((s) => s.id === session.id);
-  if (dayIdx <= 0) return true;
-  return completedSessionIds.includes(track.sessions[dayIdx - 1].id);
+  return dayIdx <= furthestPrayedIndex(track, completedSessionIds) + 1;
 }
 
 export function getSessionLockReason(
@@ -67,35 +69,29 @@ export function getSessionLockReason(
   session: PrayerSession,
   completedSessionIds: string[]
 ): string | null {
-  if (
-    session.category === 'right-now' ||
-    session.category === 'theme' ||
-    session.category === 'daily'
-  ) {
-    return null;
-  }
+  if (isSessionUnlocked(tracks, session, completedSessionIds)) return null;
   const track = tracks.find((t) => t.id === session.trackId);
   if (!track) return null;
   const trackReason = getTrackLockReason(tracks, track.id, completedSessionIds);
   if (trackReason) return trackReason;
   const dayIdx = track.sessions.findIndex((s) => s.id === session.id);
-  if (dayIdx <= 0) return null;
   const prev = track.sessions[dayIdx - 1];
-  if (completedSessionIds.includes(prev.id)) return null;
-  return `Complete Day ${prev.dayNumber ?? dayIdx} first`;
+  return `Opens after Day ${prev?.dayNumber ?? dayIdx}`;
 }
 
-export function getLatestUnlockedTrack(
-  tracks: PrayerTrack[],
+/**
+ * The day to pray next in a track: the first unprayed day after the furthest
+ * one prayed, else the first unprayed day, else Day 1 (the track is finished).
+ */
+export function getNextSession(
+  track: PrayerTrack,
   completedSessionIds: string[]
-): PrayerTrack {
-  for (const track of tracks) {
-    if (
-      isTrackUnlocked(tracks, track.id, completedSessionIds) &&
-      !isTrackCompleted(track, completedSessionIds)
-    ) {
-      return track;
-    }
-  }
-  return tracks[tracks.length - 1] ?? tracks[0];
+): PrayerSession {
+  const notDone = (s: PrayerSession) => !completedSessionIds.includes(s.id);
+  const furthest = furthestPrayedIndex(track, completedSessionIds);
+  return (
+    track.sessions.slice(furthest + 1).find(notDone) ??
+    track.sessions.find(notDone) ??
+    track.sessions[0]
+  );
 }

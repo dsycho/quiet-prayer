@@ -14,7 +14,7 @@ import {
   findMomentVerse,
   momentHash,
 } from './lib/moments';
-import { isSessionUnlocked, isTrackUnlocked } from './lib/progression';
+import { getNextSession } from './lib/progression';
 import { startSessionPlaybackInGesture } from './lib/sessionMedia';
 import {
   clearAllProgress,
@@ -311,9 +311,6 @@ export default function App() {
 
   const handleOpenTrackSession = useCallback(
     (session: PrayerSession) => {
-      if (!isSessionUnlocked(catalog.tracks, session, progress.completedSessionIds)) {
-        return;
-      }
       if (session.trackId && session.trackId !== progress.activeTrackId) {
         setProgress((prev) => updatePreferences(prev, { activeTrackId: session.trackId! }));
       }
@@ -321,12 +318,7 @@ export default function App() {
       setPlayerDuration(resolveDefaultDuration(session, progress.preferredDurationMin));
       pushRoute(getHashForScreen('player', session.id));
     },
-    [
-      progress.activeTrackId,
-      progress.completedSessionIds,
-      progress.preferredDurationMin,
-      pushRoute,
-    ]
+    [progress.activeTrackId, progress.preferredDurationMin, pushRoute]
   );
 
   const handleOpenUrgentReset = useCallback(
@@ -372,14 +364,8 @@ export default function App() {
 
   const handleOpenTrackFromWebsite = useCallback(
     (track: PrayerTrack) => {
-      if (!isTrackUnlocked(catalog.tracks, track.id, progress.completedSessionIds)) {
-        return;
-      }
       handleSelectTrack(track.id);
-      const nextInTrack =
-        track.sessions.find((s) => !progress.completedSessionIds.includes(s.id)) ??
-        track.sessions[0];
-      handleOpenTrackSession(nextInTrack);
+      handleOpenTrackSession(getNextSession(track, progress.completedSessionIds));
     },
     [handleSelectTrack, handleOpenTrackSession, progress.completedSessionIds]
   );
@@ -455,18 +441,6 @@ export default function App() {
   const handleSaveCheckIn = useCallback((sessionId: string, tag: CheckInTag) => {
     setProgress((prev) => saveCheckInTag(prev, sessionId, tag));
   }, []);
-
-  // Redirect direct URL deep links to locked track days calmly back to Today
-  useEffect(() => {
-    if (
-      route.view === 'app' &&
-      route.screen === 'player' &&
-      !isSessionUnlocked(catalog.tracks, route.session, progress.completedSessionIds)
-    ) {
-      window.history.replaceState(window.history.state, '', '#app/today');
-      syncRouteFromLocation(true);
-    }
-  }, [route, progress.completedSessionIds, syncRouteFromLocation]);
 
   if (route.view === 'website') {
     return (

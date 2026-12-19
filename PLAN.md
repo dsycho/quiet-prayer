@@ -11,8 +11,11 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
    - Single-verse anchor across Foundations, Breath Prayer, Ignatian Examen, Practicing Silence, Right Now, Today's verse, and Scripture for every moment (short passages of up to four verses where the thought needs them)—with one explicit **full-passage exception** for **Track 3: Lectio Divina (Psalm 23:1–6)**.
    - Never invent Bible quotes or copy copyrighted translations.
 
-## Five Progressive Tracks (Sequential Unlock in Order)
-- Days inside each track unlock sequentially as the previous day is completed; Tracks 2–5 unlock once the previous track is finished.
+## Five Progressive Tracks (Foundations First, Then Any Path)
+- **Track 1 — Foundations** is always open. Once it is finished, Tracks 2–5 all open and can be walked in any order.
+- Days inside a track open one at a time: every day up to one past the furthest day prayed. A track with any day prayed stays open.
+- Locks are a guide, not a gate (`src/lib/progression.ts`): tapping a locked day shows when it opens ("Opens after Day 4") and a quiet **Pray it now**, for anyone whose saved progress was lost (a new phone, a cleared browser, or Safari clearing site data). Links to any day always open.
+- Gentle wording only ("Opens after Foundations"), never pass/fail ("Complete … first"); one note per locked track, not a label on every day.
 - **Today's verse**, **Right Now** 3-minute resets, and all **19 Scripture-for-every-moment themes (135 BSB verses)** stay always open for immediate pastoral care.
 1. **Track 1 — Foundations** (10 days, 5 min default): Core quiet prayer rhythm.
 2. **Track 2 — Breath Prayer** (7 days, 5 min default): Two-part Scripture phrases synced to inhale/exhale on the breathing ring (Day 7 lets users pick their own phrase from the week).

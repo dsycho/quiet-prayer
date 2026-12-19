@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DailyDay } from '../lib/dailyVerse';
 import {
+  getNextSession,
   getSessionLockReason,
   getTrackLockReason,
   isSessionUnlocked,
@@ -75,6 +76,7 @@ export function TodayScreen({
   onReleaseDaily,
 }: TodayScreenProps) {
   const [openTrackId, setOpenTrackId] = useState<string | null>(null);
+  const [peekDayId, setPeekDayId] = useState<string | null>(null);
   const [showDataOptions, setShowDataOptions] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -122,8 +124,8 @@ export function TodayScreen({
           Tracks
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
-          Short guided paths that each teach one way to pray. Complete each day and track in order
-          to unlock the next.
+          Short guided paths that each teach one way to pray. Begin with Foundations, then choose
+          any path. Days open one at a time.
         </p>
 
         <ul className="mt-4 divide-y divide-border-warm/80 overflow-hidden rounded-2xl border border-border-warm bg-card">
@@ -133,9 +135,7 @@ export function TodayScreen({
             const doneCount = track.sessions.filter((s) => isDone(s.id)).length;
             const finished = isTrackCompleted(track, progress.completedSessionIds);
             const started = doneCount > 0 && !finished;
-            const next = finished
-              ? track.sessions[0]
-              : (track.sessions.find((s) => !isDone(s.id)) ?? track.sessions[0]);
+            const next = getNextSession(track, progress.completedSessionIds);
             const open = openTrackId === track.id;
             const panelId = `track-panel-${track.id}`;
 
@@ -147,13 +147,16 @@ export function TodayScreen({
                   ? `Next: Day ${next.dayNumber} — ${next.title}`
                   : nothingStarted && track.order === 1
                     ? 'Start here'
-                    : 'Unlocked';
+                    : 'Ready when you are';
 
             return (
               <li key={track.id} className={!unlocked ? 'bg-paper/45' : ''}>
                 <button
                   type="button"
-                  onClick={() => setOpenTrackId(open ? null : track.id)}
+                  onClick={() => {
+                    setOpenTrackId(open ? null : track.id);
+                    setPeekDayId(null);
+                  }}
                   aria-expanded={open}
                   aria-controls={panelId}
                   className={`flex min-h-[72px] w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface/60 ${focusRing} focus-visible:-outline-offset-2`}
@@ -218,8 +221,8 @@ export function TodayScreen({
                             : 'Begin Day 1'}
                       </button>
                     ) : (
-                      <p className="rounded-xl border border-border-warm/80 bg-surface/60 px-3.5 py-2.5 text-xs text-stone-muted">
-                        {lockReason} to unlock this track.
+                      <p className="rounded-xl border border-border-warm/80 bg-surface/60 px-3.5 py-2.5 text-xs leading-relaxed text-stone-muted">
+                        {lockReason}. Prayed it before? Tap any day to open it.
                       </p>
                     )}
 
@@ -239,26 +242,45 @@ export function TodayScreen({
                         const isNext = unlocked && !finished && session.id === next.id;
 
                         if (!dayUnlocked) {
+                          const peeking = peekDayId === session.id;
+                          const peekId = `day-peek-${session.id}`;
                           return (
-                            <li
-                              key={session.id}
-                              className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 opacity-65"
-                            >
-                              <span
-                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted"
-                                aria-label="Locked"
+                            <li key={session.id}>
+                              <button
+                                type="button"
+                                onClick={() => setPeekDayId(peeking ? null : session.id)}
+                                aria-expanded={peeking}
+                                aria-controls={peekId}
+                                className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface ${focusRing}`}
                               >
-                                <LockIcon className="h-3.5 w-3.5" />
-                              </span>
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-sm font-medium text-charcoal/80">
-                                  Day {session.dayNumber}: {session.title}
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted">
+                                  <LockIcon className="h-3.5 w-3.5" />
                                 </span>
-                                <span className="block text-xs text-stone-muted">
-                                  {session.scripture.reference}
-                                  {dayLockReason ? ` · ${dayLockReason}` : ''}
+                                <span className="min-w-0 flex-1 opacity-70">
+                                  <span className="block text-sm font-medium text-charcoal">
+                                    Day {session.dayNumber}: {session.title}
+                                    <span className="sr-only"> (not open yet)</span>
+                                  </span>
+                                  <span className="block text-xs text-stone-muted">
+                                    {session.scripture.reference}
+                                  </span>
                                 </span>
-                              </span>
+                              </button>
+                              {peeking && (
+                                <div
+                                  id={peekId}
+                                  className="mb-1 ml-12 flex flex-wrap items-center justify-between gap-x-3 rounded-xl bg-surface/70 pl-3 pr-1"
+                                >
+                                  <span className="py-2 text-xs text-stone-muted">{dayLockReason}.</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => onStartSession(session)}
+                                    className={`inline-flex min-h-[48px] items-center rounded-lg px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
+                                  >
+                                    Pray it now
+                                  </button>
+                                </div>
+                              )}
                             </li>
                           );
                         }

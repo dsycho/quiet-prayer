@@ -1,4 +1,6 @@
+import { getBreathingPattern, getBreathingState } from '../lib/breathing';
 import { formatTime } from '../lib/timeline';
+import type { BreathingPatternId } from '../types/prayer';
 
 interface BreathingRingProps {
   progress: number; // 0 to 1
@@ -7,6 +9,7 @@ interface BreathingRingProps {
   isPlaying: boolean;
   isFinished: boolean;
   openEyesMode: boolean;
+  breathingPattern: BreathingPatternId;
   cueKind: 'voice' | 'silence' | 'bell' | 'idle';
 }
 
@@ -17,6 +20,7 @@ export function BreathingRing({
   isPlaying,
   isFinished,
   openEyesMode,
+  breathingPattern,
   cueKind,
 }: BreathingRingProps) {
   const size = 200;
@@ -26,9 +30,12 @@ export function BreathingRing({
   const clamped = Math.max(0, Math.min(1, progress));
   const strokeDashoffset = circumference * (1 - clamped);
 
-  // Active ~6 breaths/min (~0.1 Hz) cycle: 4.5s inhale, 5.5s exhale
-  const cyclePos = elapsedSec % 10;
-  const breathCue = cyclePos < 4.5 ? 'Inhale slowly' : 'Exhale gently';
+  const patternDef = getBreathingPattern(breathingPattern);
+  const breath = getBreathingState(breathingPattern, elapsedSec);
+
+  // Smooth synced breathing radius & opacity driven directly by selected pattern
+  const activeScale = isPlaying && !isFinished ? 0.8 + breath.expansion * 0.24 : 0.9;
+  const activeOpacity = isPlaying && !isFinished ? 0.36 + breath.expansion * 0.38 : 0.42;
 
   const statusText = isFinished
     ? 'Complete'
@@ -36,11 +43,15 @@ export function BreathingRing({
       ? progress > 0
         ? 'Paused'
         : 'Ready'
-      : cueKind === 'silence'
-        ? breathCue
-        : cueKind === 'bell'
-          ? 'Closing'
-          : 'Listening';
+      : cueKind === 'bell'
+        ? 'Closing'
+        : `${breath.phase.label} · ${breath.phaseRemainingSec}`;
+
+  const subText = isFinished
+    ? ''
+    : openEyesMode
+      ? `Eyes open · ${patternDef.shortLabel}`
+      : `${patternDef.shortLabel} (${patternDef.subLabel})`;
 
   return (
     <div
@@ -64,17 +75,18 @@ export function BreathingRing({
           </radialGradient>
         </defs>
 
-        {/* Inner rhythmic breathing circle (~6 breaths/min, 10s cycle) */}
+        {/* Inner breathing circle synced to 6/min, Box (4-4-4-4), or 4-7-8 */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius - 16}
           fill={openEyesMode ? 'url(#openEyesGlow)' : '#E5ECE5'}
-          className={
-            isPlaying && !isFinished
-              ? 'animate-breathe-6bpm'
-              : 'opacity-45 transition-opacity duration-700'
-          }
+          style={{
+            transform: `scale(${activeScale.toFixed(4)})`,
+            transformOrigin: 'center',
+            opacity: activeOpacity,
+            transition: 'transform 140ms linear, opacity 140ms linear',
+          }}
         />
 
         {/* Steady open-eyes focal ring when Open-Eyes Mode is enabled */}
@@ -120,12 +132,12 @@ export function BreathingRing({
         <span className="text-3xl font-normal tracking-tight text-charcoal tabular-nums">
           {formatTime(remainingSec)}
         </span>
-        <span className="mt-1 text-xs font-medium tracking-widest uppercase text-stone-muted">
+        <span className="mt-1 text-xs font-semibold tracking-widest uppercase text-sage tabular-nums">
           {statusText}
         </span>
-        {openEyesMode && !isFinished && (
-          <span className="mt-1 text-[11px] font-medium text-sage">
-            Eyes open · 6/min pace
+        {subText && (
+          <span className="mt-1 text-[11px] font-medium text-stone-muted">
+            {subText}
           </span>
         )}
       </div>

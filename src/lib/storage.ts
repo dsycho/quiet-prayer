@@ -1,4 +1,9 @@
-import type { CheckInTag, DurationMinutes, PrayerProgress } from '../types/prayer';
+import type {
+  BreathingPatternId,
+  CheckInTag,
+  DurationMinutes,
+  PrayerProgress,
+} from '../types/prayer';
 
 const STORAGE_KEY = 'quiet_prayer_progress_v1';
 
@@ -11,6 +16,7 @@ export const DEFAULT_PROGRESS: PrayerProgress = {
   ambientVolume: 0.35,
   openEyesMode: false,
   voiceGuideEnabled: true,
+  breathingPattern: 'gentle',
 };
 
 export function getLocalDateKey(date = new Date()): string {
@@ -53,6 +59,13 @@ export function loadProgress(): PrayerProgress {
         ? Math.max(0, Math.min(1, parsed.ambientVolume))
         : DEFAULT_PROGRESS.ambientVolume;
 
+    const breathingPattern: BreathingPatternId =
+      parsed.breathingPattern === 'gentle' ||
+      parsed.breathingPattern === 'box' ||
+      parsed.breathingPattern === '478'
+        ? parsed.breathingPattern
+        : DEFAULT_PROGRESS.breathingPattern;
+
     return {
       completedSessionIds: Array.isArray(parsed.completedSessionIds)
         ? parsed.completedSessionIds.filter((id): id is string => typeof id === 'string')
@@ -75,6 +88,7 @@ export function loadProgress(): PrayerProgress {
         typeof parsed.voiceGuideEnabled === 'boolean'
           ? parsed.voiceGuideEnabled
           : DEFAULT_PROGRESS.voiceGuideEnabled,
+      breathingPattern,
     };
   } catch {
     return DEFAULT_PROGRESS;
@@ -158,6 +172,7 @@ export function updatePreferences(
     ambientVolume: number;
     openEyesMode: boolean;
     voiceGuideEnabled: boolean;
+    breathingPattern: BreathingPatternId;
   }>
 ): PrayerProgress {
   const updated: PrayerProgress = {

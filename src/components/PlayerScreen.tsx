@@ -1,8 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { QuietAudioEngine } from '../lib/audioEngine';
+import { BREATHING_PATTERNS } from '../lib/breathing';
 import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
 import { QuietVoiceGuide, type VoiceOption } from '../lib/voiceGuide';
-import type { CheckInTag, DurationMinutes, PrayerSession } from '../types/prayer';
+import type {
+  BreathingPatternId,
+  CheckInTag,
+  DurationMinutes,
+  PrayerSession,
+} from '../types/prayer';
 import { BreathingRing } from './BreathingRing';
 import { GroundingDrawer } from './GroundingDrawer';
 
@@ -13,6 +19,7 @@ interface PlayerScreenProps {
   ambientVolume: number;
   openEyesMode: boolean;
   voiceGuideEnabled: boolean;
+  breathingPattern: BreathingPatternId;
   savedReflection: string;
   savedCheckIn?: CheckInTag;
   backLabel: string;
@@ -21,6 +28,7 @@ interface PlayerScreenProps {
   onChangeAmbientVolume: (volume: number) => void;
   onToggleOpenEyesMode: (enabled: boolean) => void;
   onToggleVoiceGuide: (enabled: boolean) => void;
+  onChangeBreathingPattern: (pattern: BreathingPatternId) => void;
   onCompleteSession: (sessionId: string) => void;
   onSaveReflection: (sessionId: string, note: string) => void;
   onSaveCheckIn: (sessionId: string, tag: CheckInTag) => void;
@@ -41,6 +49,7 @@ export function PlayerScreen({
   ambientVolume,
   openEyesMode,
   voiceGuideEnabled,
+  breathingPattern,
   savedReflection,
   savedCheckIn,
   backLabel,
@@ -49,6 +58,7 @@ export function PlayerScreen({
   onChangeAmbientVolume,
   onToggleOpenEyesMode,
   onToggleVoiceGuide,
+  onChangeBreathingPattern,
   onCompleteSession,
   onSaveReflection,
   onSaveCheckIn,
@@ -345,6 +355,7 @@ export function PlayerScreen({
                 isPlaying={isPlaying}
                 isFinished={isFinished}
                 openEyesMode={openEyesMode}
+                breathingPattern={breathingPattern}
                 cueKind={cueKind}
               />
             </div>
@@ -501,6 +512,47 @@ export function PlayerScreen({
                   </svg>
                 )}
               </button>
+            </div>
+
+            {/* Breathing Pattern Selector (6/min, Box 4-4-4-4, 4-7-8) */}
+            <div>
+              <div className="mb-1.5 flex items-center justify-between px-1 text-xs">
+                <span id="breath-pattern-label" className="font-medium text-charcoal">
+                  Breathing pace
+                </span>
+                <span className="text-[11px] text-stone-muted">
+                  Skip holds if tight
+                </span>
+              </div>
+              <div
+                role="group"
+                aria-labelledby="breath-pattern-label"
+                className="grid grid-cols-3 gap-2 rounded-2xl bg-surface p-1.5"
+              >
+                {BREATHING_PATTERNS.map((pattern) => {
+                  const selected = breathingPattern === pattern.id;
+                  return (
+                    <button
+                      key={pattern.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => onChangeBreathingPattern(pattern.id)}
+                      className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 py-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
+                        selected
+                          ? 'bg-card text-charcoal shadow-xs ring-1 ring-border-warm'
+                          : 'text-stone-muted hover:text-charcoal'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold leading-tight">
+                        {pattern.shortLabel}
+                      </span>
+                      <span className="text-[11px] leading-tight text-stone-muted">
+                        {pattern.subLabel}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Duration Toggle */}

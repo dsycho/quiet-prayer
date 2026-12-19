@@ -14,8 +14,9 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
    - Uses a zero-dependency Web Audio API instrumental arrangement of *"Be Thou My Vision"* (Slane, traditional Irish melody, public domain) in `src/lib/audioEngine.ts` with smooth ducking while the voice speaks and a warm D-major closing chime.
 3. **Closing Prayer Response**
    - Every session concludes with a tailored closing prayer prompt inviting the user to respond to God in their own words—*"offer prayer once & rest"*—saved privately in `localStorage`.
-4. **Active ~6 Breaths/Min (~0.1 Hz) Rhythmic Cadence**
-   - Visual breathing pacer uses a gentle 10-second cycle (~4.5s inhale / ~5.5s exhale) supporting active paced prayer (Bernardi et al., 2001).
+4. **Selectable Rhythmic Breathing Patterns (`6/min`, `Box`, `4-7-8`)**
+   - Defaults to gentle, hold-free **6 breaths/min** (`4.5s` inhale / `5.5s` exhale, ~0.1 Hz; Bernardi et al., 2001).
+   - Also lets users switch in the Player to **Box (`4-4-4-4`)** or **`4-7-8` Calm**, driving the breathing ring and live phase countdown (`Inhale`, `Hold`, `Exhale`, `Rest`) directly, with a trauma-safe reminder to skip holds anytime they feel tight.
 5. **Trauma-Informed & Scrupulosity Guardrails**
    - **Open-Eyes Mode** in the Player with a soft warm focal anchor.
    - Discreet **"Need to ground?"** drawer with a 5-step Open-Eyes Grounding exercise + 988/clinical care note.

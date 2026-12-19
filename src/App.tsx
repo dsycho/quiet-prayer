@@ -12,6 +12,7 @@ import {
   updatePreferences,
 } from './lib/storage';
 import type {
+  BreathingPatternId,
   CheckInTag,
   DurationMinutes,
   PrayerProgress,
@@ -125,6 +126,13 @@ export default function App() {
     setProgress((prev) => updatePreferences(prev, { voiceGuideEnabled }));
   }, []);
 
+  const handleChangeBreathingPattern = useCallback(
+    (breathingPattern: BreathingPatternId) => {
+      setProgress((prev) => updatePreferences(prev, { breathingPattern }));
+    },
+    []
+  );
+
   const handleCompleteSession = useCallback((sessionId: string) => {
     setProgress((prev) => markSessionCompleted(prev, sessionId));
   }, []);
@@ -176,6 +184,7 @@ export default function App() {
         ambientVolume={progress.ambientVolume}
         openEyesMode={progress.openEyesMode}
         voiceGuideEnabled={progress.voiceGuideEnabled}
+        breathingPattern={progress.breathingPattern}
         savedReflection={progress.reflections[activeSession.id]?.note ?? ''}
         savedCheckIn={progress.checkIns[activeSession.id]}
         backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
@@ -184,6 +193,7 @@ export default function App() {
         onChangeAmbientVolume={handleChangeAmbientVolume}
         onToggleOpenEyesMode={handleToggleOpenEyesMode}
         onToggleVoiceGuide={handleToggleVoiceGuide}
+        onChangeBreathingPattern={handleChangeBreathingPattern}
         onCompleteSession={handleCompleteSession}
         onSaveReflection={handleSaveReflection}
         onSaveCheckIn={handleSaveCheckIn}

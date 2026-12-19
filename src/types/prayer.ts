@@ -1,5 +1,7 @@
 export type DurationMinutes = 3 | 5 | 10;
 
+export type BreathingPatternId = 'gentle' | 'box' | '478';
+
 export type ScreenId = 'today' | 'right-now' | 'player';
 
 export type SessionCategory = 'foundation' | 'right-now' | 'theme';
@@ -76,4 +78,5 @@ export interface PrayerProgress {
   ambientVolume: number;
   openEyesMode: boolean;
   voiceGuideEnabled: boolean;
+  breathingPattern: BreathingPatternId;
 }

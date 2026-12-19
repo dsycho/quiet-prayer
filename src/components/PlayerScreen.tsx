@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { QuietAudioEngine } from '../lib/audioEngine';
 import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
-import { QuietVoiceGuide } from '../lib/voiceGuide';
+import { QuietVoiceGuide, type VoiceOption } from '../lib/voiceGuide';
 import type { CheckInTag, DurationMinutes, PrayerSession } from '../types/prayer';
 import { BreathingRing } from './BreathingRing';
 import { GroundingDrawer } from './GroundingDrawer';
@@ -61,6 +61,8 @@ export function PlayerScreen({
   const [prayerOffered, setPrayerOffered] = useState(false);
   const [selectedCheckIn, setSelectedCheckIn] = useState<CheckInTag | undefined>(savedCheckIn);
   const [showGrounding, setShowGrounding] = useState(false);
+  const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
+  const [selectedVoiceName, setSelectedVoiceName] = useState('');
 
   const audioRef = useRef<QuietAudioEngine | null>(null);
   const voiceRef = useRef<QuietVoiceGuide | null>(null);
@@ -76,7 +78,10 @@ export function PlayerScreen({
   // Initialize and dispose Web Audio hymn engine + Web Speech voice guide
   useEffect(() => {
     const engine = new QuietAudioEngine();
-    const voice = new QuietVoiceGuide(voiceGuideEnabled);
+    const voice = new QuietVoiceGuide(voiceGuideEnabled, (options, activeName) => {
+      setVoiceOptions(options);
+      setSelectedVoiceName(activeName);
+    });
     audioRef.current = engine;
     voiceRef.current = voice;
     return () => {
@@ -529,11 +534,11 @@ export function PlayerScreen({
               </div>
             </div>
 
-            {/* Instrumental Hymn Volume Slider */}
-            <div className="rounded-2xl border border-border-warm bg-card px-4 pt-3 pb-1">
+            {/* Ambient Hymn Pad Volume Slider & Voice Selector */}
+            <div className="rounded-2xl border border-border-warm bg-card px-4 pt-3 pb-2">
               <div className="flex items-center justify-between gap-2 text-xs font-medium">
                 <label htmlFor="hymn-volume" className="text-charcoal">
-                  Instrumental hymn{' '}
+                  Ambient hymn pad{' '}
                   <span className="font-normal text-stone-muted">
                     (Be Thou My Vision)
                   </span>
@@ -550,9 +555,32 @@ export function PlayerScreen({
                 step={5}
                 value={hymnPercent}
                 onChange={(e) => onChangeAmbientVolume(Number(e.target.value) / 100)}
-                aria-label="Instrumental hymn volume"
+                aria-label="Ambient hymn pad volume"
                 className="ambient-slider"
               />
+              {voiceGuideEnabled && voiceOptions.length > 1 && (
+                <div className="mt-1 flex items-center justify-between gap-3 border-t border-border-warm/70 pt-2">
+                  <label htmlFor="voice-select" className="shrink-0 text-xs font-medium text-stone-muted">
+                    Guide voice
+                  </label>
+                  <select
+                    id="voice-select"
+                    value={selectedVoiceName}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setSelectedVoiceName(next);
+                      voiceRef.current?.setVoiceByName(next);
+                    }}
+                    className="min-h-[48px] max-w-[200px] truncate rounded-xl border border-border-warm bg-paper px-2.5 text-xs text-charcoal focus:border-sage focus:outline-2 focus:outline-offset-0 focus:outline-sage"
+                  >
+                    {voiceOptions.map((opt) => (
+                      <option key={opt.name} value={opt.name}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Voice Guide, Open-Eyes Anchor & Grounding Controls */}

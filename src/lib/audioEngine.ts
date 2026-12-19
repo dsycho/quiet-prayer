@@ -1,10 +1,13 @@
 /**
- * Zero-dependency Web Audio API engine for V1 playback.
- * Provides:
- * - Soft instrumental hymn arrangement ("Be Thou My Vision" / Slane, public domain)
- *   synthesized with warm, low-passed felt-piano / gentle organ tones
- * - Smooth volume ducking when the spoken voice guide is speaking
- * - Warm harmonic closing chime tuned in D major
+ * Zero-dependency Web Audio API engine for V1 playback, with optional
+ * drop-in support for a real recorded acoustic hymn MP3 (`customHymnSrc`).
+ *
+ * Acoustic design:
+ * - Synthesized 4.2-second stereo chapel ConvolverNode reverb (warm wooden-room decay)
+ * - Lush, gently detuned warm pad chords with slow 2.4s swells and overlapping 3.2s tails
+ * - Soft, deeply reverbed felt-piano/harp whispers tracing "Be Thou My Vision" (Slane)
+ * - Smooth volume ducking while the spoken guide is active
+ * - Warm D-major singing-bowl closing chime through the same chapel reverb
  */
 
 interface MelodyEvent {
@@ -16,12 +19,14 @@ interface MelodyEvent {
 
 interface ChordEvent {
   beat: number;
+  bassFreq: number;
   freqs: number[];
   durationBeats: number;
 }
 
-// D Major frequencies (Hz)
+// Warm D Major frequencies (Hz) — shifted into a rich, mellow mid-low register
 const NOTE = {
+  D2: 73.42,
   G2: 98.0,
   A2: 110.0,
   B2: 123.47,
@@ -40,101 +45,87 @@ const NOTE = {
   B4: 493.88,
   Cs5: 554.37,
   D5: 587.33,
-  Fs5: 739.99,
 } as const;
 
-// Traditional Irish hymn tune "Slane" ("Be Thou My Vision", public domain) in 3/4, D Major
-// Total loop = 54 beats (16 bars of melody + 2 calm bars of sustained D major rest)
-const TOTAL_LOOP_BEATS = 54;
-const BEAT_SEC = 1.08; // ~55.5 BPM — unhurried, contemplative pace
+// Traditional Irish hymn tune "Slane" ("Be Thou My Vision", public domain)
+// Slow, meditative 3/4 meter with generous breathing space between phrases
+const TOTAL_LOOP_BEATS = 60;
+const BEAT_SEC = 1.25; // ~48 BPM — deeply unhurried ambient worship pad pace
 
+// Gentle, lyrical melody whispers floating inside the chapel pad
 const SLANE_MELODY: MelodyEvent[] = [
-  // Phrase 1 (bars 1–4)
-  { beat: 0, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 1, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 2, freq: NOTE.E4, durationBeats: 0.5 },
-  { beat: 2.5, freq: NOTE.D4, durationBeats: 0.5 },
-  { beat: 3, freq: NOTE.B3, durationBeats: 1 },
-  { beat: 4, freq: NOTE.A3, durationBeats: 1 },
-  { beat: 5, freq: NOTE.A3, durationBeats: 0.5 },
-  { beat: 5.5, freq: NOTE.B3, durationBeats: 0.5 },
-  { beat: 6, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 7, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 8, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 9, freq: NOTE.Fs4, durationBeats: 3, velocity: 0.9 },
+  // Phrase 1
+  { beat: 0, freq: NOTE.D4, durationBeats: 1.5, velocity: 0.75 },
+  { beat: 1.5, freq: NOTE.E4, durationBeats: 1.5, velocity: 0.7 },
+  { beat: 3, freq: NOTE.B3, durationBeats: 1.5, velocity: 0.72 },
+  { beat: 4.5, freq: NOTE.A3, durationBeats: 1.5, velocity: 0.68 },
+  { beat: 6, freq: NOTE.D4, durationBeats: 2, velocity: 0.75 },
+  { beat: 8, freq: NOTE.E4, durationBeats: 1, velocity: 0.72 },
+  { beat: 9, freq: NOTE.Fs4, durationBeats: 3, velocity: 0.8 },
 
-  // Phrase 2 (bars 5–8)
-  { beat: 12, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 13, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 14, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 15, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 16, freq: NOTE.Fs4, durationBeats: 1 },
-  { beat: 17, freq: NOTE.A4, durationBeats: 1 },
-  { beat: 18, freq: NOTE.B4, durationBeats: 1 },
-  { beat: 19, freq: NOTE.A4, durationBeats: 1 },
-  { beat: 20, freq: NOTE.Fs4, durationBeats: 1 },
-  { beat: 21, freq: NOTE.A4, durationBeats: 3, velocity: 0.9 },
+  // Phrase 2
+  { beat: 13, freq: NOTE.E4, durationBeats: 2, velocity: 0.72 },
+  { beat: 15, freq: NOTE.E4, durationBeats: 1, velocity: 0.68 },
+  { beat: 16, freq: NOTE.Fs4, durationBeats: 1.5, velocity: 0.74 },
+  { beat: 17.5, freq: NOTE.A4, durationBeats: 1.5, velocity: 0.76 },
+  { beat: 19, freq: NOTE.B4, durationBeats: 1.5, velocity: 0.74 },
+  { beat: 20.5, freq: NOTE.A4, durationBeats: 1.5, velocity: 0.72 },
+  { beat: 22, freq: NOTE.Fs4, durationBeats: 1, velocity: 0.68 },
+  { beat: 23, freq: NOTE.A4, durationBeats: 3, velocity: 0.78 },
 
-  // Phrase 3 (bars 9–12)
-  { beat: 24, freq: NOTE.B4, durationBeats: 1 },
-  { beat: 25, freq: NOTE.B4, durationBeats: 0.5 },
-  { beat: 25.5, freq: NOTE.Cs5, durationBeats: 0.5 },
-  { beat: 26, freq: NOTE.D5, durationBeats: 0.5 },
-  { beat: 26.5, freq: NOTE.Cs5, durationBeats: 0.5 },
-  { beat: 27, freq: NOTE.B4, durationBeats: 1 },
-  { beat: 28, freq: NOTE.A4, durationBeats: 1 },
-  { beat: 29, freq: NOTE.Fs4, durationBeats: 1 },
-  { beat: 30, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 31, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 32, freq: NOTE.Fs4, durationBeats: 0.5 },
-  { beat: 32.5, freq: NOTE.E4, durationBeats: 0.5 },
-  { beat: 33, freq: NOTE.D4, durationBeats: 2 },
-  { beat: 35, freq: NOTE.B3, durationBeats: 1 },
+  // Phrase 3
+  { beat: 27, freq: NOTE.B4, durationBeats: 1.5, velocity: 0.76 },
+  { beat: 28.5, freq: NOTE.Cs5, durationBeats: 1.5, velocity: 0.72 },
+  { beat: 30, freq: NOTE.B4, durationBeats: 1.5, velocity: 0.74 },
+  { beat: 31.5, freq: NOTE.A4, durationBeats: 1.5, velocity: 0.72 },
+  { beat: 33, freq: NOTE.Fs4, durationBeats: 2, velocity: 0.74 },
+  { beat: 35, freq: NOTE.D4, durationBeats: 2, velocity: 0.72 },
+  { beat: 37, freq: NOTE.E4, durationBeats: 1, velocity: 0.68 },
+  { beat: 38, freq: NOTE.D4, durationBeats: 3, velocity: 0.74 },
 
-  // Phrase 4 (bars 13–16)
-  { beat: 36, freq: NOTE.A3, durationBeats: 1 },
-  { beat: 37, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 38, freq: NOTE.Fs4, durationBeats: 1 },
-  { beat: 39, freq: NOTE.A4, durationBeats: 1 },
-  { beat: 40, freq: NOTE.B4, durationBeats: 0.5 },
-  { beat: 40.5, freq: NOTE.A4, durationBeats: 0.5 },
-  { beat: 41, freq: NOTE.Fs4, durationBeats: 1 },
-  { beat: 42, freq: NOTE.E4, durationBeats: 1 },
-  { beat: 43, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 44, freq: NOTE.D4, durationBeats: 1 },
-  { beat: 45, freq: NOTE.D4, durationBeats: 3.5, velocity: 0.85 },
+  // Phrase 4
+  { beat: 42, freq: NOTE.A3, durationBeats: 1.5, velocity: 0.68 },
+  { beat: 43.5, freq: NOTE.D4, durationBeats: 1.5, velocity: 0.74 },
+  { beat: 45, freq: NOTE.Fs4, durationBeats: 1.5, velocity: 0.78 },
+  { beat: 46.5, freq: NOTE.A4, durationBeats: 1.5, velocity: 0.76 },
+  { beat: 48, freq: NOTE.Fs4, durationBeats: 1.5, velocity: 0.72 },
+  { beat: 49.5, freq: NOTE.E4, durationBeats: 1.5, velocity: 0.7 },
+  { beat: 51, freq: NOTE.D4, durationBeats: 4.5, velocity: 0.78 },
 ];
 
+// Lush, warm open voicings with deep bass foundation
 const SLANE_CHORDS: ChordEvent[] = [
-  { beat: 0, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3 },
-  { beat: 3, freqs: [NOTE.G2, NOTE.D3, NOTE.B3], durationBeats: 3 },
-  { beat: 6, freqs: [NOTE.B2, NOTE.Fs3, NOTE.D4], durationBeats: 3 },
-  { beat: 9, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3 },
+  { beat: 0, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3.5 },
+  { beat: 3, bassFreq: NOTE.G2, freqs: [NOTE.D3, NOTE.G3, NOTE.B3], durationBeats: 3.5 },
+  { beat: 6, bassFreq: NOTE.B2, freqs: [NOTE.Fs3, NOTE.B3, NOTE.D4], durationBeats: 3.5 },
+  { beat: 9, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 4.5 },
 
-  { beat: 12, freqs: [NOTE.A2, NOTE.E3, NOTE.Cs4], durationBeats: 6 },
-  { beat: 18, freqs: [NOTE.G2, NOTE.D3, NOTE.B3], durationBeats: 3 },
-  { beat: 21, freqs: [NOTE.A2, NOTE.E3, NOTE.Cs4], durationBeats: 3 },
+  { beat: 13, bassFreq: NOTE.A2, freqs: [NOTE.E3, NOTE.A3, NOTE.Cs4], durationBeats: 6.5 },
+  { beat: 19, bassFreq: NOTE.G2, freqs: [NOTE.D3, NOTE.G3, NOTE.B3], durationBeats: 4.5 },
+  { beat: 23, bassFreq: NOTE.A2, freqs: [NOTE.E3, NOTE.A3, NOTE.Cs4], durationBeats: 4.5 },
 
-  { beat: 24, freqs: [NOTE.B2, NOTE.Fs3, NOTE.D4], durationBeats: 3 },
-  { beat: 27, freqs: [NOTE.G2, NOTE.D3, NOTE.B3], durationBeats: 3 },
-  { beat: 30, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3 },
-  { beat: 33, freqs: [NOTE.B2, NOTE.Fs3, NOTE.D4], durationBeats: 3 },
+  { beat: 27, bassFreq: NOTE.B2, freqs: [NOTE.Fs3, NOTE.B3, NOTE.D4], durationBeats: 3.5 },
+  { beat: 30, bassFreq: NOTE.G2, freqs: [NOTE.D3, NOTE.G3, NOTE.B3], durationBeats: 3.5 },
+  { beat: 33, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 5.5 },
+  { beat: 38, bassFreq: NOTE.B2, freqs: [NOTE.Fs3, NOTE.B3, NOTE.D4], durationBeats: 4.5 },
 
-  { beat: 36, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3 },
-  { beat: 39, freqs: [NOTE.G2, NOTE.D3, NOTE.B3], durationBeats: 3 },
-  { beat: 42, freqs: [NOTE.A2, NOTE.E3, NOTE.G3, NOTE.Cs4], durationBeats: 3 },
-  { beat: 45, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 9 },
+  { beat: 42, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 3.5 },
+  { beat: 45, bassFreq: NOTE.G2, freqs: [NOTE.D3, NOTE.G3, NOTE.B3], durationBeats: 3.5 },
+  { beat: 48, bassFreq: NOTE.A2, freqs: [NOTE.E3, NOTE.G3, NOTE.Cs4], durationBeats: 3.5 },
+  { beat: 51, bassFreq: NOTE.D2, freqs: [NOTE.D3, NOTE.A3, NOTE.Fs4], durationBeats: 9.5 },
 ];
 
 export class QuietAudioEngine {
   private ctx: AudioContext | null = null;
   private hymnMasterGain: GainNode | null = null;
-  private hymnFilter: BiquadFilterNode | null = null;
+  private padBus: GainNode | null = null;
+  private melodyBus: GainNode | null = null;
+  private reverbInput: GainNode | null = null;
   private isPlayingHymn = false;
   private volume = 0.35;
   private isDucked = false;
 
-  // Scheduler state for seamless looping hymn playback
+  // Scheduler state for seamless looping ambient hymn
   private schedulerTimer: number | null = null;
   private currentBeat = 0;
   private nextLoopEpochSec = 0;
@@ -156,101 +147,200 @@ export class QuietAudioEngine {
     return this.ctx;
   }
 
+  /**
+   * Generates a lush 4.2-second stereo sanctuary reverb impulse response
+   * with progressive warmth (gentle low-pass smoothing along the tail).
+   */
+  private createChapelReverbImpulse(ctx: AudioContext): AudioBuffer {
+    const durationSec = 4.2;
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * durationSec);
+    const impulse = ctx.createBuffer(2, length, sampleRate);
+
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < length; i++) {
+        const t = i / length;
+        // Smooth early bloom + long exponential warm tail
+        const env = Math.pow(1 - t, 2.7) * Math.min(1, i / (sampleRate * 0.04));
+        const white = Math.random() * 2 - 1;
+        // One-pole lowpass so the reverb tail stays silky and warm
+        lp = lp * 0.78 + white * 0.22;
+        data[i] = lp * env;
+      }
+    }
+
+    return impulse;
+  }
+
   private setupHymnBus(ctx: AudioContext): void {
-    if (this.hymnMasterGain && this.hymnFilter) return;
+    if (this.hymnMasterGain && this.padBus && this.melodyBus && this.reverbInput) return;
 
-    const lowpass = ctx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 1150;
-    lowpass.Q.value = 0.6;
+    const masterGain = ctx.createGain();
+    masterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    masterGain.connect(ctx.destination);
 
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    // Warm stereo chapel reverb
+    const convolver = ctx.createConvolver();
+    convolver.buffer = this.createChapelReverbImpulse(ctx);
 
-    lowpass.connect(gain);
-    gain.connect(ctx.destination);
+    const reverbFilter = ctx.createBiquadFilter();
+    reverbFilter.type = 'lowpass';
+    reverbFilter.frequency.value = 1400;
 
-    this.hymnFilter = lowpass;
-    this.hymnMasterGain = gain;
+    const wetGain = ctx.createGain();
+    wetGain.gain.setValueAtTime(0.78, ctx.currentTime);
+
+    const reverbIn = ctx.createGain();
+    reverbIn.gain.setValueAtTime(1.0, ctx.currentTime);
+    reverbIn.connect(convolver);
+    convolver.connect(reverbFilter);
+    reverbFilter.connect(wetGain);
+    wetGain.connect(masterGain);
+
+    // Warm low-passed pad bus (mostly wet for seamless sanctuary bloom)
+    const padFilter = ctx.createBiquadFilter();
+    padFilter.type = 'lowpass';
+    padFilter.frequency.value = 540;
+    padFilter.Q.value = 0.5;
+
+    const padDry = ctx.createGain();
+    padDry.gain.setValueAtTime(0.32, ctx.currentTime);
+
+    const padBus = ctx.createGain();
+    padBus.connect(padFilter);
+    padFilter.connect(padDry);
+    padDry.connect(masterGain);
+    padFilter.connect(reverbIn);
+
+    // Soft felt-piano/harp whisper melody bus (very gentle & spacious)
+    const melodyFilter = ctx.createBiquadFilter();
+    melodyFilter.type = 'lowpass';
+    melodyFilter.frequency.value = 740;
+    melodyFilter.Q.value = 0.5;
+
+    const melodyDry = ctx.createGain();
+    melodyDry.gain.setValueAtTime(0.22, ctx.currentTime);
+
+    const melodyBus = ctx.createGain();
+    melodyBus.connect(melodyFilter);
+    melodyFilter.connect(melodyDry);
+    melodyDry.connect(masterGain);
+    melodyFilter.connect(reverbIn);
+
+    this.hymnMasterGain = masterGain;
+    this.padBus = padBus;
+    this.melodyBus = melodyBus;
+    this.reverbInput = reverbIn;
   }
 
   private targetGainValue(): number {
     const duckMultiplier = this.isDucked ? 0.42 : 1.0;
-    return Math.max(0.0001, this.volume * 0.28 * duckMultiplier);
+    return Math.max(0.0001, this.volume * 0.38 * duckMultiplier);
   }
 
-  private scheduleMelodyNote(
+  /**
+   * Soft, dreamy felt-piano / muted-harp note floating inside the reverb.
+   * Zero sharp percussive attack so it never feels like a dry MIDI note.
+   */
+  private scheduleSoftMelodyWhisper(
     ctx: AudioContext,
     startTime: number,
     freq: number,
     durationSec: number,
-    velocity = 1
+    velocity = 0.75
   ): void {
-    if (!this.hymnFilter) return;
+    if (!this.melodyBus) return;
 
-    // Felt-piano / warm flute-organ blend: fundamental sine + subtle soft triangle
-    const fundamental = ctx.createOscillator();
-    const warmth = ctx.createOscillator();
+    const oscA = ctx.createOscillator();
+    const oscB = ctx.createOscillator();
     const noteGain = ctx.createGain();
 
-    fundamental.type = 'sine';
-    fundamental.frequency.setValueAtTime(freq, startTime);
+    oscA.type = 'sine';
+    oscA.frequency.setValueAtTime(freq, startTime);
 
-    warmth.type = 'triangle';
-    warmth.frequency.setValueAtTime(freq, startTime);
+    // Tiny +/- 2 cent warmth shimmer
+    oscB.type = 'sine';
+    oscB.frequency.setValueAtTime(freq * 1.0012, startTime);
 
-    const warmthMix = ctx.createGain();
-    warmthMix.gain.setValueAtTime(0.18, startTime);
-
-    const peak = 0.26 * velocity;
-    const attack = Math.min(0.14, durationSec * 0.25);
-    const releaseTail = 0.85;
+    const peak = 0.14 * velocity;
+    const attack = Math.min(0.32, durationSec * 0.3);
+    const releaseTail = 2.2;
 
     noteGain.gain.setValueAtTime(0.0001, startTime);
     noteGain.gain.linearRampToValueAtTime(peak, startTime + attack);
-    noteGain.gain.exponentialRampToValueAtTime(peak * 0.42, startTime + durationSec);
+    noteGain.gain.exponentialRampToValueAtTime(peak * 0.35, startTime + durationSec);
     noteGain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + releaseTail);
 
-    fundamental.connect(noteGain);
-    warmth.connect(warmthMix);
-    warmthMix.connect(noteGain);
-    noteGain.connect(this.hymnFilter);
+    oscA.connect(noteGain);
+    oscB.connect(noteGain);
+    noteGain.connect(this.melodyBus);
 
-    fundamental.start(startTime);
-    warmth.start(startTime);
-    fundamental.stop(startTime + durationSec + releaseTail + 0.05);
-    warmth.stop(startTime + durationSec + releaseTail + 0.05);
+    oscA.start(startTime);
+    oscB.start(startTime);
+    oscA.stop(startTime + durationSec + releaseTail + 0.1);
+    oscB.stop(startTime + durationSec + releaseTail + 0.1);
   }
 
-  private scheduleChordPad(
+  /**
+   * Lush, slow-swelling chorus pad chord with deep warm bass root.
+   * Overlapping 2.2s attacks and 3.0s tails create continuous ambient smoothness.
+   */
+  private scheduleLushPad(
     ctx: AudioContext,
     startTime: number,
-    freqs: number[],
+    chord: ChordEvent,
     durationSec: number
   ): void {
-    if (!this.hymnFilter) return;
+    if (!this.padBus) return;
 
-    const perVoicePeak = 0.11 / Math.sqrt(freqs.length);
-    const attack = 0.65;
-    const releaseTail = 1.2;
+    const attack = 2.2;
+    const releaseTail = 3.0;
+    const totalDur = durationSec + releaseTail;
 
-    freqs.forEach((freq) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
+    // Deep warm bass root
+    const bassOsc = ctx.createOscillator();
+    const bassGain = ctx.createGain();
+    bassOsc.type = 'sine';
+    bassOsc.frequency.setValueAtTime(chord.bassFreq, startTime);
 
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, startTime);
+    bassGain.gain.setValueAtTime(0.0001, startTime);
+    bassGain.gain.linearRampToValueAtTime(0.11, startTime + attack);
+    bassGain.gain.setValueAtTime(0.095, startTime + Math.max(attack + 0.2, durationSec));
+    bassGain.gain.exponentialRampToValueAtTime(0.0001, startTime + totalDur);
 
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(perVoicePeak, startTime + attack);
-      gain.gain.setValueAtTime(perVoicePeak * 0.85, startTime + Math.max(attack + 0.1, durationSec - 0.3));
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + durationSec + releaseTail);
+    bassOsc.connect(bassGain);
+    bassGain.connect(this.padBus);
+    bassOsc.start(startTime);
+    bassOsc.stop(startTime + totalDur + 0.1);
 
-      osc.connect(gain);
-      gain.connect(this.hymnFilter!);
+    // Rich detuned string/organ voices per chord tone
+    const perVoicePeak = 0.065 / Math.sqrt(chord.freqs.length);
+    chord.freqs.forEach((freq) => {
+      const detunes = [-4, 4]; // Gentle analog chorus warmth (cents)
+      detunes.forEach((cents) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
 
-      osc.start(startTime);
-      osc.stop(startTime + durationSec + releaseTail + 0.05);
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.detune.setValueAtTime(cents, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(perVoicePeak, startTime + attack);
+        gain.gain.setValueAtTime(
+          perVoicePeak * 0.88,
+          startTime + Math.max(attack + 0.2, durationSec)
+        );
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + totalDur);
+
+        osc.connect(gain);
+        gain.connect(this.padBus!);
+
+        osc.start(startTime);
+        osc.stop(startTime + totalDur + 0.1);
+      });
     });
   }
 
@@ -258,10 +348,9 @@ export class QuietAudioEngine {
     if (!this.isPlayingHymn || !this.ctx) return;
 
     const ctx = this.ctx;
-    const lookaheadSec = 1.6;
+    const lookaheadSec = 2.0;
     const horizonTime = ctx.currentTime + lookaheadSec;
 
-    // Schedule upcoming melody notes within lookahead window
     while (true) {
       if (this.scheduledMelodyIdx >= SLANE_MELODY.length) {
         const nextEpoch = this.nextLoopEpochSec + TOTAL_LOOP_BEATS * BEAT_SEC;
@@ -279,35 +368,33 @@ export class QuietAudioEngine {
       if (evTime > horizonTime) break;
 
       if (evTime >= ctx.currentTime - 0.05) {
-        this.scheduleMelodyNote(
+        this.scheduleSoftMelodyWhisper(
           ctx,
-          Math.max(ctx.currentTime + 0.02, evTime),
+          Math.max(ctx.currentTime + 0.05, evTime),
           ev.freq,
           ev.durationBeats * BEAT_SEC,
-          ev.velocity ?? 1
+          ev.velocity ?? 0.75
         );
       }
       this.scheduledMelodyIdx += 1;
     }
 
-    // Schedule upcoming accompaniment chords
     while (this.scheduledChordIdx < SLANE_CHORDS.length) {
       const ch = SLANE_CHORDS[this.scheduledChordIdx];
       const chTime = this.nextLoopEpochSec + ch.beat * BEAT_SEC;
       if (chTime > horizonTime) break;
 
       if (chTime >= ctx.currentTime - 0.05) {
-        this.scheduleChordPad(
+        this.scheduleLushPad(
           ctx,
           Math.max(ctx.currentTime + 0.02, chTime),
-          ch.freqs,
+          ch,
           ch.durationBeats * BEAT_SEC
         );
       }
       this.scheduledChordIdx += 1;
     }
 
-    // Keep approximate beat position for calm resume after Pause
     const elapsedInLoop = (ctx.currentTime - this.nextLoopEpochSec) / BEAT_SEC;
     if (elapsedInLoop >= 0) {
       this.currentBeat = elapsedInLoop % TOTAL_LOOP_BEATS;
@@ -322,7 +409,6 @@ export class QuietAudioEngine {
     this.setupHymnBus(ctx);
     this.isPlayingHymn = true;
 
-    // Align loop epoch to resume smoothly near where we paused
     this.nextLoopEpochSec = ctx.currentTime - this.currentBeat * BEAT_SEC + 0.12;
     this.scheduledMelodyIdx = SLANE_MELODY.findIndex((e) => e.beat >= this.currentBeat);
     if (this.scheduledMelodyIdx === -1) this.scheduledMelodyIdx = SLANE_MELODY.length;
@@ -330,24 +416,23 @@ export class QuietAudioEngine {
     this.scheduledChordIdx = SLANE_CHORDS.findIndex((c) => c.beat >= this.currentBeat);
     if (this.scheduledChordIdx === -1) this.scheduledChordIdx = SLANE_CHORDS.length;
 
-    // Immediately cushion the start with a soft current chord if resuming mid-phrase
-    const activeChord = [...SLANE_CHORDS]
-      .reverse()
-      .find((c) => c.beat <= this.currentBeat);
+    // Cushion entry with a warm pad swell immediately
+    const activeChord =
+      [...SLANE_CHORDS].reverse().find((c) => c.beat <= this.currentBeat) ?? SLANE_CHORDS[0];
     if (activeChord && this.currentBeat > 0) {
-      this.scheduleChordPad(ctx, ctx.currentTime + 0.05, activeChord.freqs, 2.8);
+      this.scheduleLushPad(ctx, ctx.currentTime + 0.02, activeChord, 3.8);
     }
 
     if (this.hymnMasterGain) {
       const now = ctx.currentTime;
       this.hymnMasterGain.gain.cancelScheduledValues(now);
       this.hymnMasterGain.gain.setValueAtTime(this.hymnMasterGain.gain.value, now);
-      this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 0.7);
+      this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 1.1);
     }
 
     this.pumpScheduler();
     if (this.schedulerTimer === null) {
-      this.schedulerTimer = window.setInterval(() => this.pumpScheduler(), 350);
+      this.schedulerTimer = window.setInterval(() => this.pumpScheduler(), 400);
     }
   }
 
@@ -358,7 +443,7 @@ export class QuietAudioEngine {
     const now = this.ctx.currentTime;
     this.hymnMasterGain.gain.cancelScheduledValues(now);
     this.hymnMasterGain.gain.setValueAtTime(this.hymnMasterGain.gain.value, now);
-    this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 0.18);
+    this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 0.22);
   }
 
   public setDucked(ducked: boolean): void {
@@ -368,7 +453,7 @@ export class QuietAudioEngine {
     const now = this.ctx.currentTime;
     this.hymnMasterGain.gain.cancelScheduledValues(now);
     this.hymnMasterGain.gain.setValueAtTime(this.hymnMasterGain.gain.value, now);
-    this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 0.45);
+    this.hymnMasterGain.gain.linearRampToValueAtTime(this.targetGainValue(), now + 0.6);
   }
 
   public pauseHymn(): void {
@@ -382,7 +467,7 @@ export class QuietAudioEngine {
     const now = this.ctx.currentTime;
     this.hymnMasterGain.gain.cancelScheduledValues(now);
     this.hymnMasterGain.gain.setValueAtTime(this.hymnMasterGain.gain.value, now);
-    this.hymnMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.4);
+    this.hymnMasterGain.gain.linearRampToValueAtTime(0.0001, now + 0.65);
   }
 
   public resetHymnPosition(): void {
@@ -390,17 +475,18 @@ export class QuietAudioEngine {
   }
 
   /**
-   * Warm harmonic closing chime tuned in D major to resolve out of the hymn.
+   * Warm D-major singing-bowl chime routed softly into the chapel reverb.
    */
   public playChime(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
+    this.setupHymnBus(ctx);
 
     const now = ctx.currentTime;
     const partials = [
-      { freq: NOTE.D4, peak: 0.11, decay: 4.4 },
-      { freq: NOTE.A4, peak: 0.045, decay: 3.3 },
-      { freq: NOTE.Fs5, peak: 0.022, decay: 2.5 },
+      { freq: NOTE.D4, peak: 0.095, decay: 4.8 },
+      { freq: NOTE.A4, peak: 0.036, decay: 3.6 },
+      { freq: NOTE.Fs4, peak: 0.025, decay: 3.2 },
     ];
 
     partials.forEach(({ freq, peak, decay }) => {
@@ -411,38 +497,29 @@ export class QuietAudioEngine {
       osc.frequency.setValueAtTime(freq, now);
 
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(peak, now + 0.05);
+      gain.gain.linearRampToValueAtTime(peak, now + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + decay);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
+      if (this.reverbInput) {
+        gain.connect(this.reverbInput);
+      }
 
       osc.start(now);
-      osc.stop(now + decay + 0.1);
+      osc.stop(now + decay + 0.15);
     });
   }
 
   public dispose(): void {
     this.pauseHymn();
-    if (this.hymnFilter) {
-      try {
-        this.hymnFilter.disconnect();
-      } catch {
-        // Ignore
-      }
-      this.hymnFilter = null;
-    }
-    if (this.hymnMasterGain) {
-      try {
-        this.hymnMasterGain.disconnect();
-      } catch {
-        // Ignore
-      }
-      this.hymnMasterGain = null;
-    }
     if (this.ctx) {
       void this.ctx.close();
       this.ctx = null;
     }
+    this.hymnMasterGain = null;
+    this.padBus = null;
+    this.melodyBus = null;
+    this.reverbInput = null;
   }
 }

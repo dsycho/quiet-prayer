@@ -1,64 +1,128 @@
 /**
- * Calm spoken Voice Guide using the browser Web Speech API,
- * with drop-in support for recorded MP3 clips (`audioSrc`) later.
+ * Gentle spoken Voice Guide using the browser Web Speech API,
+ * with drop-in support for recorded studio MP3 clips (`audioSrc`) later.
+ *
+ * Smoothness improvements for browser TTS:
+ * - Strongly prefers neural / online natural voices over legacy robotic voices
+ * - Speaks sentence-by-sentence with gentle 420ms breathing pauses
+ * - Uses natural rate (0.91) to avoid metallic time-stretch distortion
  */
 export interface VoiceCallbacks {
   onStart?: () => void;
   onEnd?: () => void;
 }
 
-const PREFERRED_VOICE_PATTERNS = [
-  /aria.*natural/i,
-  /jenny.*natural/i,
-  /emma.*natural/i,
-  /ava.*natural/i,
-  /natural/i,
-  /samantha/i,
-  /google us english/i,
-  /zira/i,
-  /daniel/i,
-];
+export interface VoiceOption {
+  name: string;
+  label: string;
+}
+
+function scoreVoice(v: SpeechSynthesisVoice): number {
+  const name = v.name.toLowerCase();
+  const lang = v.lang.toLowerCase();
+  if (!lang.startsWith('en')) return -100;
+
+  let score = 0;
+
+  // Highest quality: modern neural / natural cloud or enhanced OS voices
+  if (name.includes('natural') || name.includes('neural')) score += 60;
+  if (name.includes('online')) score += 25;
+  if (name.includes('enhanced') || name.includes('premium')) score += 45;
+
+  // Particularly warm, gentle voices across Edge, Chrome, macOS, and iOS
+  if (/\b(ava|emma|aria|jenny|sonia|libby|serena|moira|samantha|karen)\b/.test(name)) {
+    score += 35;
+  }
+  if (name.includes('google uk english female')) score += 48;
+  if (name.includes('google us english')) score += 40;
+  if (name.includes('google')) score += 20;
+
+  // Deprioritize harsh legacy desktop voices when smoother voices exist
+  if (/\b(david|mark|george|richard|espeak)\b/.test(name)) score -= 35;
+  if (/\bzira\b/.test(name)) score -= 20;
+
+  if (lang === 'en-us' || lang === 'en-gb') score += 5;
+  return score;
+}
+
+function cleanVoiceLabel(name: string): string {
+  return name
+    .replace(/^Microsoft\s+/i, '')
+    .replace(/\s+-\s+English.*$/i, '')
+    .replace(/\s+\(United States\)$/i, '')
+    .replace(/\s+Online\s+\(Natural\)/i, ' (Natural)')
+    .trim();
+}
+
+function splitIntoGentlePhrases(text: string): string[] {
+  const sentences = text
+    .split(/(?<=[.!?])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return sentences.length > 0 ? sentences : [text.trim()];
+}
 
 export class QuietVoiceGuide {
   private audioEl: HTMLAudioElement | null = null;
   private preferredVoice: SpeechSynthesisVoice | null = null;
+  private customVoiceName: string | null = null;
   private enabled = true;
   private isSpeakingNow = false;
+  private pauseTimer: number | null = null;
+  private runToken = 0;
+  private onVoicesUpdated?: (options: VoiceOption[], activeName: string) => void;
 
-  constructor(enabled = true) {
+  constructor(
+    enabled = true,
+    onVoicesUpdated?: (options: VoiceOption[], activeName: string) => void
+  ) {
     this.enabled = enabled;
+    this.onVoicesUpdated = onVoicesUpdated;
     if (this.isSpeechSupported()) {
-      this.selectBestVoice();
+      this.refreshVoices();
       window.speechSynthesis.addEventListener?.('voiceschanged', this.handleVoicesChanged);
     }
   }
 
   private handleVoicesChanged = () => {
-    this.selectBestVoice();
+    this.refreshVoices();
   };
 
   public isSpeechSupported(): boolean {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
   }
 
-  private selectBestVoice(): void {
-    if (!this.isSpeechSupported()) return;
+  private getRankedEnglishVoices(): SpeechSynthesisVoice[] {
+    if (!this.isSpeechSupported()) return [];
     const voices = window.speechSynthesis.getVoices();
-    if (!voices || voices.length === 0) return;
+    if (!voices || voices.length === 0) return [];
 
-    const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
-    const pool = englishVoices.length > 0 ? englishVoices : voices;
+    return voices
+      .filter((v) => v.lang.toLowerCase().startsWith('en'))
+      .sort((a, b) => scoreVoice(b) - scoreVoice(a));
+  }
 
-    for (const pattern of PREFERRED_VOICE_PATTERNS) {
-      const match = pool.find((v) => pattern.test(v.name));
-      if (match) {
-        this.preferredVoice = match;
-        return;
-      }
+  public refreshVoices(): void {
+    const ranked = this.getRankedEnglishVoices();
+    if (ranked.length === 0) return;
+
+    if (this.customVoiceName) {
+      const custom = ranked.find((v) => v.name === this.customVoiceName);
+      this.preferredVoice = custom ?? ranked[0];
+    } else {
+      this.preferredVoice = ranked[0];
     }
 
-    this.preferredVoice =
-      pool.find((v) => v.lang.toLowerCase() === 'en-us') ?? pool[0] ?? null;
+    const topOptions: VoiceOption[] = ranked.slice(0, 8).map((v) => ({
+      name: v.name,
+      label: cleanVoiceLabel(v.name),
+    }));
+    this.onVoicesUpdated?.(topOptions, this.preferredVoice?.name ?? '');
+  }
+
+  public setVoiceByName(name: string): void {
+    this.customVoiceName = name;
+    this.refreshVoices();
   }
 
   public setEnabled(enabled: boolean): void {
@@ -75,24 +139,29 @@ export class QuietVoiceGuide {
   ): void {
     if (!this.enabled) return;
     this.stop();
+    const token = ++this.runToken;
 
-    // Drop-in path for future recorded MP3 narration clips
+    // Drop-in path for future recorded human/studio MP3 clips
     if (audioSrc) {
       const audio = new Audio(audioSrc);
       this.audioEl = audio;
       audio.onplay = () => {
+        if (this.runToken !== token) return;
         this.isSpeakingNow = true;
         callbacks?.onStart?.();
       };
       audio.onended = () => {
+        if (this.runToken !== token) return;
         this.isSpeakingNow = false;
         callbacks?.onEnd?.();
       };
       audio.onerror = () => {
+        if (this.runToken !== token) return;
         this.isSpeakingNow = false;
         callbacks?.onEnd?.();
       };
       void audio.play().catch(() => {
+        if (this.runToken !== token) return;
         this.isSpeakingNow = false;
         callbacks?.onEnd?.();
       });
@@ -101,40 +170,71 @@ export class QuietVoiceGuide {
 
     if (!this.isSpeechSupported()) return;
     if (!this.preferredVoice) {
-      this.selectBestVoice();
+      this.refreshVoices();
     }
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    if (this.preferredVoice) {
-      utterance.voice = this.preferredVoice;
-    }
-    utterance.lang = this.preferredVoice?.lang ?? 'en-US';
-    utterance.rate = 0.85; // Unhurried, calm contemplative cadence
-    utterance.pitch = 0.96;
-    utterance.volume = 0.95;
+    const phrases = splitIntoGentlePhrases(text);
+    const speakPhraseAt = (idx: number) => {
+      if (this.runToken !== token || !this.enabled) return;
+      if (idx >= phrases.length) {
+        this.isSpeakingNow = false;
+        callbacks?.onEnd?.();
+        return;
+      }
 
-    utterance.onstart = () => {
-      this.isSpeakingNow = true;
-      callbacks?.onStart?.();
-    };
-    utterance.onend = () => {
-      this.isSpeakingNow = false;
-      callbacks?.onEnd?.();
-    };
-    utterance.onerror = () => {
-      this.isSpeakingNow = false;
-      callbacks?.onEnd?.();
+      const utterance = new SpeechSynthesisUtterance(phrases[idx]);
+      if (this.preferredVoice) {
+        utterance.voice = this.preferredVoice;
+      }
+      utterance.lang = this.preferredVoice?.lang ?? 'en-US';
+      utterance.rate = 0.91; // Gentle pace without robotic time-stretch distortion
+      utterance.pitch = 0.98;
+      utterance.volume = 0.9;
+
+      utterance.onstart = () => {
+        if (this.runToken !== token) return;
+        if (!this.isSpeakingNow) {
+          this.isSpeakingNow = true;
+          callbacks?.onStart?.();
+        }
+      };
+
+      utterance.onend = () => {
+        if (this.runToken !== token) return;
+        if (idx + 1 < phrases.length) {
+          // Gentle breathing pause between sentences
+          this.pauseTimer = window.setTimeout(() => {
+            this.pauseTimer = null;
+            speakPhraseAt(idx + 1);
+          }, 420);
+        } else {
+          this.isSpeakingNow = false;
+          callbacks?.onEnd?.();
+        }
+      };
+
+      utterance.onerror = () => {
+        if (this.runToken !== token) return;
+        this.isSpeakingNow = false;
+        callbacks?.onEnd?.();
+      };
+
+      try {
+        window.speechSynthesis.speak(utterance);
+      } catch {
+        this.isSpeakingNow = false;
+        callbacks?.onEnd?.();
+      }
     };
 
-    try {
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      this.isSpeakingNow = false;
-      callbacks?.onEnd?.();
-    }
+    speakPhraseAt(0);
   }
 
   public pause(): void {
+    if (this.pauseTimer !== null) {
+      window.clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
     if (this.audioEl && !this.audioEl.paused) {
       this.audioEl.pause();
     }
@@ -162,7 +262,12 @@ export class QuietVoiceGuide {
   }
 
   public stop(): void {
+    this.runToken += 1;
     this.isSpeakingNow = false;
+    if (this.pauseTimer !== null) {
+      window.clearTimeout(this.pauseTimer);
+      this.pauseTimer = null;
+    }
     if (this.audioEl) {
       try {
         this.audioEl.pause();
@@ -179,10 +284,6 @@ export class QuietVoiceGuide {
         // Ignore
       }
     }
-  }
-
-  public getIsSpeaking(): boolean {
-    return this.isSpeakingNow;
   }
 
   public dispose(): void {

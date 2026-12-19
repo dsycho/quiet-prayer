@@ -246,11 +246,6 @@ export default function App() {
     [dailyDay, progress.dailyMode]
   );
 
-  const activeTrack = useMemo(
-    () => findTrackById(progress.activeTrackId) ?? catalog.tracks[0],
-    [progress.activeTrackId]
-  );
-
   const completedTotalCount = useMemo(
     () => progress.completedSessionIds.length,
     [progress.completedSessionIds]
@@ -431,7 +426,6 @@ export default function App() {
         key={activeSession.id}
         session={activeSession}
         trackShortTitle={sessionTrack?.shortTitle}
-        trackDayCount={sessionTrack?.sessions.length}
         breathPhraseChoices={breathPhraseChoices}
         chosenBreathPhraseId={progress.chosenBreathPhraseId}
         initialDurationMin={playerDuration}
@@ -464,12 +458,10 @@ export default function App() {
   return (
     <TodayScreen
       tracks={catalog.tracks}
-      activeTrack={activeTrack}
       progress={progress}
       dailyDay={dailyDay}
       prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
       onStartSession={handleOpenTrackSession}
-      onSelectTrack={handleSelectTrack}
       onOpenRightNow={() => pushRoute('#app/right-now')}
       onOpenWebsite={() => navigateBackTo('')}
       onClearData={handleClearData}

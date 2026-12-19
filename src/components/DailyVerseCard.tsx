@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { DAILY_MODE_OPTIONS, type DailyDay } from '../lib/dailyVerse';
 import type { DailyMode, DurationMinutes } from '../types/prayer';
 
@@ -7,8 +6,6 @@ interface DailyVerseCardProps {
   mode: DailyMode;
   durationMin: DurationMinutes;
   prayedToday: boolean;
-  /** Start as a small row that opens into the full card (used while a track is in progress) */
-  compact?: boolean;
   onChangeMode: (mode: DailyMode) => void;
   onBegin: () => void;
   onKeep: () => void;
@@ -49,68 +46,23 @@ export function DailyVerseCard({
   mode,
   durationMin,
   prayedToday,
-  compact = false,
   onChangeMode,
   onBegin,
   onKeep,
   onRelease,
 }: DailyVerseCardProps) {
-  const [expanded, setExpanded] = useState(!compact);
   const { entry, held } = day;
   const activeMode = DAILY_MODE_OPTIONS.find((m) => m.id === mode) ?? DAILY_MODE_OPTIONS[0];
-
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        onClick={() => setExpanded(true)}
-        aria-expanded={false}
-        aria-controls="todays-verse"
-        className="mt-4 flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface/65 px-4 py-3 text-left transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-      >
-        <div className="min-w-0 flex-1">
-          <span
-            className="flex items-center gap-1.5 truncate text-xs font-semibold tracking-wider uppercase"
-            style={{ color: day.color }}
-          >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: day.color }} aria-hidden="true" />
-            {held ? 'Your verse' : "Today's verse"} · {day.todaysEntry.title ?? day.season.label}
-          </span>
-          <span className="mt-0.5 block truncate font-serif text-sm text-charcoal">
-            “{entry.text}”
-          </span>
-        </div>
-        <span className="flex shrink-0 items-center gap-1 text-stone-muted">
-          {prayedToday && (
-            <span className="text-sage" aria-label="Prayed today">
-              <CheckIcon />
-            </span>
-          )}
-          <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path
-              fillRule="evenodd"
-              d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
-              clipRule="evenodd"
-            />
-          </svg>
-        </span>
-      </button>
-    );
-  }
 
   return (
     <section
       id="todays-verse"
       aria-label="Today's verse"
-      className={`${compact ? 'mt-4' : 'mt-8'} rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]`}
+      className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
     >
       <div className="flex items-center justify-between gap-2">
-        <span
-          className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase"
-          style={{ color: day.color }}
-        >
-          <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: day.color }} aria-hidden="true" />
-          {day.label}
+        <span className="text-xs font-semibold tracking-wider uppercase text-stone-muted">
+          {held ? 'Your verse' : "Today's verse"}
         </span>
         {prayedToday && (
           <span className="inline-flex items-center gap-1 text-xs font-medium text-sage">

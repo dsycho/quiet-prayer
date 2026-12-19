@@ -26,7 +26,6 @@ export interface BreathPhraseOption {
 interface PlayerScreenProps {
   session: PrayerSession;
   trackShortTitle?: string;
-  trackDayCount?: number;
   breathPhraseChoices?: BreathPhraseOption[];
   chosenBreathPhraseId?: string;
   initialDurationMin: DurationMinutes;
@@ -63,7 +62,6 @@ const CHECK_IN_OPTIONS: { id: CheckInTag; label: string }[] = [
 export function PlayerScreen({
   session,
   trackShortTitle,
-  trackDayCount = 10,
   breathPhraseChoices = [],
   chosenBreathPhraseId,
   initialDurationMin,
@@ -343,7 +341,7 @@ export function PlayerScreen({
   const badgeText = session.badgeLabel
     ? session.badgeLabel
     : (session.category === 'foundation' || session.category === 'track') && session.dayNumber
-      ? `${trackShortTitle ? `${trackShortTitle} · ` : ''}Day ${session.dayNumber} of ${trackDayCount}`
+      ? `${trackShortTitle ? `${trackShortTitle} · ` : ''}Day ${session.dayNumber}`
       : session.category === 'theme'
         ? 'Season'
         : '3-Minute Reset';

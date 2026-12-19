@@ -26,19 +26,6 @@ export function getLocalDateKey(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Returns the last `days` local date keys ending today (oldest to newest),
- * used for the Rolling 28-Day Sabbath-Aware Rhythm display.
- */
-export function getRollingDateKeys(days = 28, today = new Date()): string[] {
-  const keys: string[] = [];
-  for (let offset = days - 1; offset >= 0; offset--) {
-    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
-    keys.push(getLocalDateKey(d));
-  }
-  return keys;
-}
-
 export function loadProgress(): PrayerProgress {
   if (typeof window === 'undefined') return DEFAULT_PROGRESS;
   try {

@@ -25,7 +25,7 @@ const PRINCIPLES = [
   },
   {
     title: 'Grace over fragile streaks',
-    body: 'Replaces punitive streak counters with a quiet, optional 28-day Sabbath-aware rhythm—honoring rest days and welcoming you back calmly whenever you return.',
+    body: 'Replaces punitive streak counters and scorecards with a single quiet running total ("days in stillness")—honoring Sabbath rest and welcoming you back calmly whenever you return.',
   },
 ];
 

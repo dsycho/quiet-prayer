@@ -13,10 +13,10 @@
 - **Audio & Spoken Guide:** Zero-dependency Web Audio API stereo chapel-reverb ambient hymn pad ("Be Thou My Vision" / Slane, D major) + browser Web Speech API spoken voice guide (toggleable On/Off with voice selector, modular `audioSrc` ready for recorded MP3 drops).
 - **Selectable Breathing Patterns:** Hold-free 6 breaths/min (4.5s inhale / 5.5s exhale, default), Box (4-4-4-4), and 4-7-8 Calm—synced directly to the visual breathing ring and live phase countdown.
 - **Trauma-Informed & Gentle on Anxious Consciences:** Open-Eyes visual anchor mode, persistent above-the-fold Grounding drawer (Escape-accessible), "Amen — rest here" one-tap closing or optional private line, explicit reminder that passing thoughts are not choices, and zero AI absolution/reassurance chatbots.
-- **Grace-Based Progress (localStorage only):** Subtle collapsible 28-day Sabbath-aware rhythm + "Days paused" + device "Clear saved progress & prayers" option. Zero accounts, backend, analytics, or streak punishment.
+- **Grace-Based Progress (localStorage only):** Single quiet cumulative running total ("X days in stillness") + gentle checkmarks + device "Clear saved progress & prayers" option. Zero accounts, backend, analytics, empty-dot scorecards, or streak punishment.
 
 ## 3 App Screens
-1. **Today (`#app/today`):** Single calm hero card (`Day X of 10`, verse reference, duration, `Begin` button), `Right Now & Seasons`, inline expandable `Browse Days 1–10`, and a de-emphasized collapsible `Quiet rhythm` drawer.
+1. **Today (`#app/today`):** Single calm hero card (`Day X of 10`, verse reference, duration, `Begin` button), `Right Now & Seasons`, inline expandable `Browse Days 1–10`, and a quiet cumulative `"X days in stillness"` line (tapping reveals the local privacy note & device clear button).
 2. **Right Now & Seasons (`#app/right-now`):** Separated by urgency — top triage zone ("Need 3 minutes right now?") with 3 large single-tap cards (Anxiety, Exhaustion, Frustration) launching immediately into audio, followed by a divider and "Pray through a season" with 8 slower-browsing BSB themes.
 3. **Player (`#app/player/<id>`):** Three sequential, uncluttered phases — **Settle** (breathing ring + ambient hymn pad) → **Sit** (single BSB verse center stage + quiet progress/breath strip) → **Respond** (primary one-tap `Amen — rest here` + optional expandable `Write a private line`). Persistent `Ground` escape hatch and a subtle `Session Options` sheet holding remembered duration, breathing pace, hymn volume, voice guide, and Open-Eyes settings.
 

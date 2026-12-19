@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react';
-import { getRollingDateKeys } from '../lib/storage';
+import { useState } from 'react';
 import type { PrayerProgress, PrayerSession } from '../types/prayer';
 
 interface TodayScreenProps {
@@ -24,21 +23,19 @@ export function TodayScreen({
   onClearData,
 }: TodayScreenProps) {
   const [showAllDays, setShowAllDays] = useState(false);
-  const [showRhythm, setShowRhythm] = useState(false);
+  const [showDataOptions, setShowDataOptions] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const completedCount = foundations.filter((s) =>
     progress.completedSessionIds.includes(s.id)
   ).length;
-  const daysPaused = progress.pausedDates.length;
+  const daysInStillness = progress.pausedDates.length;
   const allComplete = completedCount === foundations.length;
 
-  const rolling28 = useMemo(() => getRollingDateKeys(28), []);
-  const pausedSet = useMemo(() => new Set(progress.pausedDates), [progress.pausedDates]);
-  const pausedInLast28 = useMemo(
-    () => rolling28.filter((key) => pausedSet.has(key)).length,
-    [rolling28, pausedSet]
-  );
+  const stillnessLabel =
+    daysInStillness === 1
+      ? '1 day in stillness'
+      : `${daysInStillness} days in stillness`;
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-12 pb-8">
@@ -221,71 +218,30 @@ export function TodayScreen({
               })}
             </ol>
           )}
+        </nav>
 
-          {/* De-emphasized, Expandable Quiet Rhythm Drawer (soft marks, zero guilt) */}
+        {/* Quiet cumulative line only — moves forward gently, never spotlights missed days */}
+        <div className="mt-6 px-3">
           <button
             type="button"
             onClick={() => {
-              setShowRhythm((prev) => !prev);
+              setShowDataOptions((prev) => !prev);
               setConfirmClear(false);
             }}
-            aria-expanded={showRhythm}
-            aria-controls="quiet-rhythm-panel"
-            className="flex min-h-[48px] w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium text-stone-muted transition-colors hover:bg-surface hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            aria-expanded={showDataOptions}
+            className="inline-flex min-h-[48px] items-center gap-2 text-xs font-medium text-stone-muted transition-colors hover:text-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
-            <span>
-              Quiet rhythm{' '}
-              <span className="font-normal">
-                · Days paused: {daysPaused}
-              </span>
-            </span>
-            <svg
-              className={`h-5 w-5 text-stone-muted transition-transform duration-200 ${
-                showRhythm ? 'rotate-180' : ''
-              }`}
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path
-                fillRule="evenodd"
-                d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
-                clipRule="evenodd"
-              />
-            </svg>
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+            <span>{stillnessLabel}</span>
           </button>
 
-          {showRhythm && (
-            <div
-              id="quiet-rhythm-panel"
-              className="rounded-2xl border border-border-warm/80 bg-card/75 px-4 py-4"
-            >
-              <div className="flex items-center justify-between gap-2 text-xs text-stone-muted">
-                <span>Past 28 days</span>
-                <span className="tabular-nums">
-                  {pausedInLast28} {pausedInLast28 === 1 ? 'day' : 'days'} paused
-                </span>
-              </div>
-              {/* Soft low-contrast filled marks rather than empty checkboxes */}
-              <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
-                {rolling28.map((dateKey) => {
-                  const paused = pausedSet.has(dateKey);
-                  return (
-                    <span
-                      key={dateKey}
-                      className={`h-2 w-2 rounded-full ${
-                        paused ? 'bg-sage/85' : 'bg-border-warm/50'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
-              <p className="mt-3 text-xs leading-relaxed text-stone-muted">
-                Sabbath and rest days belong in a faithful rhythm. Pick up calmly whenever you return.
+          {showDataOptions && (
+            <div className="mt-1 rounded-2xl border border-border-warm/80 bg-card/75 px-4 py-3.5">
+              <p className="text-xs leading-relaxed text-stone-muted">
+                Your progress and private prayer notes stay only on this device. Sabbath and rest
+                days belong in a faithful rhythm.
               </p>
-
-              {/* Privacy control for shared devices */}
-              <div className="mt-3 border-t border-border-warm/70 pt-3">
+              <div className="mt-2.5 border-t border-border-warm/70 pt-2.5">
                 {!confirmClear ? (
                   <button
                     type="button"
@@ -310,6 +266,7 @@ export function TodayScreen({
                         onClick={() => {
                           onClearData();
                           setConfirmClear(false);
+                          setShowDataOptions(false);
                         }}
                         className="min-h-[48px] rounded-xl bg-charcoal px-3 text-xs font-medium text-white hover:opacity-90"
                       >
@@ -321,7 +278,7 @@ export function TodayScreen({
               </div>
             </div>
           )}
-        </nav>
+        </div>
       </div>
 
       <footer className="mt-10 flex items-center justify-between gap-4 pt-2 text-xs text-stone-muted">

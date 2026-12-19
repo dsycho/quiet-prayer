@@ -21,12 +21,12 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
    - **Open-Eyes Mode** in the Player with a soft warm focal anchor.
    - Discreet **"Need to ground?"** drawer with a 5-step Open-Eyes Grounding exercise + 988/clinical care note.
    - **"Offer once & rest"** framing, explicit reminders that passing thoughts are not choices, and zero AI absolution/reassurance bots.
-6. **Grace-Based Habit Science**
-   - **Rolling 28-Day Sabbath-Aware Rhythm** paired with `"Days paused"` and gentle checkmarks—zero fragile streak counters or missed-day red badges.
+6. **Grace-Based Progress (No Scorecards)**
+   - Uses a single quiet cumulative line (`"X days in stillness"`) and gentle checkmarks—never fragile streak counters, empty-day dot grids, or missed-day badges.
 
 ## App Screens (EXACTLY 3) + Companion Editorial Website
 - **Editorial Website** (`#` home): Introduces the approach, links directly into Days 1–10, Right Now resets, and Scripture-for-Every-Moment themes.
-- **Screen 1 — Today (`#app`)**: Calm greeting (`"Take five quiet minutes"`), `"Days paused"`, next session card (`Day X of 10`, title, BSB reference, 1-sentence focus, single primary `Start` button), expandable `Browse Days 1–10`, `Right Now & Themes` link, and the Rolling 28-day grace rhythm.
+- **Screen 1 — Today (`#app/today`)**: Calm greeting (`"Take five quiet minutes"`), single hero curriculum card (`Day X of 10`, title, BSB reference, 1-sentence focus, `Begin` button), `Right Now & Seasons`, expandable `Browse Days 1–10`, and a single quiet cumulative `"X days in stillness"` line.
 - **Screen 2 — Right Now & Themes**: Top 3 quick resets (**Anxiety**, **Exhaustion**, **Frustration**) plus **Scripture for Every Moment** playable themes (**Joy**, **Grief**, **Low Seasons**, **Fear**, **Peace**, **Forgiveness**, **Uncertainty**, **Weakness**). Tapping any card opens the Player.
 - **Screen 3 — Player**: Session title & badge, 1-verse BSB Scripture anchor card, 6-breaths/min breathing/progress ring (with Open-Eyes toggle), live cue caption, large Play/Pause button, `3 min` / `5 min` / `10 min` duration toggle, Instrumental Hymn volume slider, `Voice: On/Off`, `Eyes open: On/Off`, `Ground?`, quiet `"Finish & offer closing prayer →"` option, and the Closing Prayer Response screen (`Offer prayer & rest` + optional `Peace / Presence / Connection` check-in).
 

@@ -1,5 +1,12 @@
 import { useState } from 'react';
 import type { DailyDay } from '../lib/dailyVerse';
+import {
+  getSessionLockReason,
+  getTrackLockReason,
+  isSessionUnlocked,
+  isTrackCompleted,
+  isTrackUnlocked,
+} from '../lib/progression';
 import type { DailyMode, PrayerProgress, PrayerSession, PrayerTrack } from '../types/prayer';
 import { DailyVerseCard } from './DailyVerseCard';
 
@@ -28,6 +35,16 @@ const CheckIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
     <path
       fillRule="evenodd"
       d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
+const LockIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+    <path
+      fillRule="evenodd"
+      d="M10 2a4 4 0 0 0-4 4v2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm2.5 6V6a2.5 2.5 0 0 0-5 0v2h5Z"
       clipRule="evenodd"
     />
   </svg>
@@ -99,19 +116,22 @@ export function TodayScreen({
         onRelease={onReleaseDaily}
       />
 
-      {/* 2 — Tracks: guided, for people who want structure */}
+      {/* 2 — Tracks: sequential guided paths */}
       <section aria-labelledby="tracks-heading" className="mt-12">
         <h2 id="tracks-heading" className="font-serif text-2xl font-normal text-charcoal">
           Tracks
         </h2>
         <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
-          Short guided paths that each teach one way to pray. Take them in any order.
+          Short guided paths that each teach one way to pray. Complete each day and track in order
+          to unlock the next.
         </p>
 
         <ul className="mt-4 divide-y divide-border-warm/80 overflow-hidden rounded-2xl border border-border-warm bg-card">
           {tracks.map((track) => {
+            const unlocked = isTrackUnlocked(tracks, track.id, progress.completedSessionIds);
+            const lockReason = getTrackLockReason(tracks, track.id, progress.completedSessionIds);
             const doneCount = track.sessions.filter((s) => isDone(s.id)).length;
-            const finished = doneCount === track.sessions.length;
+            const finished = isTrackCompleted(track, progress.completedSessionIds);
             const started = doneCount > 0 && !finished;
             const next = finished
               ? track.sessions[0]
@@ -119,16 +139,18 @@ export function TodayScreen({
             const open = openTrackId === track.id;
             const panelId = `track-panel-${track.id}`;
 
-            const status = finished
-              ? 'Walked through'
-              : started
-                ? `Next: ${next.title}`
-                : nothingStarted && track.order === 1
-                  ? 'Start here'
-                  : null;
+            const status = !unlocked
+              ? lockReason
+              : finished
+                ? 'Walked through'
+                : started
+                  ? `Next: Day ${next.dayNumber} — ${next.title}`
+                  : nothingStarted && track.order === 1
+                    ? 'Start here'
+                    : 'Unlocked';
 
             return (
-              <li key={track.id}>
+              <li key={track.id} className={!unlocked ? 'bg-paper/45' : ''}>
                 <button
                   type="button"
                   onClick={() => setOpenTrackId(open ? null : track.id)}
@@ -137,7 +159,12 @@ export function TodayScreen({
                   className={`flex min-h-[72px] w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface/60 ${focusRing} focus-visible:-outline-offset-2`}
                 >
                   <div className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-x-2 text-base font-medium text-charcoal">
+                    <span
+                      className={`flex flex-wrap items-center gap-x-2 text-base font-medium ${
+                        unlocked ? 'text-charcoal' : 'text-charcoal/75'
+                      }`}
+                    >
+                      {!unlocked && <LockIcon className="h-4 w-4 text-stone-muted" />}
                       {track.title}
                       {track.eveningSuggested && (
                         <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-medium text-stone-muted">
@@ -149,7 +176,11 @@ export function TodayScreen({
                       {track.tagline}
                     </span>
                     {status && (
-                      <span className="mt-2 flex items-center gap-1 text-xs font-semibold text-sage">
+                      <span
+                        className={`mt-2 flex items-center gap-1 text-xs font-semibold ${
+                          unlocked ? 'text-sage' : 'text-stone-muted'
+                        }`}
+                      >
                         {finished && <CheckIcon className="h-3.5 w-3.5" />}
                         {status}
                       </span>
@@ -174,17 +205,64 @@ export function TodayScreen({
 
                 {open && (
                   <div id={panelId} className="px-4 pb-4">
-                    <button
-                      type="button"
-                      onClick={() => onStartSession(next)}
-                      className={`flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark ${focusRing}`}
-                    >
-                      {started ? 'Continue' : finished ? 'Begin again' : 'Begin'}
-                    </button>
+                    {unlocked ? (
+                      <button
+                        type="button"
+                        onClick={() => onStartSession(next)}
+                        className={`flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark ${focusRing}`}
+                      >
+                        {started
+                          ? `Continue · Day ${next.dayNumber}`
+                          : finished
+                            ? 'Begin again'
+                            : 'Begin Day 1'}
+                      </button>
+                    ) : (
+                      <p className="rounded-xl border border-border-warm/80 bg-surface/60 px-3.5 py-2.5 text-xs text-stone-muted">
+                        {lockReason} to unlock this track.
+                      </p>
+                    )}
+
                     <ol className="mt-3 space-y-0.5" aria-label={`${track.title} days`}>
                       {track.sessions.map((session) => {
                         const done = isDone(session.id);
-                        const isNext = !finished && session.id === next.id;
+                        const dayUnlocked = isSessionUnlocked(
+                          tracks,
+                          session,
+                          progress.completedSessionIds
+                        );
+                        const dayLockReason = getSessionLockReason(
+                          tracks,
+                          session,
+                          progress.completedSessionIds
+                        );
+                        const isNext = unlocked && !finished && session.id === next.id;
+
+                        if (!dayUnlocked) {
+                          return (
+                            <li
+                              key={session.id}
+                              className="flex min-h-[48px] items-center gap-3 rounded-xl px-2 py-2 opacity-65"
+                            >
+                              <span
+                                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted"
+                                aria-label="Locked"
+                              >
+                                <LockIcon className="h-3.5 w-3.5" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium text-charcoal/80">
+                                  Day {session.dayNumber}: {session.title}
+                                </span>
+                                <span className="block text-xs text-stone-muted">
+                                  {session.scripture.reference}
+                                  {dayLockReason ? ` · ${dayLockReason}` : ''}
+                                </span>
+                              </span>
+                            </li>
+                          );
+                        }
+
                         return (
                           <li key={session.id}>
                             <button
@@ -206,7 +284,7 @@ export function TodayScreen({
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium text-charcoal">
-                                  {session.title}
+                                  Day {session.dayNumber}: {session.title}
                                 </span>
                                 <span className="block text-xs text-stone-muted">
                                   {session.scripture.reference}

@@ -11,11 +11,13 @@ A minimal, calm, progressive Christian prayer web app prototype and companion ed
    - Single-verse anchor across Foundations, Breath Prayer, Ignatian Examen, Practicing Silence, Right Now, Today's verse, and Scripture for every moment (short passages of up to four verses where the thought needs them)—with one explicit **full-passage exception** for **Track 3: Lectio Divina (Psalm 23:1–6)**.
    - Never invent Bible quotes or copy copyrighted translations.
 
-## Five Progressive Tracks (Suggested Order, Never Locked)
+## Five Progressive Tracks (Sequential Unlock in Order)
+- Days inside each track unlock sequentially as the previous day is completed; Tracks 2–5 unlock once the previous track is finished.
+- **Today's verse**, **Right Now** 3-minute resets, and all **19 Scripture-for-every-moment themes (135 BSB verses)** stay always open for immediate pastoral care.
 1. **Track 1 — Foundations** (10 days, 5 min default): Core quiet prayer rhythm.
 2. **Track 2 — Breath Prayer** (7 days, 5 min default): Two-part Scripture phrases synced to inhale/exhale on the breathing ring (Day 7 lets users pick their own phrase from the week).
 3. **Track 3 — Lectio Divina** (7 days, 5 min default): Slow reading, reflection, response, and rest with full Psalm 23 all week (Day 4 dark valley explicitly suggests Eyes-open mode & Ground).
-4. **Track 4 — Ignatian Examen** (7 days, 5 min default, suggested after 6 p.m.): Mercy-first evening review with "hand one moment over, once" and "offer once and rest" guardrails.
+4. **Track 4 — Ignatian Examen** (7 days, 5 min default, evening): Mercy-first evening review with "hand one moment over, once" and "offer once and rest" guardrails.
 5. **Track 5 — Practicing Silence** (7 days, 10 min default): One gentle prayer word (Jesus, Abba, Peace) with a soft midpoint chime and Day 1 trauma-informed unloading note.
 2. **Spoken Voice Guide + Soft Instrumental Hymn**
    - Uses the browser Web Speech API (`src/lib/voiceGuide.ts`) to speak each `"voice"` cue calmly (with drop-in support for recorded `audioSrc` MP3s later), toggleable On/Off.

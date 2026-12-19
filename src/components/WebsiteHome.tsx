@@ -1,10 +1,19 @@
+import { useState } from 'react';
 import { MOMENT_GROUPS, MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
+import {
+  getSessionLockReason,
+  getTrackLockReason,
+  isSessionUnlocked,
+  isTrackCompleted,
+  isTrackUnlocked,
+} from '../lib/progression';
 import type { PrayerSession, PrayerTrack } from '../types/prayer';
 
 interface WebsiteHomeProps {
   courseTitle: string;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
+  completedSessionIds: string[];
   completedCount: number;
   onOpenApp: () => void;
   onStartSession: (session: PrayerSession) => void;
@@ -18,8 +27,8 @@ const PRINCIPLES = [
     body: 'Every session moves gently from Settle to Sit to Respond—anchoring your attention in verbatim public-domain Berean Standard Bible (BSB) Scripture with spoken guidance and a soft chapel hymn pad.',
   },
   {
-    title: 'Five progressive prayer paths',
-    body: 'Begin with ten Foundations days, then grow gently through Breath Prayer, Lectio Divina (Psalm 23), Evening Ignatian Examen, and Practicing Silence—suggested in order, never locked.',
+    title: 'Five progressive prayer paths, walked in order',
+    body: 'Begin with ten Foundations days, then unlock Breath Prayer, Lectio Divina (Psalm 23), Evening Ignatian Examen, and Practicing Silence one step at a time—while Today’s verse and Scripture for every moment are always open.',
   },
   {
     title: 'Trauma-informed & gentle on anxious consciences',
@@ -31,17 +40,48 @@ const PRINCIPLES = [
   },
 ];
 
+const LockIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
+  <svg
+    className={className}
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      d="M10 2a4 4 0 0 0-4 4v2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4Zm2.5 6V6a2.5 2.5 0 0 0-5 0v2h5Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
+const CheckIcon = ({ className = 'h-3.5 w-3.5' }: { className?: string }) => (
+  <svg
+    className={className}
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path
+      fillRule="evenodd"
+      d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.2 7.25a1 1 0 0 1-1.42 0l-3.3-3.32a1 1 0 1 1 1.42-1.41l2.59 2.606 6.49-6.535a1 1 0 0 1 1.414-.005Z"
+      clipRule="evenodd"
+    />
+  </svg>
+);
+
 export function WebsiteHome({
   courseTitle,
   tracks,
   rightNow,
+  completedSessionIds,
   completedCount,
   onOpenApp,
   onStartSession,
   onOpenTrack,
   onOpenMoment,
 }: WebsiteHomeProps) {
-  const foundations = tracks[0]?.sessions ?? [];
+  const [expandedTrackId, setExpandedTrackId] = useState<string | null>(null);
 
   return (
     <div className="min-h-dvh bg-paper text-charcoal">
@@ -137,8 +177,8 @@ export function WebsiteHome({
             </h2>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-stone-muted">
               Most prayer and mindfulness apps overwhelm beginners with sprawling catalogs or
-              fragile streaks. This prototype stays intentionally small—three calm screens shaped
-              by Scripture, physiology, and trauma-informed guardrails.
+              fragile streaks. This prototype stays intentionally small—shaped by Scripture,
+              physiology, and trauma-informed guardrails.
             </p>
 
             <div className="mt-10 grid gap-5 sm:grid-cols-2">
@@ -159,20 +199,20 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* 5 Progressive Tracks */}
+        {/* 5 Progressive Tracks — Click any track to inspect its contents */}
         <section id="tracks" className="border-t border-border-warm/80 py-16 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
                 <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-                  Suggested order · never locked
+                  Walk in order · one day unlocks the next
                 </p>
                 <h2 className="mt-3 font-serif text-3xl leading-snug font-normal text-charcoal">
                   Five paths into quiet prayer
                 </h2>
                 <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-                  Walk through each track at your own pace—every session scales to 3, 5, or 10
-                  minutes and opens with a single calm focal point.
+                  Select any track below to preview its days and Scripture passages. Each day and
+                  track unlocks in order as you complete the one before it.
                 </p>
               </div>
               <button
@@ -184,70 +224,188 @@ export function WebsiteHome({
               </button>
             </div>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-              {tracks.map((track) => (
-                <button
-                  key={track.id}
-                  type="button"
-                  onClick={() => onOpenTrack(track)}
-                  className="flex min-h-[124px] flex-col justify-between rounded-2xl border border-border-warm bg-card p-5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
-                >
-                  <div className="flex w-full items-center justify-between gap-2">
-                    <span className="text-xs font-semibold tracking-wider uppercase text-sage">
-                      Track {track.order}
-                      {track.eveningSuggested ? ' · Evening' : ''}
-                    </span>
-                    <span className="text-xs font-medium text-stone-muted">
-                      {track.sessions.length} days · {track.defaultDurationMin} min
-                    </span>
-                  </div>
-                  <h3 className="mt-2 font-serif text-xl font-normal text-charcoal">
-                    {track.title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
-                    {track.tagline}
-                  </p>
-                </button>
-              ))}
-            </div>
+            <div className="mt-8 space-y-3">
+              {tracks.map((track) => {
+                const unlocked = isTrackUnlocked(tracks, track.id, completedSessionIds);
+                const finished = isTrackCompleted(track, completedSessionIds);
+                const lockReason = getTrackLockReason(tracks, track.id, completedSessionIds);
+                const doneCount = track.sessions.filter((s) =>
+                  completedSessionIds.includes(s.id)
+                ).length;
+                const isExpanded = expandedTrackId === track.id;
+                const panelId = `site-track-panel-${track.id}`;
 
-            {/* Track 1 Foundations preview */}
-            <div className="mt-12">
-              <p className="text-xs font-semibold tracking-widest uppercase text-stone-muted">
-                Track 1 · {courseTitle}
-              </p>
-              <ol className="mt-4 grid gap-3 sm:grid-cols-2">
-                {foundations.map((session) => (
-                  <li key={session.id}>
+                return (
+                  <div
+                    key={track.id}
+                    className={`overflow-hidden rounded-2xl border bg-card transition-colors ${
+                      unlocked ? 'border-border-warm' : 'border-border-warm/70 bg-card/70'
+                    }`}
+                  >
                     <button
                       type="button"
-                      onClick={() => onStartSession(session)}
-                      className="flex min-h-[84px] w-full flex-col justify-between rounded-2xl border border-border-warm bg-card p-4 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                      onClick={() => setExpandedTrackId(isExpanded ? null : track.id)}
+                      aria-expanded={isExpanded}
+                      aria-controls={panelId}
+                      className="flex min-h-[88px] w-full items-start justify-between gap-4 p-5 text-left transition-colors hover:bg-surface/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sage"
                     >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-xs font-semibold tracking-wider uppercase text-sage">
-                          Day {session.dayNumber}
-                        </span>
-                        <span className="text-xs font-medium text-stone-muted">
-                          {session.scripture.reference}
-                        </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                          <span
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase ${
+                              unlocked ? 'text-sage' : 'text-stone-muted'
+                            }`}
+                          >
+                            {!unlocked && <LockIcon />}
+                            {finished && <CheckIcon />}
+                            Track {track.order}
+                            {track.eveningSuggested ? ' · Evening' : ''}
+                          </span>
+                          <span className="text-xs text-stone-muted">
+                            {track.sessions.length} days · {track.defaultDurationMin} min
+                          </span>
+                          {lockReason && (
+                            <span className="rounded-full bg-surface px-2.5 py-0.5 text-[11px] font-medium text-stone-muted">
+                              {lockReason}
+                            </span>
+                          )}
+                          {unlocked && doneCount > 0 && !finished && (
+                            <span className="text-xs font-medium text-sage">
+                              {doneCount} of {track.sessions.length} done
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="mt-1.5 font-serif text-xl font-normal text-charcoal">
+                          {track.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-relaxed text-stone-muted">
+                          {track.tagline}
+                        </p>
                       </div>
-                      <h3 className="mt-1.5 font-serif text-lg font-normal text-charcoal">
-                        {session.title}
-                      </h3>
-                      <p className="mt-1 text-sm leading-relaxed text-stone-muted">
-                        {session.focus}
-                      </p>
+                      <span className="flex shrink-0 items-center gap-1 pt-1 text-xs font-medium text-stone-muted">
+                        {isExpanded ? 'Hide days' : 'View days'}
+                        <svg
+                          className={`h-5 w-5 transition-transform duration-200 ${
+                            isExpanded ? 'rotate-180' : ''
+                          }`}
+                          viewBox="0 0 20 20"
+                          fill="currentColor"
+                          aria-hidden="true"
+                        >
+                          <path
+                            fillRule="evenodd"
+                            d="M5.22 7.72a.75.75 0 0 1 1.06 0L10 11.44l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.78a.75.75 0 0 1 0-1.06Z"
+                            clipRule="evenodd"
+                          />
+                        </svg>
+                      </span>
                     </button>
-                  </li>
-                ))}
-              </ol>
+
+                    {isExpanded && (
+                      <div
+                        id={panelId}
+                        className="border-t border-border-warm/70 bg-paper/55 px-5 pt-4 pb-5"
+                      >
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-xs text-stone-muted">
+                            {unlocked
+                              ? 'Days unlock in order as you complete each session.'
+                              : `${lockReason} to unlock this track.`}
+                          </p>
+                          {unlocked && (
+                            <button
+                              type="button"
+                              onClick={() => onOpenTrack(track)}
+                              className="inline-flex min-h-[48px] items-center justify-center rounded-xl bg-sage px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                            >
+                              {doneCount > 0 && !finished
+                                ? `Continue ${track.shortTitle}`
+                                : finished
+                                  ? `Revisit ${track.shortTitle}`
+                                  : `Begin ${track.shortTitle}`}
+                            </button>
+                          )}
+                        </div>
+
+                        <ol className="grid gap-2.5 sm:grid-cols-2">
+                          {track.sessions.map((session) => {
+                            const sessionUnlocked = isSessionUnlocked(
+                              tracks,
+                              session,
+                              completedSessionIds
+                            );
+                            const sessionDone = completedSessionIds.includes(session.id);
+                            const reason = getSessionLockReason(
+                              tracks,
+                              session,
+                              completedSessionIds
+                            );
+
+                            if (!sessionUnlocked) {
+                              return (
+                                <li
+                                  key={session.id}
+                                  className="flex min-h-[76px] flex-col justify-between rounded-xl border border-border-warm/60 bg-surface/45 p-3.5 text-left opacity-75"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-muted">
+                                      <LockIcon className="h-3.5 w-3.5" />
+                                      Day {session.dayNumber}
+                                    </span>
+                                    <span className="text-xs text-stone-muted">
+                                      {session.scripture.reference}
+                                    </span>
+                                  </div>
+                                  <span className="mt-1 font-serif text-base text-charcoal/80">
+                                    {session.title}
+                                  </span>
+                                  {reason && (
+                                    <span className="mt-0.5 text-[11px] text-stone-muted">
+                                      {reason}
+                                    </span>
+                                  )}
+                                </li>
+                              );
+                            }
+
+                            return (
+                              <li key={session.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => onStartSession(session)}
+                                  className="flex min-h-[76px] w-full flex-col justify-between rounded-xl border border-border-warm bg-card p-3.5 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+                                >
+                                  <div className="flex w-full items-center justify-between gap-2">
+                                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider uppercase text-sage">
+                                      {sessionDone && <CheckIcon />}
+                                      Day {session.dayNumber}
+                                    </span>
+                                    <span className="text-xs font-medium text-stone-muted">
+                                      {session.scripture.reference}
+                                    </span>
+                                  </div>
+                                  <span className="mt-1 font-serif text-base text-charcoal">
+                                    {session.title}
+                                  </span>
+                                  <span className="mt-0.5 text-xs leading-relaxed text-stone-muted">
+                                    {session.focus}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ol>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
             {/* 3 Right Now Resets */}
             <div className="mt-12">
               <p className="text-xs font-semibold tracking-widest uppercase text-stone-muted">
-                Right Now · 3-minute immediate resets
+                Right Now · 3-minute immediate resets (always open)
               </p>
               <div className="mt-4 grid gap-4 sm:grid-cols-3">
                 {rightNow.map((session) => (
@@ -275,14 +433,14 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* Scripture for Every Moment: themes in four groups, each opening a page of verses */}
+        {/* Scripture for Every Moment: 19 themes & 135 BSB verses in four groups */}
         <section
           id="themes"
           className="border-t border-border-warm/80 bg-card/55 py-16 sm:py-20"
         >
           <div className="mx-auto max-w-4xl px-6">
             <p className="text-xs font-semibold tracking-widest uppercase text-sage">
-              Scripture for every moment
+              Scripture for every moment · always open
             </p>
             <h2 className="mt-3 max-w-2xl font-serif text-3xl leading-snug font-normal text-charcoal">
               Pray what you&rsquo;re carrying.
@@ -303,7 +461,10 @@ export function WebsiteHome({
                   >
                     {group.title}
                   </h3>
-                  <ul aria-labelledby={`site-moment-group-${group.id}`} className="mt-2 divide-y divide-border-warm/70">
+                  <ul
+                    aria-labelledby={`site-moment-group-${group.id}`}
+                    className="mt-2 divide-y divide-border-warm/70"
+                  >
                     {group.themes.map((theme) => (
                       <li key={theme.id}>
                         <button
@@ -340,8 +501,9 @@ export function WebsiteHome({
                 Ready for five quiet minutes?
               </h2>
               <p className="mt-3 max-w-xl text-base leading-relaxed text-stone-muted">
-                Begin Track 1 or pick any path right in your browser—complete with a spoken guide,
-                ambient hymn pad, selectable breathing rhythms, and private closing prayer.
+                Begin Day 1 or pray Today&rsquo;s verse right in your browser—complete with a
+                spoken guide, ambient hymn pad, selectable breathing rhythms, and private closing
+                prayer.
               </p>
 
               <div className="mt-6">

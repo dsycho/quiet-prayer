@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import sessionsJson from './data/sessions.json';
 import { PlayerScreen } from './components/PlayerScreen';
 import { RightNowScreen } from './components/RightNowScreen';
 import { TodayScreen } from './components/TodayScreen';
 import { WebsiteHome } from './components/WebsiteHome';
+import { startSessionPlaybackInGesture } from './lib/sessionMedia';
 import {
   clearAllProgress,
   loadProgress,
@@ -39,9 +40,19 @@ type AppRoute =
   | { view: 'app'; screen: 'right-now' }
   | { view: 'app'; screen: 'player'; session: PrayerSession };
 
+interface RouteHistoryState {
+  from?: string;
+}
+
+function normalizeHash(rawHash: string): string {
+  return rawHash === '#' ? '' : rawHash;
+}
+
 function parseHashRoute(rawHash: string): AppRoute {
   const hash = rawHash.replace(/^#/, '');
-  if (!hash || (!hash.startsWith('app') && hash !== 'app')) {
+  // Only treat exact "app" or "app/..." as app routes so website anchors like #approach stay on the website
+  const isAppHash = hash === 'app' || hash.startsWith('app/');
+  if (!isAppHash) {
     return { view: 'website' };
   }
   if (hash === 'app' || hash === 'app/' || hash === 'app/today') {
@@ -79,7 +90,10 @@ export default function App() {
     return 'today';
   });
   const [progress, setProgress] = useState<PrayerProgress>(() => loadProgress());
-  const [autoStartPlayer, setAutoStartPlayer] = useState(false);
+  const [prestartState, setPrestartState] = useState<{
+    prestarted: boolean;
+    spokenCueIndex: number | null;
+  }>({ prestarted: false, spokenCueIndex: null });
   const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(() => {
     const initial =
       typeof window === 'undefined' ? { view: 'website' as const } : parseHashRoute(window.location.hash);
@@ -91,65 +105,81 @@ export default function App() {
     return loadProgress().preferredDurationMin;
   });
 
-  // Track in-app hash history so tapping the header Back button pops cleanly
-  // without creating duplicate history loops for the phone's hardware Back button.
-  const historyStackRef = useRef<string[]>([]);
+  const syncRouteFromLocation = useCallback((isPopOrHashNav = false) => {
+    if (typeof window === 'undefined') return;
+    const nextRoute = parseHashRoute(window.location.hash);
 
-  // Normalize bare #app into #app/today in-place so Back works predictably
+    if (isPopOrHashNav) {
+      // Never auto-start audio when returning via browser Back/Forward
+      setPrestartState({ prestarted: false, spokenCueIndex: null });
+    }
+
+    if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
+      setReturnScreen(nextRoute.session.category === 'foundation' ? 'today' : 'right-now');
+      setPlayerDuration((prev) =>
+        nextRoute.session.category === 'foundation'
+          ? prev
+          : nextRoute.session.defaultDurationMin
+      );
+    }
+
+    setRoute(nextRoute);
+    if (nextRoute.view === 'app') {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, []);
+
+  // Normalize bare #app into #app/today in-place while preserving any existing state
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (window.location.hash === '#app' || window.location.hash === '#app/') {
-      window.history.replaceState(null, '', '#app/today');
+      window.history.replaceState(window.history.state, '', '#app/today');
     }
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => {
-      const nextHash = window.location.hash;
-      const nextRoute = parseHashRoute(nextHash);
-
-      // Sync our lightweight stack if user navigated via browser/phone Back
-      const stack = historyStackRef.current;
-      if (stack.length > 0 && stack[stack.length - 1] === nextHash) {
-        stack.pop();
-      }
-
-      if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
-        setReturnScreen(nextRoute.session.category === 'foundation' ? 'today' : 'right-now');
-        setPlayerDuration((prev) =>
-          nextRoute.session.category === 'foundation'
-            ? prev
-            : nextRoute.session.defaultDurationMin
-        );
-      }
-
-      setRoute(nextRoute);
-      if (nextRoute.view === 'app') {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }
+    const onNav = () => syncRouteFromLocation(true);
+    window.addEventListener('popstate', onNav);
+    window.addEventListener('hashchange', onNav);
+    return () => {
+      window.removeEventListener('popstate', onNav);
+      window.removeEventListener('hashchange', onNav);
     };
+  }, [syncRouteFromLocation]);
 
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  const pushRoute = useCallback(
+    (targetHash: string) => {
+      if (typeof window === 'undefined') return;
+      const from = normalizeHash(window.location.hash);
+      const next = normalizeHash(targetHash);
+      if (from === next) return;
+      const url = next || window.location.pathname + window.location.search;
+      window.history.pushState({ from } satisfies RouteHistoryState, '', url);
+      syncRouteFromLocation(false);
+    },
+    [syncRouteFromLocation]
+  );
 
-  const pushHash = useCallback((targetHash: string) => {
-    if (typeof window === 'undefined') return;
-    const currentHash = window.location.hash;
-    if (currentHash === targetHash) return;
-    historyStackRef.current.push(currentHash);
-    window.location.hash = targetHash;
-  }, []);
+  const navigateBackTo = useCallback(
+    (targetHash: string) => {
+      if (typeof window === 'undefined') return;
+      const target = normalizeHash(targetHash);
+      const state = window.history.state as RouteHistoryState | null;
 
-  const navigateBackTo = useCallback((fallbackHash: string) => {
-    if (typeof window === 'undefined') return;
-    const stack = historyStackRef.current;
-    if (stack.length > 0 && stack[stack.length - 1] === fallbackHash) {
-      window.history.back();
-      return;
-    }
-    window.location.hash = fallbackHash;
-  }, []);
+      if (state && typeof state.from === 'string' && normalizeHash(state.from) === target) {
+        window.history.back();
+        return;
+      }
+
+      // Preserve the ancestor `from` when replacing sideways (e.g. Website -> Day 3 -> Today -> About -> Website)
+      const nextState: RouteHistoryState =
+        target === '' ? {} : state?.from !== undefined ? { from: state.from } : {};
+      const url = target || window.location.pathname + window.location.search;
+      window.history.replaceState(nextState, '', url);
+      syncRouteFromLocation(true);
+    },
+    [syncRouteFromLocation]
+  );
 
   const nextFoundationSession = useMemo(() => {
     const firstIncomplete = catalog.foundations.find(
@@ -167,31 +197,37 @@ export default function App() {
   const handleOpenFoundation = useCallback(
     (session: PrayerSession) => {
       setReturnScreen('today');
-      setAutoStartPlayer(false);
+      setPrestartState({ prestarted: false, spokenCueIndex: null });
       setPlayerDuration(progress.preferredDurationMin);
-      pushHash(getHashForScreen('player', session.id));
+      pushRoute(getHashForScreen('player', session.id));
     },
-    [progress.preferredDurationMin, pushHash]
+    [progress.preferredDurationMin, pushRoute]
   );
 
+  // Start audio & voice synchronously inside the tap gesture so iOS Safari plays immediately
   const handleOpenUrgentReset = useCallback(
     (session: PrayerSession) => {
+      const spokenCueIndex = startSessionPlaybackInGesture(
+        session,
+        progress.ambientVolume,
+        progress.voiceGuideEnabled
+      );
       setReturnScreen('right-now');
-      setAutoStartPlayer(true);
+      setPrestartState({ prestarted: true, spokenCueIndex });
       setPlayerDuration(3);
-      pushHash(getHashForScreen('player', session.id));
+      pushRoute(getHashForScreen('player', session.id));
     },
-    [pushHash]
+    [progress.ambientVolume, progress.voiceGuideEnabled, pushRoute]
   );
 
   const handleOpenSeasonTheme = useCallback(
     (session: PrayerSession) => {
       setReturnScreen('right-now');
-      setAutoStartPlayer(false);
+      setPrestartState({ prestarted: false, spokenCueIndex: null });
       setPlayerDuration(session.defaultDurationMin);
-      pushHash(getHashForScreen('player', session.id));
+      pushRoute(getHashForScreen('player', session.id));
     },
-    [pushHash]
+    [pushRoute]
   );
 
   const handleOpenSessionFromWebsite = useCallback(
@@ -255,7 +291,7 @@ export default function App() {
         rightNow={catalog.rightNow}
         themes={catalog.themes}
         completedCount={completedFoundationCount}
-        onOpenApp={() => pushHash('#app/today')}
+        onOpenApp={() => pushRoute('#app/today')}
         onStartSession={handleOpenSessionFromWebsite}
       />
     );
@@ -282,7 +318,8 @@ export default function App() {
         session={activeSession}
         totalFoundationDays={catalog.foundations.length}
         initialDurationMin={playerDuration}
-        autoStart={autoStartPlayer}
+        prestartedInGesture={prestartState.prestarted}
+        prestartedSpokenCueIndex={prestartState.spokenCueIndex}
         ambientVolume={progress.ambientVolume}
         openEyesMode={progress.openEyesMode}
         voiceGuideEnabled={progress.voiceGuideEnabled}
@@ -291,7 +328,7 @@ export default function App() {
         savedCheckIn={progress.checkIns[activeSession.id]}
         backLabel={returnScreen === 'right-now' ? 'Right Now' : 'Today'}
         onBack={() => {
-          setAutoStartPlayer(false);
+          setPrestartState({ prestarted: false, spokenCueIndex: null });
           navigateBackTo(returnScreen === 'right-now' ? '#app/right-now' : '#app/today');
         }}
         onChangeDuration={handleChangeDuration}
@@ -313,7 +350,7 @@ export default function App() {
       nextSession={nextFoundationSession}
       progress={progress}
       onStartSession={handleOpenFoundation}
-      onOpenRightNow={() => pushHash('#app/right-now')}
+      onOpenRightNow={() => pushRoute('#app/right-now')}
       onOpenWebsite={() => navigateBackTo('')}
       onClearData={handleClearData}
     />

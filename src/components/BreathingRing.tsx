@@ -12,6 +12,7 @@ interface BreathingRingProps {
   openEyesMode: boolean;
   breathingPattern: BreathingPatternId;
   cueKind: 'voice' | 'silence' | 'bell' | 'idle';
+  size?: number;
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -40,11 +41,12 @@ export function BreathingRing({
   openEyesMode,
   breathingPattern,
   cueKind,
+  size = 204,
 }: BreathingRingProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
 
-  const size = 204;
-  const strokeWidth = 5;
+  const isCompact = size <= 160;
+  const strokeWidth = isCompact ? 4 : 5;
   const radius = (size - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * radius;
   const clamped = Math.max(0, Math.min(1, progress));
@@ -77,7 +79,9 @@ export function BreathingRing({
     ? ''
     : openEyesMode
       ? `Eyes open · ${patternDef.shortLabel}`
-      : `${patternDef.shortLabel} (${patternDef.subLabel})`;
+      : isCompact
+        ? patternDef.shortLabel
+        : `${patternDef.shortLabel} (${patternDef.subLabel})`;
 
   return (
     <div
@@ -105,7 +109,7 @@ export function BreathingRing({
         <circle
           cx={size / 2}
           cy={size / 2}
-          r={radius - 16}
+          r={Math.max(10, radius - (isCompact ? 12 : 16))}
           fill={openEyesMode ? 'url(#openEyesGlow)' : '#E5ECE5'}
           style={{
             transform: `scale(${activeScale.toFixed(4)})`,
@@ -122,7 +126,7 @@ export function BreathingRing({
           <circle
             cx={size / 2}
             cy={size / 2}
-            r={radius - 30}
+            r={Math.max(8, radius - (isCompact ? 22 : 30))}
             fill="none"
             stroke="#C9B99B"
             strokeWidth={1.5}
@@ -157,14 +161,26 @@ export function BreathingRing({
       </svg>
 
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="text-3xl font-normal tracking-tight text-charcoal tabular-nums">
+        <span
+          className={`${
+            isCompact ? 'text-xl' : 'text-3xl'
+          } font-normal tracking-tight text-charcoal tabular-nums`}
+        >
           {formatTime(remainingSec)}
         </span>
-        <span className="mt-1 text-xs font-semibold tracking-widest uppercase text-sage tabular-nums">
+        <span
+          className={`mt-0.5 ${
+            isCompact ? 'text-[10px]' : 'text-xs'
+          } font-semibold tracking-widest uppercase text-sage tabular-nums`}
+        >
           {statusText}
         </span>
         {subText && (
-          <span className="mt-1 text-[11px] font-medium text-stone-muted">
+          <span
+            className={`mt-0.5 ${
+              isCompact ? 'text-[10px]' : 'text-[11px]'
+            } font-medium text-stone-muted`}
+          >
             {subText}
           </span>
         )}

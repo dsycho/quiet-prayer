@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { QuietAudioEngine } from '../lib/audioEngine';
-import { getBreathingPattern, getBreathingState } from '../lib/breathing';
-import { buildScheduledTimeline, formatTime, getActiveCueAtTime } from '../lib/timeline';
-import { QuietVoiceGuide, type VoiceOption } from '../lib/voiceGuide';
+import { getBreathingPattern } from '../lib/breathing';
+import { getSharedAudioEngine, getSharedVoiceGuide } from '../lib/sessionMedia';
+import { buildScheduledTimeline, getActiveCueAtTime } from '../lib/timeline';
+import type { VoiceOption } from '../lib/voiceGuide';
 import { ScreenWakeLock } from '../lib/wakeLock';
 import type {
   BreathingPatternId,
@@ -18,7 +18,9 @@ interface PlayerScreenProps {
   session: PrayerSession;
   totalFoundationDays: number;
   initialDurationMin: DurationMinutes;
-  autoStart?: boolean;
+  /** True when playback was already started synchronously inside the card's click handler (iOS safe) */
+  prestartedInGesture?: boolean;
+  prestartedSpokenCueIndex?: number | null;
   ambientVolume: number;
   openEyesMode: boolean;
   voiceGuideEnabled: boolean;
@@ -49,7 +51,8 @@ export function PlayerScreen({
   session,
   totalFoundationDays,
   initialDurationMin,
-  autoStart = false,
+  prestartedInGesture = false,
+  prestartedSpokenCueIndex = null,
   ambientVolume,
   openEyesMode,
   voiceGuideEnabled,
@@ -69,7 +72,7 @@ export function PlayerScreen({
 }: PlayerScreenProps) {
   const [durationMin, setDurationMin] = useState<DurationMinutes>(initialDurationMin);
   const [elapsedSec, setElapsedSec] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(prestartedInGesture);
   const [isResponding, setIsResponding] = useState(false);
   const [showWriteBox, setShowWriteBox] = useState(Boolean(savedReflection));
   const [prayerText, setPrayerText] = useState(savedReflection);
@@ -80,11 +83,13 @@ export function PlayerScreen({
   const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
   const [selectedVoiceName, setSelectedVoiceName] = useState('');
 
-  const audioRef = useRef<QuietAudioEngine | null>(null);
-  const voiceRef = useRef<QuietVoiceGuide | null>(null);
+  const audioRef = useRef(getSharedAudioEngine());
+  const voiceRef = useRef(getSharedVoiceGuide());
   const wakeLockRef = useRef<ScreenWakeLock | null>(null);
   const bellRungIndexRef = useRef<number | null>(null);
-  const spokenCueIndexRef = useRef<number | null>(null);
+  const spokenCueIndexRef = useRef<number | null>(
+    prestartedInGesture ? prestartedSpokenCueIndex : null
+  );
   const completedRef = useRef(false);
 
   const timeline = useMemo(
@@ -92,53 +97,43 @@ export function PlayerScreen({
     [session.cues, durationMin]
   );
 
-  // Initialize and dispose audio, voice, and Wake Lock per player mount
+  // Attach to shared audio/voice controllers and manage Wake Lock for this mount
   useEffect(() => {
-    const engine = new QuietAudioEngine();
-    const voice = new QuietVoiceGuide(voiceGuideEnabled, (options, activeName) => {
-      setVoiceOptions(options);
-      setSelectedVoiceName(activeName);
-    });
+    const audio = getSharedAudioEngine();
+    const voice = getSharedVoiceGuide();
     const wakeLock = new ScreenWakeLock();
-    audioRef.current = engine;
+
+    audioRef.current = audio;
     voiceRef.current = voice;
     wakeLockRef.current = wakeLock;
 
-    // Immediate zero-setup launch for 3-minute Right Now triage cards
-    if (autoStart) {
-      setIsPlaying(true);
-      engine.startHymn(ambientVolume);
-      const firstCue = timeline.items[0];
-      if (firstCue && firstCue.cue.type === 'voice' && voiceGuideEnabled) {
-        spokenCueIndexRef.current = firstCue.index;
-        voice.speak(firstCue.cue.text, firstCue.cue.audioSrc, {
-          onStart: () => engine.setDucked(true),
-          onEnd: () => engine.setDucked(false),
-        });
-      }
-    }
+    voice.setEnabled(voiceGuideEnabled);
+    voice.setOnVoicesUpdated((options, activeName) => {
+      setVoiceOptions(options);
+      setSelectedVoiceName(activeName);
+    });
 
     return () => {
       wakeLock.dispose();
-      voice.dispose();
-      engine.dispose();
+      voice.setOnVoicesUpdated(undefined);
+      voice.stop();
+      audio.setDucked(false);
+      audio.pauseHymn();
       wakeLockRef.current = null;
-      voiceRef.current = null;
-      audioRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Sync hymn volume slider immediately
   useEffect(() => {
-    audioRef.current?.setHymnVolume(ambientVolume);
+    audioRef.current.setHymnVolume(ambientVolume);
   }, [ambientVolume]);
 
   // Sync voice toggle immediately
   useEffect(() => {
-    voiceRef.current?.setEnabled(voiceGuideEnabled);
+    voiceRef.current.setEnabled(voiceGuideEnabled);
     if (!voiceGuideEnabled) {
-      audioRef.current?.setDucked(false);
+      audioRef.current.setDucked(false);
     }
   }, [voiceGuideEnabled]);
 
@@ -189,9 +184,9 @@ export function PlayerScreen({
   const speakCueNow = (index: number, text: string, audioSrc: string | null) => {
     if (!voiceGuideEnabled) return;
     spokenCueIndexRef.current = index;
-    voiceRef.current?.speak(text, audioSrc, {
-      onStart: () => audioRef.current?.setDucked(true),
-      onEnd: () => audioRef.current?.setDucked(false),
+    voiceRef.current.speak(text, audioSrc, {
+      onStart: () => audioRef.current.setDucked(true),
+      onEnd: () => audioRef.current.setDucked(false),
     });
   };
 
@@ -211,8 +206,8 @@ export function PlayerScreen({
       bellRungIndexRef.current !== activeCue.index
     ) {
       bellRungIndexRef.current = activeCue.index;
-      audioRef.current?.setDucked(false);
-      audioRef.current?.playChime();
+      audioRef.current.setDucked(false);
+      audioRef.current.playChime();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, activeCue, voiceGuideEnabled, isResponding]);
@@ -223,11 +218,11 @@ export function PlayerScreen({
       completedRef.current = true;
       setIsPlaying(false);
       setIsResponding(true);
-      voiceRef.current?.stop();
-      audioRef.current?.setDucked(false);
-      audioRef.current?.pauseHymn();
+      voiceRef.current.stop();
+      audioRef.current.setDucked(false);
+      audioRef.current.pauseHymn();
       if (bellRungIndexRef.current === null) {
-        audioRef.current?.playChime();
+        audioRef.current.playChime();
       }
       onCompleteSession(session.id);
     }
@@ -242,8 +237,8 @@ export function PlayerScreen({
       setElapsedSec(0);
       setIsResponding(false);
       setIsPlaying(true);
-      audioRef.current?.resetHymnPosition();
-      audioRef.current?.startHymn(ambientVolume);
+      audioRef.current.resetHymnPosition();
+      audioRef.current.startHymn(ambientVolume);
       const firstCue = timeline.items[0];
       if (firstCue && firstCue.cue.type === 'voice') {
         speakCueNow(firstCue.index, firstCue.cue.text, firstCue.cue.audioSrc);
@@ -253,15 +248,15 @@ export function PlayerScreen({
 
     if (isPlaying) {
       setIsPlaying(false);
-      voiceRef.current?.pause();
-      audioRef.current?.setDucked(false);
-      audioRef.current?.pauseHymn();
+      voiceRef.current.pause();
+      audioRef.current.setDucked(false);
+      audioRef.current.pauseHymn();
     } else {
       setIsPlaying(true);
-      audioRef.current?.startHymn(ambientVolume);
+      audioRef.current.startHymn(ambientVolume);
       if (activeCue && activeCue.cue.type === 'voice') {
         if (spokenCueIndexRef.current === activeCue.index) {
-          voiceRef.current?.resume();
+          voiceRef.current.resume();
         } else {
           speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
         }
@@ -274,10 +269,10 @@ export function PlayerScreen({
   const handleMoveToRespond = () => {
     setIsPlaying(false);
     setIsResponding(true);
-    voiceRef.current?.stop();
-    audioRef.current?.setDucked(false);
-    audioRef.current?.pauseHymn();
-    audioRef.current?.playChime();
+    voiceRef.current.stop();
+    audioRef.current.setDucked(false);
+    audioRef.current.pauseHymn();
+    audioRef.current.playChime();
   };
 
   const handleAmenAndRest = () => {
@@ -320,9 +315,9 @@ export function PlayerScreen({
   const handleOpenGrounding = () => {
     if (isPlaying) {
       setIsPlaying(false);
-      voiceRef.current?.pause();
-      audioRef.current?.setDucked(false);
-      audioRef.current?.pauseHymn();
+      voiceRef.current.pause();
+      audioRef.current.setDucked(false);
+      audioRef.current.pauseHymn();
     }
     setShowGrounding(true);
   };
@@ -338,7 +333,6 @@ export function PlayerScreen({
     timeline.totalSec > 0 ? Math.min(1, elapsedSec / timeline.totalSec) : 0;
   const remainingSec = Math.max(0, Math.ceil(timeline.totalSec - elapsedSec));
   const patternDef = getBreathingPattern(breathingPattern);
-  const breathState = getBreathingState(breathingPattern, elapsedSec);
 
   const captionText = !activeCue
     ? session.focus
@@ -359,8 +353,8 @@ export function PlayerScreen({
         <button
           type="button"
           onClick={() => {
-            voiceRef.current?.stop();
-            audioRef.current?.pauseHymn();
+            voiceRef.current.stop();
+            audioRef.current.pauseHymn();
             onBack();
           }}
           className="-ml-2 inline-flex min-h-[48px] min-w-[48px] items-center gap-1 rounded-xl px-2 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
@@ -424,7 +418,7 @@ export function PlayerScreen({
           <span className={phase === 'respond' ? 'text-sage' : ''}>Respond</span>
         </p>
 
-        <h1 className="mt-3 font-serif text-2xl leading-snug font-normal text-charcoal">
+        <h1 className="mt-2.5 font-serif text-2xl leading-snug font-normal text-charcoal">
           {session.title}
         </h1>
         <p className="mt-0.5 text-xs font-medium text-stone-muted">
@@ -432,9 +426,9 @@ export function PlayerScreen({
         </p>
       </div>
 
-      {/* Phase-Focused Center Stage (Zero Cockpit Clutter) */}
+      {/* Phase-Focused Center Stage */}
       {phase === 'settle' && (
-        <section className="my-6 flex flex-col items-center text-center">
+        <section className="my-5 flex flex-col items-center text-center">
           <BreathingRing
             progress={progressRatio}
             elapsedSec={elapsedSec}
@@ -444,6 +438,7 @@ export function PlayerScreen({
             openEyesMode={openEyesMode}
             breathingPattern={breathingPattern}
             cueKind={cueKind}
+            size={204}
           />
           <div
             className="mt-7 flex min-h-[84px] max-w-sm items-center justify-center px-2"
@@ -457,40 +452,37 @@ export function PlayerScreen({
       )}
 
       {phase === 'sit' && (
-        <section className="my-6 flex flex-col items-center text-center">
-          {/* Single BSB Verse takes serene center stage */}
-          <blockquote className="w-full rounded-2xl border border-border-warm bg-card px-5 py-6 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
-            <p className="font-serif text-xl leading-relaxed italic text-charcoal">
+        <section className="my-4 flex flex-col items-center text-center">
+          {/* Single BSB Verse takes serene prominence */}
+          <blockquote className="w-full rounded-2xl border border-border-warm bg-card px-5 py-4 text-center shadow-[0_1px_2px_rgba(35,34,32,0.03)]">
+            <p className="font-serif text-lg leading-relaxed italic text-charcoal">
               “{session.scripture.text}”
             </p>
-            <footer className="mt-3 text-xs font-semibold tracking-wider uppercase text-sage">
+            <footer className="mt-2 text-xs font-semibold tracking-wider uppercase text-sage">
               {session.scripture.reference} · {session.scripture.translation}
             </footer>
           </blockquote>
 
-          {/* Quiet progress + breath strip */}
-          <div className="mt-5 w-full max-w-xs space-y-2">
-            <div className="h-1 w-full overflow-hidden rounded-full bg-surface">
-              <div
-                className="h-full rounded-full bg-sage transition-[width] duration-300 ease-linear"
-                style={{ width: `${Math.round(progressRatio * 100)}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between text-xs text-stone-muted tabular-nums">
-              <span>{formatTime(remainingSec)} remaining</span>
-              <span className="font-medium text-sage">
-                {isPlaying
-                  ? `${breathState.phase.label} · ${breathState.phaseRemainingSec}`
-                  : 'Paused'}
-              </span>
-            </div>
+          {/* Compact BreathingRing stays present so visual pacer & Open-Eyes anchor remain visible */}
+          <div className="mt-4">
+            <BreathingRing
+              progress={progressRatio}
+              elapsedSec={elapsedSec}
+              remainingSec={remainingSec}
+              isPlaying={isPlaying}
+              isFinished={false}
+              openEyesMode={openEyesMode}
+              breathingPattern={breathingPattern}
+              cueKind={cueKind}
+              size={140}
+            />
           </div>
 
           <div
-            className="mt-5 flex min-h-[72px] max-w-sm items-center justify-center px-2"
+            className="mt-3 flex min-h-[60px] max-w-sm items-center justify-center px-2"
             aria-live="polite"
           >
-            <p className="font-serif text-base leading-relaxed text-stone-muted">
+            <p className="font-serif text-sm leading-relaxed text-stone-muted">
               {captionText}
             </p>
           </div>
@@ -518,7 +510,6 @@ export function PlayerScreen({
               </p>
             </div>
 
-            {/* Low-pressure ending 1: One-tap Amen (zero keyboard required) */}
             {!showWriteBox && (
               <div className="space-y-2.5 pt-1">
                 <button
@@ -538,7 +529,6 @@ export function PlayerScreen({
               </div>
             )}
 
-            {/* Low-pressure ending 2: Optional private written prayer (expanded only if chosen) */}
             {showWriteBox && (
               <div className="space-y-4 pt-1">
                 <div className="space-y-2.5">
@@ -631,7 +621,7 @@ export function PlayerScreen({
 
       {/* Minimal Bottom Action Bar during Settle & Sit */}
       {!isResponding ? (
-        <footer className="space-y-4">
+        <footer className="space-y-3">
           <div className="flex justify-center">
             <button
               type="button"
@@ -694,7 +684,7 @@ export function PlayerScreen({
           onToggleVoiceGuide={onToggleVoiceGuide}
           onSelectVoice={(name) => {
             setSelectedVoiceName(name);
-            voiceRef.current?.setVoiceByName(name);
+            voiceRef.current.setVoiceByName(name);
           }}
           onToggleOpenEyesMode={onToggleOpenEyesMode}
           onClose={() => setShowOptions(false)}

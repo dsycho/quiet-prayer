@@ -120,6 +120,15 @@ export class QuietVoiceGuide {
     this.onVoicesUpdated?.(topOptions, this.preferredVoice?.name ?? '');
   }
 
+  public setOnVoicesUpdated(
+    callback?: (options: VoiceOption[], activeName: string) => void
+  ): void {
+    this.onVoicesUpdated = callback;
+    if (callback) {
+      this.refreshVoices();
+    }
+  }
+
   public setVoiceByName(name: string): void {
     this.customVoiceName = name;
     this.refreshVoices();

@@ -168,6 +168,7 @@ export class QuietAudioEngine {
   private reverbInput: GainNode | null = null;
   private iosSilentAudio: HTMLAudioElement | null = null;
   private iosSilentBlobUrl: string | null = null;
+  private chimeSilenceTimer: number | null = null;
   private isPlayingHymn = false;
   private volume = 0.35;
   private isDucked = false;
@@ -182,17 +183,26 @@ export class QuietAudioEngine {
   private enablePlaybackAudioSession(): void {
     if (typeof window === 'undefined') return;
 
-    // 1. Modern iOS 17+ Safari AudioSession API
-    try {
-      const nav = navigator as NavigatorWithAudioSession;
-      if (nav.audioSession && nav.audioSession.type !== 'playback') {
-        nav.audioSession.type = 'playback';
-      }
-    } catch {
-      // Ignore if unsupported
+    if (this.chimeSilenceTimer !== null) {
+      window.clearTimeout(this.chimeSilenceTimer);
+      this.chimeSilenceTimer = null;
     }
 
-    // 2. Universal iOS Safari fallback: silent looping <audio playsinline> element
+    // 1. Modern iOS 17+ Safari AudioSession API — when available, no silent <audio> workaround needed
+    try {
+      const nav = navigator as NavigatorWithAudioSession;
+      if (nav.audioSession) {
+        if (nav.audioSession.type !== 'playback') {
+          nav.audioSession.type = 'playback';
+        }
+        return;
+      }
+    } catch {
+      // Fall through to silent <audio> fallback if audioSession throws
+    }
+
+    // 2. Fallback only when navigator.audioSession is missing:
+    // silent looping <audio playsinline> element to switch older iOS Safari into playback mode
     if (!this.iosSilentAudio && typeof Audio !== 'undefined') {
       const blobUrl = createSilentWavBlobUrl();
       if (blobUrl) {
@@ -214,6 +224,10 @@ export class QuietAudioEngine {
   }
 
   private pausePlaybackAudioSession(): void {
+    if (this.chimeSilenceTimer !== null) {
+      window.clearTimeout(this.chimeSilenceTimer);
+      this.chimeSilenceTimer = null;
+    }
     if (this.iosSilentAudio && !this.iosSilentAudio.paused) {
       try {
         this.iosSilentAudio.pause();
@@ -603,6 +617,16 @@ export class QuietAudioEngine {
       osc.start(now);
       osc.stop(now + decay + 0.15);
     });
+
+    // If the hymn isn't running, pause the fallback silent <audio> loop once the chime decays
+    if (!this.isPlayingHymn && this.iosSilentAudio) {
+      this.chimeSilenceTimer = window.setTimeout(() => {
+        this.chimeSilenceTimer = null;
+        if (!this.isPlayingHymn) {
+          this.pausePlaybackAudioSession();
+        }
+      }, 5200);
+    }
   }
 
   public dispose(): void {

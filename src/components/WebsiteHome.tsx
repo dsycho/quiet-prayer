@@ -320,8 +320,8 @@ export function WebsiteHome({
 
       <main id="top">
         {/* Hero: Today's verse, right up front */}
-        <section className="mx-auto grid max-w-4xl gap-8 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:items-start md:gap-12 md:pb-20">
-          <div className="md:pt-6">
+        <section className="mx-auto grid max-w-4xl gap-8 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:grid-rows-[auto_1fr] md:items-start md:gap-x-12 md:gap-y-7 md:pb-20">
+          <div className="md:col-start-1 md:row-start-1 md:pt-4">
             <p
               className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase"
               style={{ color: dailyDay.color }}
@@ -349,11 +349,23 @@ export function WebsiteHome({
             mode={dailyMode}
             durationMin={durationMin}
             prayedToday={prayedDailyToday}
+            className="md:col-start-2 md:row-start-1 md:row-span-2"
             onChangeMode={onChangeDailyMode}
             onBegin={onBeginDaily}
             onKeep={onKeepDaily}
             onRelease={onReleaseDaily}
           />
+
+          <figure className="overflow-hidden rounded-2xl border border-border-warm/80 bg-card shadow-[0_1px_3px_rgba(35,34,32,0.04)] md:col-start-1 md:row-start-2">
+            <img
+              src="./hero-stillness.jpg"
+              alt=""
+              width={1200}
+              height={675}
+              decoding="async"
+              className="block aspect-[16/9] w-full object-cover"
+            />
+          </figure>
         </section>
 
         {/* Tracks: Foundations first, then any path */}

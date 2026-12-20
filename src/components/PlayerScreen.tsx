@@ -53,6 +53,12 @@ interface PlayerScreenProps {
 
 type PlayerPhase = 'settle' | 'sit' | 'respond';
 
+const PHASE_STEPS: { id: PlayerPhase; label: string }[] = [
+  { id: 'settle', label: 'Settle' },
+  { id: 'sit', label: 'Sit' },
+  { id: 'respond', label: 'Respond' },
+];
+
 const CHECK_IN_OPTIONS: { id: CheckInTag; label: string }[] = [
   { id: 'peace', label: 'Peace' },
   { id: 'presence', label: 'Presence' },
@@ -97,15 +103,29 @@ export function PlayerScreen({
   const [showOptions, setShowOptions] = useState(false);
   const [voiceOptions, setVoiceOptions] = useState<VoiceOption[]>([]);
   const [selectedVoiceName, setSelectedVoiceName] = useState('');
+  // Shown when a phone call or Siri interrupted the sound and it could not restart on its own
+  const [interruptedNotice, setInterruptedNotice] = useState(false);
 
   const audioRef = useRef(getSharedAudioEngine());
   const voiceRef = useRef(getSharedVoiceGuide());
   const wakeLockRef = useRef<ScreenWakeLock | null>(null);
-  const bellRungIndexRef = useRef<number | null>(null);
+  // Bells already rung or scheduled on the audio clock, by cue index
+  const bellsRungRef = useRef<Set<number>>(new Set());
+  // Bells scheduled but maybe not yet sounded: cue index -> cancel (true if stopped in time)
+  const pendingBellsRef = useRef<Map<number, () => boolean>>(new Map());
+  const elapsedRef = useRef(0);
   const spokenCueIndexRef = useRef<number | null>(
     prestartedInGesture ? prestartedSpokenCueIndex : null
   );
   const completedRef = useRef(false);
+
+  // Focus targets, so keyboard and screen-reader users are never dropped when the screen changes
+  const respondHeadingRef = useRef<HTMLHeadingElement | null>(null);
+  const playButtonRef = useRef<HTMLButtonElement | null>(null);
+  const prayerBoxRef = useRef<HTMLTextAreaElement | null>(null);
+  const amenReturnRef = useRef<HTMLButtonElement | null>(null);
+  const focusPrayerBoxRef = useRef(false);
+  const wasRespondingRef = useRef(isResponding);
 
   // Resolve chosen phrase & scripture on Breath Prayer Day 7 ("Your own phrase")
   const activePhraseChoice = useMemo(() => {
@@ -134,6 +154,7 @@ export function PlayerScreen({
     wakeLockRef.current = wakeLock;
 
     voice.setEnabled(voiceGuideEnabled);
+    audio.setInterruptionListener(() => pauseForInterruptionRef.current());
     voice.setOnVoicesUpdated((options, activeName) => {
       setVoiceOptions(options);
       setSelectedVoiceName(activeName);
@@ -141,6 +162,7 @@ export function PlayerScreen({
 
     return () => {
       wakeLock.dispose();
+      audio.setInterruptionListener(undefined);
       voice.setOnVoicesUpdated(undefined);
       voice.stop();
       audio.setDucked(false);
@@ -172,11 +194,20 @@ export function PlayerScreen({
   useEffect(() => {
     if (!isPlaying || isResponding) return;
 
-    let lastTime = performance.now();
+    // While sound runs, follow the audio clock the bells and hymn use, so they stay together
+    // and a phone call (which stops that clock) can't jump the session ahead. Without it,
+    // follow the page clock, but never jump more than a second at once.
+    let lastWall = performance.now();
+    let lastAudio = audioRef.current.getClockTime();
     const intervalId = window.setInterval(() => {
-      const now = performance.now();
-      const deltaSec = (now - lastTime) / 1000;
-      lastTime = now;
+      const wall = performance.now();
+      const audioNow = audioRef.current.getClockTime();
+      const deltaSec =
+        audioNow !== null && lastAudio !== null
+          ? Math.max(0, audioNow - lastAudio)
+          : Math.min(1, (wall - lastWall) / 1000);
+      lastWall = wall;
+      lastAudio = audioNow;
 
       setElapsedSec((prev) => {
         const next = prev + deltaSec;
@@ -185,7 +216,7 @@ export function PlayerScreen({
         }
         return next;
       });
-    }, 100);
+    }, 250);
 
     return () => window.clearInterval(intervalId);
   }, [isPlaying, isResponding, timeline.totalSec]);
@@ -194,6 +225,53 @@ export function PlayerScreen({
     () => getActiveCueAtTime(timeline.items, elapsedSec),
     [timeline.items, elapsedSec]
   );
+  elapsedRef.current = elapsedSec;
+
+  // When the session plays, schedule the bells still ahead on the audio clock, so they ring
+  // on time even if the phone slows the page down. Pausing cancels the ones not yet rung.
+  useEffect(() => {
+    if (!isPlaying || isResponding) return;
+    const audio = audioRef.current;
+    const from = elapsedRef.current;
+    for (const item of timeline.items) {
+      if (item.cue.type !== 'bell' || bellsRungRef.current.has(item.index)) continue;
+      const delaySec = item.startSec - from;
+      if (delaySec <= 0) continue;
+      const cancel = audio.scheduleChime(delaySec, Boolean(item.cue.soft));
+      if (!cancel) continue;
+      bellsRungRef.current.add(item.index);
+      pendingBellsRef.current.set(item.index, cancel);
+    }
+    return () => {
+      cancelPendingBells();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying, isResponding, timeline]);
+
+  /** Stops bells that have not sounded yet. Returns true if any was stopped. */
+  function cancelPendingBells(): boolean {
+    let cancelledAny = false;
+    for (const [index, cancel] of pendingBellsRef.current) {
+      if (cancel()) {
+        bellsRungRef.current.delete(index);
+        cancelledAny = true;
+      }
+    }
+    pendingBellsRef.current.clear();
+    return cancelledAny;
+  }
+
+  /**
+   * Into Respond: one closing chime, unless the closing bell already rang (or is ringing).
+   * A bell that was still to come is stopped, and the chime takes its place.
+   */
+  function ringIntoRespond(): void {
+    const cancelledAny = cancelPendingBells();
+    const noneRang = bellsRungRef.current.size === 0;
+    if ((cancelledAny || noneRang) && !audioRef.current.isChimeSounding()) {
+      audioRef.current.playChime(false);
+    }
+  }
 
   const phase: PlayerPhase = isResponding
     ? 'respond'
@@ -220,13 +298,13 @@ export function PlayerScreen({
       speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
     }
 
-    if (
-      activeCue.cue.type === 'bell' &&
-      bellRungIndexRef.current !== activeCue.index
-    ) {
-      bellRungIndexRef.current = activeCue.index;
+    if (activeCue.cue.type === 'bell') {
       audioRef.current.setDucked(false);
-      audioRef.current.playChime(Boolean(activeCue.cue.soft));
+      // Normally already scheduled; ring now only if it was not (e.g. starting inside the bell)
+      if (!bellsRungRef.current.has(activeCue.index)) {
+        bellsRungRef.current.add(activeCue.index);
+        audioRef.current.playChime(Boolean(activeCue.cue.soft));
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, activeCue, voiceGuideEnabled, isResponding]);
@@ -239,17 +317,50 @@ export function PlayerScreen({
       voiceRef.current.stop();
       audioRef.current.setDucked(false);
       audioRef.current.pauseHymn();
-      if (bellRungIndexRef.current === null) {
-        audioRef.current.playChime(false);
-      }
+      ringIntoRespond();
       onCompleteSession(session.id);
     }
   }, [elapsedSec, timeline.totalSec, onCompleteSession, session.id]);
 
+  // Into Respond: focus its heading. Back out (Meditate again): focus Play.
+  useEffect(() => {
+    if (wasRespondingRef.current === isResponding) return;
+    wasRespondingRef.current = isResponding;
+    if (isResponding) {
+      respondHeadingRef.current?.focus();
+    } else {
+      playButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [isResponding]);
+
+  useEffect(() => {
+    if (showWriteBox && focusPrayerBoxRef.current) {
+      focusPrayerBoxRef.current = false;
+      prayerBoxRef.current?.focus();
+    }
+  }, [showWriteBox]);
+
+  // "Offer prayer & rest" is replaced by a note once offered; keep focus on the way onward.
+  useEffect(() => {
+    if (prayerOffered) amenReturnRef.current?.focus({ preventScroll: true });
+  }, [prayerOffered]);
+
+  // A call or Siri interrupted the sound and it would not restart: pause gently and say so.
+  const pauseForInterruptionRef = useRef<() => void>(() => {});
+  pauseForInterruptionRef.current = () => {
+    if (!isPlaying || isResponding) return;
+    setIsPlaying(false);
+    voiceRef.current.pause();
+    audioRef.current.setDucked(false);
+    audioRef.current.pauseHymn();
+    setInterruptedNotice(true);
+  };
+
   const handleTogglePlay = () => {
+    setInterruptedNotice(false);
     if (isResponding) {
       completedRef.current = false;
-      bellRungIndexRef.current = null;
+      bellsRungRef.current = new Set();
       spokenCueIndexRef.current = null;
       setPrayerOffered(false);
       setElapsedSec(0);
@@ -272,12 +383,15 @@ export function PlayerScreen({
     } else {
       setIsPlaying(true);
       audioRef.current.startHymn(ambientVolume);
-      if (activeCue && activeCue.cue.type === 'voice') {
-        if (spokenCueIndexRef.current === activeCue.index) {
-          voiceRef.current.resume();
-        } else {
-          speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
-        }
+      if (
+        activeCue &&
+        activeCue.cue.type === 'voice' &&
+        spokenCueIndexRef.current !== activeCue.index
+      ) {
+        speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
+      } else {
+        // Finish whatever was interrupted, even if its words ran past their cue into the silence.
+        voiceRef.current.resume();
       }
     }
   };
@@ -288,7 +402,7 @@ export function PlayerScreen({
     voiceRef.current.stop();
     audioRef.current.setDucked(false);
     audioRef.current.pauseHymn();
-    audioRef.current.playChime(false);
+    ringIntoRespond();
   };
 
   const handleAmenAndRest = () => {
@@ -319,7 +433,7 @@ export function PlayerScreen({
 
     if (isResponding) {
       completedRef.current = false;
-      bellRungIndexRef.current = null;
+      bellsRungRef.current = new Set();
       spokenCueIndexRef.current = null;
       setIsResponding(false);
       setElapsedSec(0);
@@ -366,6 +480,10 @@ export function PlayerScreen({
           : 'Listen to the closing chime.';
 
   const cueKind = !activeCue ? 'idle' : activeCue.cue.type;
+
+  // Screen readers hear the captions only when the app's own voice isn't already saying them.
+  const voiceIsSpeaking = voiceGuideEnabled && voiceRef.current.isSpeechSupported();
+  const announcedCaption = isPlaying && !isResponding && !voiceIsSpeaking ? captionText : '';
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-5 pb-7">
@@ -431,13 +549,31 @@ export function PlayerScreen({
 
       {/* Subtle 3-Phase Indicator: Settle -> Sit -> Respond */}
       <div className="mt-1 flex flex-col items-center text-center">
-        <p className="text-[11px] font-semibold tracking-widest uppercase text-stone-muted">
-          <span className={phase === 'settle' ? 'text-sage' : ''}>Settle</span>
-          <span className="mx-2 text-border-warm">·</span>
-          <span className={phase === 'sit' ? 'text-sage' : ''}>Sit</span>
-          <span className="mx-2 text-border-warm">·</span>
-          <span className={phase === 'respond' ? 'text-sage' : ''}>Respond</span>
-        </p>
+        <ol
+          aria-label="Steps"
+          className="flex items-center text-[11px] tracking-widest uppercase text-stone-muted"
+        >
+          {PHASE_STEPS.map((step, idx) => {
+            const current = phase === step.id;
+            return (
+              <li
+                key={step.id}
+                aria-current={current ? 'step' : undefined}
+                className="flex items-center"
+              >
+                {idx > 0 && (
+                  <span className="mx-2 text-border-warm" aria-hidden="true">
+                    ·
+                  </span>
+                )}
+                {current && (
+                  <span className="mr-1.5 h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+                )}
+                <span className={current ? 'font-bold text-sage' : 'font-medium'}>{step.label}</span>
+              </li>
+            );
+          })}
+        </ol>
 
         <h1 className="mt-2 font-serif text-2xl leading-snug font-normal text-charcoal">
           {session.title}
@@ -483,10 +619,7 @@ export function PlayerScreen({
             cueKind={cueKind}
             size={204}
           />
-          <div
-            className="mt-5 flex min-h-[76px] max-w-sm items-center justify-center px-2"
-            aria-live="polite"
-          >
+          <div className="mt-5 flex min-h-[76px] max-w-sm items-center justify-center px-2">
             <p className="font-serif text-base leading-relaxed text-charcoal">
               {captionText}
             </p>
@@ -532,11 +665,8 @@ export function PlayerScreen({
             />
           </div>
 
-          <div
-            className="mt-3 flex min-h-[56px] max-w-sm items-center justify-center px-2"
-            aria-live="polite"
-          >
-            <p className="font-serif text-sm leading-relaxed text-stone-muted line-clamp-3">
+          <div className="mt-3 flex min-h-[56px] max-w-sm items-center justify-center px-2">
+            <p className="font-serif text-sm leading-relaxed text-stone-muted">
               {captionText}
             </p>
           </div>
@@ -560,7 +690,11 @@ export function PlayerScreen({
 
           <div className="space-y-4 rounded-2xl border border-border-warm bg-card p-5">
             <div className="text-center">
-              <h2 className="font-serif text-xl font-normal text-charcoal">
+              <h2
+                ref={respondHeadingRef}
+                tabIndex={-1}
+                className="font-serif text-xl font-normal text-charcoal focus:outline-none"
+              >
                 Respond in quiet prayer
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-stone-muted">
@@ -579,7 +713,10 @@ export function PlayerScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setShowWriteBox(true)}
+                  onClick={() => {
+                    focusPrayerBoxRef.current = true;
+                    setShowWriteBox(true);
+                  }}
                   className="flex min-h-[48px] w-full items-center justify-center rounded-xl border border-border-warm bg-paper px-4 py-2.5 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
                 >
                   Write a private line
@@ -594,6 +731,7 @@ export function PlayerScreen({
                     Write a private prayer line
                   </label>
                   <textarea
+                    ref={prayerBoxRef}
                     id="closing-prayer"
                     rows={3}
                     maxLength={280}
@@ -651,6 +789,7 @@ export function PlayerScreen({
                 </div>
 
                 <button
+                  ref={amenReturnRef}
                   type="button"
                   onClick={handleAmenAndRest}
                   className={`flex min-h-[52px] w-full items-center justify-center rounded-xl px-5 py-3 text-base font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
@@ -680,8 +819,9 @@ export function PlayerScreen({
       {/* Minimal Bottom Action Bar during Settle & Sit */}
       {!isResponding ? (
         <footer className="space-y-3">
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center">
             <button
+              ref={playButtonRef}
               type="button"
               onClick={handleTogglePlay}
               aria-label={isPlaying ? 'Pause session' : 'Play session'}
@@ -703,6 +843,9 @@ export function PlayerScreen({
                 </svg>
               )}
             </button>
+            <p role="status" className={interruptedNotice ? 'mt-2 text-center text-sm text-stone-muted' : ''}>
+              {interruptedNotice ? 'The sound was interrupted. Tap play to continue.' : ''}
+            </p>
           </div>
 
           <div className="flex items-center justify-between gap-2 text-xs text-stone-muted">
@@ -726,6 +869,14 @@ export function PlayerScreen({
       ) : (
         <div aria-hidden="true" />
       )}
+
+      {/* Polite announcements for screen readers (always on the page so changes are heard) */}
+      <p className="sr-only" role="status">
+        {prayerOffered ? 'Prayer offered and saved privately. You may rest now.' : ''}
+      </p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcedCaption}
+      </p>
 
       {showOptions && (
         <SessionOptionsSheet

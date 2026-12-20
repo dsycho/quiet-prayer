@@ -595,11 +595,11 @@
         }
       },
       {
-        "reference": "John 20:19",
-        "text": "It was the first day of the week, and that very evening, while the disciples were together with the doors locked for fear of the Jews, Jesus came and stood among them. “Peace be with you!” He said to them.",
+        "reference": "John 20:26",
+        "text": "Eight days later, His disciples were once again inside with the doors locked, and Thomas was with them. Jesus came and stood among them and said, “Peace be with you.”",
         "breathPhrase": {
           "inhale": "Jesus came and stood among them",
-          "exhale": "Peace be with you!"
+          "exhale": "Peace be with you"
         }
       },
       {

@@ -118,6 +118,21 @@ export function TodayScreen({
         onRelease={onReleaseDaily}
       />
 
+      {/* Quiet way out for hard moments, close to the top */}
+      <button
+        type="button"
+        onClick={onOpenRightNow}
+        className={`mt-4 flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface/65 px-4 py-3 text-left transition-colors hover:bg-surface ${focusRing}`}
+      >
+        <span>
+          <span className="block text-sm font-medium text-charcoal">Need a moment right now?</span>
+          <span className="block text-xs leading-relaxed text-stone-muted">
+            3-minute resets, and Scripture for every moment
+          </span>
+        </span>
+        <ChevronRight />
+      </button>
+
       {/* 2 — Tracks: sequential guided paths */}
       <section aria-labelledby="tracks-heading" className="mt-12">
         <h2 id="tracks-heading" className="font-serif text-2xl font-normal text-charcoal">
@@ -158,7 +173,7 @@ export function TodayScreen({
                     setPeekDayId(null);
                   }}
                   aria-expanded={open}
-                  aria-controls={panelId}
+                  aria-controls={open ? panelId : undefined}
                   className={`flex min-h-[72px] w-full items-start justify-between gap-3 px-4 py-4 text-left transition-colors hover:bg-surface/60 ${focusRing} focus-visible:-outline-offset-2`}
                 >
                   <div className="min-w-0">
@@ -250,7 +265,7 @@ export function TodayScreen({
                                 type="button"
                                 onClick={() => setPeekDayId(peeking ? null : session.id)}
                                 aria-expanded={peeking}
-                                aria-controls={peekId}
+                                aria-controls={peeking ? peekId : undefined}
                                 className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface ${focusRing}`}
                               >
                                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted">
@@ -300,9 +315,9 @@ export function TodayScreen({
                                     ? 'bg-sage-soft text-sage'
                                     : 'border border-border-warm bg-paper text-stone-muted'
                                 }`}
-                                aria-label={done ? 'Prayed' : undefined}
                               >
                                 {done ? <CheckIcon /> : session.dayNumber}
+                                {done && <span className="sr-only">Prayed: </span>}
                               </span>
                               <span className="min-w-0 flex-1">
                                 <span className="block text-sm font-medium text-charcoal">
@@ -325,21 +340,6 @@ export function TodayScreen({
           })}
         </ul>
       </section>
-
-      {/* Quiet way out for hard moments */}
-      <button
-        type="button"
-        onClick={onOpenRightNow}
-        className={`mt-8 flex min-h-[64px] w-full items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface/65 px-4 py-3 text-left transition-colors hover:bg-surface ${focusRing}`}
-      >
-        <span>
-          <span className="block text-sm font-medium text-charcoal">Need a moment right now?</span>
-          <span className="block text-xs leading-relaxed text-stone-muted">
-            3-minute resets, and Scripture for every moment
-          </span>
-        </span>
-        <ChevronRight />
-      </button>
 
       {/* Quiet cumulative line, only once there is something to show */}
       {daysInStillness > 0 && (
@@ -410,7 +410,7 @@ export function TodayScreen({
           onClick={onOpenWebsite}
           className={`inline-flex min-h-[48px] shrink-0 items-center rounded-xl px-2 font-medium text-charcoal underline decoration-border-warm underline-offset-4 transition-colors hover:bg-surface ${focusRing}`}
         >
-          About
+          Home
         </button>
       </footer>
     </main>

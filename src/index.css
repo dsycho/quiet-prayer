@@ -91,30 +91,43 @@ input[type="range"].ambient-slider::-moz-range-thumb {
   box-shadow: 0 1px 3px rgba(35, 34, 32, 0.2);
 }
 
-/* Active ~6 breaths/min (~0.1 Hz) rhythmic pacer: 4.5s inhale -> 5.5s exhale */
-@keyframes rhythm-6bpm {
-  0% {
-    transform: scale(0.88);
-    opacity: 0.38;
-  }
-  45% {
-    transform: scale(1.06);
-    opacity: 0.72;
-  }
-  100% {
-    transform: scale(0.88);
-    opacity: 0.38;
-  }
+/*
+ * The breathing glow in the ring, one animation per breathing pattern. Each matches
+ * src/lib/breathing.ts: empty lungs = scale 0.8 / opacity 0.36, full = 1.04 / 0.74,
+ * eased like a breath. BreathingRing starts it at the right point with a negative delay.
+ */
+@keyframes breathe-gentle {
+  /* 4.5 s in, 5.5 s out */
+  0% { transform: scale(0.8); opacity: 0.36; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  45% { transform: scale(1.04); opacity: 0.74; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  100% { transform: scale(0.8); opacity: 0.36; }
 }
 
-.animate-breathe-6bpm {
-  animation: rhythm-6bpm 10s ease-in-out infinite;
-  transform-origin: center;
+@keyframes breathe-box {
+  /* 4 s in, 4 s hold, 4 s out, 4 s rest */
+  0% { transform: scale(0.8); opacity: 0.36; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  25% { transform: scale(1.04); opacity: 0.74; animation-timing-function: linear; }
+  50% { transform: scale(1.04); opacity: 0.74; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  75% { transform: scale(0.8); opacity: 0.36; animation-timing-function: linear; }
+  100% { transform: scale(0.8); opacity: 0.36; }
 }
 
+@keyframes breathe-478 {
+  /* 4 s in, 7 s hold, 8 s out */
+  0% { transform: scale(0.8); opacity: 0.36; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  21.0526% { transform: scale(1.04); opacity: 0.74; animation-timing-function: linear; }
+  57.8947% { transform: scale(1.04); opacity: 0.74; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  100% { transform: scale(0.8); opacity: 0.36; }
+}
+
+/* Headings that receive focus when a screen opens (so screen readers announce it) need no ring */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* People who asked for less motion get instant scrolling */
 @media (prefers-reduced-motion: reduce) {
-  .animate-breathe-6bpm {
-    animation: none;
-    opacity: 0.45;
+  html {
+    scroll-behavior: auto;
   }
 }

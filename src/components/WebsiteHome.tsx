@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { DAILY_MODE_OPTIONS, type DailyDay } from '../lib/dailyVerse';
 import { MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
 import {
@@ -10,8 +10,24 @@ import {
   isTrackUnlocked,
 } from '../lib/progression';
 import type { DailyMode, DurationMinutes, PrayerSession, PrayerTrack } from '../types/prayer';
+import { CrisisLine } from './CrisisLine';
+
+/** Which parts of the homepage are open. App keeps it, so Back returns to the page as it was left. */
+export interface WebsiteHomeUi {
+  openTrackId: string | null;
+  peekDayId: string | null;
+  showAllThemes: boolean;
+}
+
+export const INITIAL_WEBSITE_HOME_UI: WebsiteHomeUi = {
+  openTrackId: null,
+  peekDayId: null,
+  showAllThemes: false,
+};
 
 interface WebsiteHomeProps {
+  ui: WebsiteHomeUi;
+  onChangeUi: (update: (prev: WebsiteHomeUi) => WebsiteHomeUi) => void;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
   completedSessionIds: string[];
@@ -19,6 +35,8 @@ interface WebsiteHomeProps {
   dailyMode: DailyMode;
   durationMin: DurationMinutes;
   prayedDailyToday: boolean;
+  /** How the 3-minute resets sound when they start, e.g. "with music and a gentle voice"; null if silent. */
+  resetSound: string | null;
   onOpenApp: () => void;
   onChangeDailyMode: (mode: DailyMode) => void;
   onBeginDaily: () => void;
@@ -60,7 +78,7 @@ const PROMISES = [
   },
   {
     title: 'Gentle on anxious minds',
-    body: 'No breath holds, an eyes-open option, a Ground button on every screen, and prayers offered once, never repeated to feel sure.',
+    body: 'Gentle breathing with no holds unless you choose them, an eyes-open option, a Ground button whenever you pray, and prayers offered once, never repeated to feel sure.',
   },
   {
     title: 'Grace, not streaks',
@@ -146,7 +164,7 @@ function DayList({
                 type="button"
                 onClick={() => onPeek(peeking ? null : session.id)}
                 aria-expanded={peeking}
-                aria-controls={peekId}
+                aria-controls={peeking ? peekId : undefined}
                 className={`flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition-colors hover:bg-surface ${focusRing}`}
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-warm bg-surface text-stone-muted">
@@ -220,6 +238,8 @@ function DayList({
 }
 
 export function WebsiteHome({
+  ui,
+  onChangeUi,
   tracks,
   rightNow,
   completedSessionIds,
@@ -227,6 +247,7 @@ export function WebsiteHome({
   dailyMode,
   durationMin,
   prayedDailyToday,
+  resetSound,
   onOpenApp,
   onChangeDailyMode,
   onBeginDaily,
@@ -234,14 +255,17 @@ export function WebsiteHome({
   onOpenTrack,
   onOpenMoment,
 }: WebsiteHomeProps) {
-  const [openTrackId, setOpenTrackId] = useState<string | null>(null);
-  const [peekDayId, setPeekDayId] = useState<string | null>(null);
-  const [showAllThemes, setShowAllThemes] = useState(false);
+  const { openTrackId, peekDayId, showAllThemes } = ui;
+  const setPeekDayId = (id: string | null) => onChangeUi((prev) => ({ ...prev, peekDayId: id }));
+  const toggleAllThemes = () => onChangeUi((prev) => ({ ...prev, showAllThemes: !prev.showAllThemes }));
 
   const isDone = (id: string) => completedSessionIds.includes(id);
   const toggleTrack = (trackId: string) => {
-    setOpenTrackId((prev) => (prev === trackId ? null : trackId));
-    setPeekDayId(null);
+    onChangeUi((prev) => ({
+      ...prev,
+      openTrackId: prev.openTrackId === trackId ? null : trackId,
+      peekDayId: null,
+    }));
   };
 
   const { entry, held } = dailyDay;
@@ -333,7 +357,11 @@ export function WebsiteHome({
               <footer className="mt-2 text-xs text-stone-muted">{entry.reference} · BSB</footer>
             </blockquote>
 
-            <div role="group" aria-label="How to pray it" className="mt-5 grid grid-cols-4 gap-1.5">
+            <div
+              role="group"
+              aria-label="How to pray it"
+              className="mt-5 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4"
+            >
               {DAILY_MODE_OPTIONS.map((opt) => {
                 const pressed = opt.id === activeMode.id;
                 return (
@@ -344,7 +372,7 @@ export function WebsiteHome({
                     onClick={() => onChangeDailyMode(opt.id)}
                     className={`min-h-[40px] rounded-full border px-1 text-[13px] whitespace-nowrap transition-colors ${focusRing} ${
                       pressed
-                        ? 'border-sage/50 bg-sage-soft font-medium text-sage-dark'
+                        ? 'border-sage bg-sage-soft font-medium text-sage-dark'
                         : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
                     }`}
                   >
@@ -369,6 +397,11 @@ export function WebsiteHome({
           {/* For someone arriving in a hard moment */}
           <div className="md:col-span-2">
             <p className="text-sm font-medium text-charcoal">Need a moment right now?</p>
+            {resetSound && (
+              <p className="mt-0.5 text-xs text-stone-muted">
+                Each starts the moment you tap, {resetSound}.
+              </p>
+            )}
             <div className="mt-2.5 grid grid-cols-3 gap-2 md:max-w-xl">
               {rightNow.map((session) => (
                 <button
@@ -434,7 +467,7 @@ export function WebsiteHome({
                       type="button"
                       onClick={() => toggleTrack(foundations.id)}
                       aria-expanded={open}
-                      aria-controls={panelId}
+                      aria-controls={open ? panelId : undefined}
                       className={`mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-medium text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
                     >
                       {open ? 'Hide the days' : `See all ${foundations.sessions.length} days`}
@@ -483,7 +516,7 @@ export function WebsiteHome({
                           type="button"
                           onClick={() => toggleTrack(track.id)}
                           aria-expanded={open}
-                          aria-controls={panelId}
+                          aria-controls={open ? panelId : undefined}
                           className={`flex min-h-[64px] w-full items-center justify-between gap-3 py-3 text-left transition-colors hover:bg-surface/50 ${focusRing} focus-visible:-outline-offset-2`}
                         >
                           <span className="min-w-0">
@@ -575,7 +608,7 @@ export function WebsiteHome({
                 <li>
                   <button
                     type="button"
-                    onClick={() => setShowAllThemes((v) => !v)}
+                    onClick={toggleAllThemes}
                     aria-expanded={showAllThemes}
                     className={`inline-flex min-h-[44px] items-center rounded-full border border-dashed border-border-warm px-4 text-sm text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
                   >
@@ -608,11 +641,10 @@ export function WebsiteHome({
 
       <footer className="border-t border-border-warm/80 py-8">
         <div className="mx-auto max-w-4xl space-y-3 px-6 text-xs leading-relaxed text-stone-muted">
+          <CrisisLine />
           <p>
             Quiet Prayer supports everyday Christian prayer. It is not a substitute for medical
-            care, ERP for OCD, or trauma therapy. If you are carrying severe distress in the US,
-            call or text <strong className="font-semibold text-charcoal">988</strong> anytime for
-            free, confidential support.
+            care, ERP for OCD, or trauma therapy.
           </p>
           <p>Berean Standard Bible (public domain) · No accounts · No analytics · Stays on this device</p>
         </div>

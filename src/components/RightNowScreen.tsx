@@ -1,9 +1,12 @@
 import { MOMENT_GROUPS, countPrayedVerses } from '../lib/moments';
 import type { PrayerSession } from '../types/prayer';
+import { CrisisLine } from './CrisisLine';
 
 interface RightNowScreenProps {
   resets: PrayerSession[];
   completedSessionIds: string[];
+  /** How the resets sound when they start, e.g. "with music and a gentle voice"; null if silent. */
+  resetSound: string | null;
   onSelectUrgentReset: (session: PrayerSession) => void;
   onOpenMoment: (themeId: string) => void;
   onBackToToday: () => void;
@@ -12,6 +15,7 @@ interface RightNowScreenProps {
 export function RightNowScreen({
   resets,
   completedSessionIds,
+  resetSound,
   onSelectUrgentReset,
   onOpenMoment,
   onBackToToday,
@@ -53,7 +57,7 @@ export function RightNowScreen({
             Need 3 minutes right now?
           </h1>
           <p className="mt-2 text-base leading-relaxed text-stone-muted">
-            Tap once to begin immediately—no setup needed.
+            Tap once to begin{resetSound ? `, ${resetSound}` : ''}. No setup needed.
           </p>
 
           <div className="mt-6 space-y-3.5">
@@ -66,9 +70,9 @@ export function RightNowScreen({
               >
                 <div className="flex w-full items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-serif text-xl font-normal text-charcoal">
+                    <span className="block font-serif text-xl font-normal text-charcoal">
                       {session.title}
-                    </h2>
+                    </span>
                     <span className="text-xs font-medium text-sage">
                       {session.scripture.reference}
                     </span>
@@ -83,6 +87,8 @@ export function RightNowScreen({
               </button>
             ))}
           </div>
+
+          <CrisisLine className="mt-6" />
         </section>
 
         {/* Clear Visual Divider Separating Acute Triage from Slower Browsing */}
@@ -158,7 +164,7 @@ export function RightNowScreen({
       </div>
 
       <footer className="mt-10 pt-4 text-center text-xs text-stone-muted">
-        Adjust length, breathing pace, or audio anytime in Session Options.
+        While you pray, the options button changes length, breathing, and sound.
       </footer>
     </main>
   );

@@ -4,7 +4,9 @@
  *
  * Smoothness improvements for browser TTS:
  * - Strongly prefers neural / online natural voices over legacy robotic voices
- * - Speaks sentence-by-sentence with gentle 420ms breathing pauses
+ * - Speaks sentence-by-sentence with gentle 420ms breathing pauses; very long sentences are
+ *   spoken in clauses (the words are unchanged), because some voices stop after ~15 seconds
+ * - A safety timer per piece, so a voice that never reports finishing can't stall the session
  * - Uses natural rate (0.91) to avoid metallic time-stretch distortion
  */
 export interface VoiceCallbacks {
@@ -54,12 +56,79 @@ function cleanVoiceLabel(name: string): string {
     .trim();
 }
 
-function splitIntoGentlePhrases(text: string): string[] {
+/** One piece of speech and the pause after it. */
+export interface SpokenPhrase {
+  text: string;
+  pauseAfterMs: number;
+}
+
+/** Pieces longer than this many words are spoken in clauses (about 10 s at the guide's pace). */
+const MAX_PHRASE_WORDS = 22;
+const SENTENCE_PAUSE_MS = 420;
+const CLAUSE_PAUSE_MS = 180;
+
+function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Splits a long sentence at ; : and , into clauses, then packs neighbouring clauses back
+ * together up to MAX_PHRASE_WORDS. Only the pauses move: every word is kept, in order.
+ */
+function splitLongSentence(sentence: string): string[] {
+  if (wordCount(sentence) <= MAX_PHRASE_WORDS) return [sentence];
+  const clauses = sentence
+    .replace(/([;:,])\s+/g, '$1\u0000')
+    .split('\u0000')
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const pieces: string[] = [];
+  let current = '';
+  for (const clause of clauses) {
+    const joined = current ? `${current} ${clause}` : clause;
+    if (current && wordCount(joined) > MAX_PHRASE_WORDS) {
+      pieces.push(current);
+      current = clause;
+    } else {
+      current = joined;
+    }
+  }
+  if (current) pieces.push(current);
+  return pieces;
+}
+
+/**
+ * Sentences end at . ! or ? (also when a closing quote follows, as in “…weakness.”).
+ * No lookbehind, so older Safari versions can parse it.
+ */
+export function splitIntoGentlePhrases(text: string): SpokenPhrase[] {
   const sentences = text
-    .split(/(?<=[.!?])\s+/)
+    .replace(/([.!?]["”’')\]]*)\s+/g, '$1\u0000')
+    .split('\u0000')
     .map((s) => s.trim())
     .filter(Boolean);
-  return sentences.length > 0 ? sentences : [text.trim()];
+  const phrases: SpokenPhrase[] = [];
+  for (const sentence of sentences.length > 0 ? sentences : [text.trim()]) {
+    const pieces = splitLongSentence(sentence);
+    pieces.forEach((piece, i) => {
+      phrases.push({
+        text: piece,
+        pauseAfterMs: i < pieces.length - 1 ? CLAUSE_PAUSE_MS : SENTENCE_PAUSE_MS,
+      });
+    });
+  }
+  return phrases;
+}
+
+/** Generous time a piece may take (about half the guide's pace, plus 4 s) before moving on. */
+function safetyTimeoutMs(text: string): number {
+  return (wordCount(text) / 1.1) * 1000 + 4000;
+}
+
+interface SpeechRun {
+  phrases: SpokenPhrase[];
+  idx: number;
+  callbacks?: VoiceCallbacks;
 }
 
 export class QuietVoiceGuide {
@@ -69,7 +138,14 @@ export class QuietVoiceGuide {
   private enabled = true;
   private isSpeakingNow = false;
   private pauseTimer: number | null = null;
+  private safetyTimer: number | null = null;
   private runToken = 0;
+  /** The spoken text in progress: its sentences and the one being spoken (or about to be). */
+  private currentRun: SpeechRun | null = null;
+  /** Where to pick up after pause(): the start of the sentence that was interrupted. */
+  private resumePoint: SpeechRun | null = null;
+  // When the phone itself cut speech off (a call, Siri), so a pause soon after can resume it
+  private cutOffAt: number | null = null;
   private onVoicesUpdated?: (options: VoiceOption[], activeName: string) => void;
 
   constructor(
@@ -182,16 +258,33 @@ export class QuietVoiceGuide {
       this.refreshVoices();
     }
 
-    const phrases = splitIntoGentlePhrases(text);
+    this.speakPhrases(splitIntoGentlePhrases(text), 0, callbacks, token);
+  }
+
+  /** Speaks the pieces one at a time from `startIdx`, with a short breath between them. */
+  private speakPhrases(
+    phrases: SpokenPhrase[],
+    startIdx: number,
+    callbacks: VoiceCallbacks | undefined,
+    token: number
+  ): void {
+    const endRun = () => {
+      this.clearSafetyTimer();
+      this.currentRun = null;
+      this.isSpeakingNow = false;
+      callbacks?.onEnd?.();
+    };
+
     const speakPhraseAt = (idx: number) => {
       if (this.runToken !== token || !this.enabled) return;
       if (idx >= phrases.length) {
-        this.isSpeakingNow = false;
-        callbacks?.onEnd?.();
+        endRun();
         return;
       }
+      this.currentRun = { phrases, idx, callbacks };
+      const phrase = phrases[idx];
 
-      const utterance = new SpeechSynthesisUtterance(phrases[idx]);
+      const utterance = new SpeechSynthesisUtterance(phrase.text);
       if (this.preferredVoice) {
         utterance.voice = this.preferredVoice;
       }
@@ -200,6 +293,30 @@ export class QuietVoiceGuide {
       utterance.pitch = 0.98;
       utterance.volume = 0.9;
 
+      // Each piece finishes exactly once: by its end event, an error, or the safety timer.
+      let settled = false;
+      const finishPiece = (failed: boolean, cutOff = false) => {
+        if (settled || this.runToken !== token) return;
+        settled = true;
+        this.clearSafetyTimer();
+        if (cutOff) {
+          // Not our own cancel (that changes the token first): the phone interrupted it.
+          // Keep this piece so a pause and Play can say it again.
+          this.resumePoint = { phrases, idx, callbacks };
+          this.cutOffAt = Date.now();
+        }
+        if (failed || idx + 1 >= phrases.length) {
+          endRun();
+          return;
+        }
+        // Gentle breathing pause between pieces; a pause() here resumes at the next one
+        this.currentRun = { phrases, idx: idx + 1, callbacks };
+        this.pauseTimer = window.setTimeout(() => {
+          this.pauseTimer = null;
+          speakPhraseAt(idx + 1);
+        }, phrase.pauseAfterMs);
+      };
+
       utterance.onstart = () => {
         if (this.runToken !== token) return;
         if (!this.isSpeakingNow) {
@@ -207,39 +324,47 @@ export class QuietVoiceGuide {
           callbacks?.onStart?.();
         }
       };
-
-      utterance.onend = () => {
-        if (this.runToken !== token) return;
-        if (idx + 1 < phrases.length) {
-          // Gentle breathing pause between sentences
-          this.pauseTimer = window.setTimeout(() => {
-            this.pauseTimer = null;
-            speakPhraseAt(idx + 1);
-          }, 420);
-        } else {
-          this.isSpeakingNow = false;
-          callbacks?.onEnd?.();
-        }
-      };
-
-      utterance.onerror = () => {
-        if (this.runToken !== token) return;
-        this.isSpeakingNow = false;
-        callbacks?.onEnd?.();
-      };
+      utterance.onend = () => finishPiece(false);
+      utterance.onerror = (event) =>
+        finishPiece(true, event.error === 'interrupted' || event.error === 'canceled');
 
       try {
         window.speechSynthesis.speak(utterance);
+        this.clearSafetyTimer();
+        this.safetyTimer = window.setTimeout(() => {
+          this.safetyTimer = null;
+          if (settled || this.runToken !== token) return;
+          // The voice never said it finished (some voices go quiet after ~15 s): move on.
+          finishPiece(false);
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // Ignore
+          }
+        }, safetyTimeoutMs(phrase.text));
       } catch {
-        this.isSpeakingNow = false;
-        callbacks?.onEnd?.();
+        finishPiece(true);
       }
     };
 
-    speakPhraseAt(0);
+    speakPhraseAt(startIdx);
   }
 
+  private clearSafetyTimer(): void {
+    if (this.safetyTimer !== null) {
+      window.clearTimeout(this.safetyTimer);
+      this.safetyTimer = null;
+    }
+  }
+
+  /**
+   * Pauses the guide. Speech is stopped cleanly rather than paused, because
+   * speechSynthesis.pause() is unreliable (Android Chrome cancels instead, and a
+   * pause between sentences used to drop the rest). resume() restarts the
+   * interrupted sentence from its beginning, so no Scripture is skipped.
+   */
   public pause(): void {
+    this.clearSafetyTimer();
     if (this.pauseTimer !== null) {
       window.clearTimeout(this.pauseTimer);
       this.pauseTimer = null;
@@ -247,32 +372,45 @@ export class QuietVoiceGuide {
     if (this.audioEl && !this.audioEl.paused) {
       this.audioEl.pause();
     }
-    if (this.isSpeechSupported() && window.speechSynthesis.speaking) {
-      try {
-        window.speechSynthesis.pause();
-      } catch {
-        // Ignore browser quirks
+    if (!this.currentRun && this.cutOffAt !== null && Date.now() - this.cutOffAt > 8000) {
+      this.resumePoint = null;
+    }
+    this.cutOffAt = null;
+    if (this.currentRun) {
+      this.resumePoint = this.currentRun;
+      this.currentRun = null;
+      this.runToken += 1; // ignore events from the cancelled utterance
+      this.isSpeakingNow = false;
+      if (this.isSpeechSupported()) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // Ignore browser quirks
+        }
       }
     }
   }
 
   public resume(): void {
     if (!this.enabled) return;
-    if (this.audioEl && this.audioEl.paused) {
+    if (this.audioEl && this.audioEl.paused && !this.audioEl.ended) {
       void this.audioEl.play();
     }
-    if (this.isSpeechSupported() && window.speechSynthesis.paused) {
-      try {
-        window.speechSynthesis.resume();
-      } catch {
-        // Ignore
-      }
+    const point = this.resumePoint;
+    this.resumePoint = null;
+    if (point && this.isSpeechSupported()) {
+      const token = ++this.runToken;
+      this.speakPhrases(point.phrases, point.idx, point.callbacks, token);
     }
   }
 
   public stop(): void {
     this.runToken += 1;
     this.isSpeakingNow = false;
+    this.currentRun = null;
+    this.resumePoint = null;
+    this.cutOffAt = null;
+    this.clearSafetyTimer();
     if (this.pauseTimer !== null) {
       window.clearTimeout(this.pauseTimer);
       this.pauseTimer = null;

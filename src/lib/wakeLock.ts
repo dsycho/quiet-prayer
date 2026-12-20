@@ -9,6 +9,8 @@
 export class ScreenWakeLock {
   private sentinel: WakeLockSentinel | null = null;
   private wanted = false;
+  // Only one request at a time, so a quick Play/Pause/Play can't leave an extra lock behind
+  private pending: Promise<void> | null = null;
 
   constructor() {
     if (typeof document !== 'undefined') {
@@ -22,26 +24,32 @@ export class ScreenWakeLock {
     }
   };
 
-  private async requestNow(): Promise<void> {
-    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
-    if (!navigator.wakeLock?.request) return;
-    if (this.sentinel && !this.sentinel.released) return;
+  private requestNow(): Promise<void> {
+    if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return Promise.resolve();
+    if (!navigator.wakeLock?.request) return Promise.resolve();
+    if (this.sentinel && !this.sentinel.released) return Promise.resolve();
+    if (this.pending) return this.pending;
 
-    try {
-      const sentinel = await navigator.wakeLock.request('screen');
-      if (!this.wanted) {
-        await sentinel.release();
-        return;
-      }
-      this.sentinel = sentinel;
-      sentinel.addEventListener('release', () => {
-        if (this.sentinel === sentinel) {
-          this.sentinel = null;
+    this.pending = (async () => {
+      try {
+        const sentinel = await navigator.wakeLock.request('screen');
+        if (!this.wanted || (this.sentinel && !this.sentinel.released)) {
+          await sentinel.release();
+          return;
         }
-      });
-    } catch {
-      // Gracefully ignore when unsupported, low-battery mode, or unfocused
-    }
+        this.sentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (this.sentinel === sentinel) {
+            this.sentinel = null;
+          }
+        });
+      } catch {
+        // Gracefully ignore when unsupported, low-battery mode, or unfocused
+      } finally {
+        this.pending = null;
+      }
+    })();
+    return this.pending;
   }
 
   public acquire(): void {

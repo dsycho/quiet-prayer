@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { BREATHING_PATTERNS } from '../lib/breathing';
+import { useDialogFocus } from '../lib/useDialogFocus';
 import type { VoiceOption } from '../lib/voiceGuide';
 import type { BreathingPatternId, DurationMinutes } from '../types/prayer';
 
@@ -39,17 +40,8 @@ export function SessionOptionsSheet({
   onClose,
 }: SessionOptionsSheetProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    closeBtnRef.current?.focus();
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(panelRef, closeBtnRef, onClose);
 
   const hymnPercent = Math.round(ambientVolume * 100);
 
@@ -63,7 +55,10 @@ export function SessionOptionsSheet({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border-warm bg-paper p-6 shadow-lg">
+      <div
+        ref={panelRef}
+        className="max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-border-warm bg-paper p-6 shadow-lg"
+      >
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold tracking-wider uppercase text-sage">
@@ -110,7 +105,7 @@ export function SessionOptionsSheet({
                     onClick={() => onChangeDuration(minutes)}
                     className={`min-h-[48px] rounded-xl text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
                       selected
-                        ? 'bg-card text-charcoal shadow-xs ring-1 ring-border-warm'
+                        ? 'bg-card text-charcoal shadow-xs ring-2 ring-sage'
                         : 'text-stone-muted hover:text-charcoal'
                     }`}
                   >
@@ -144,7 +139,7 @@ export function SessionOptionsSheet({
                     onClick={() => onChangeBreathingPattern(pattern.id)}
                     className={`flex min-h-[48px] flex-col items-center justify-center rounded-xl px-2 py-1 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage ${
                       selected
-                        ? 'bg-card text-charcoal shadow-xs ring-1 ring-border-warm'
+                        ? 'bg-card text-charcoal shadow-xs ring-2 ring-sage'
                         : 'text-stone-muted hover:text-charcoal'
                     }`}
                   >

@@ -87,19 +87,21 @@ export function DailyVerseCard({
         </footer>
       </blockquote>
 
-      <div className="mt-5">
-        <PrayModePicker mode={mode} label="How would you like to pray it?" onChange={onChangeMode} />
-      </div>
-
+      {/* The button comes straight after the verse, so on a phone it shows without scrolling.
+          Choosing a way to pray is optional: the button uses whichever one is selected. */}
       <button
         type="button"
         onClick={onBegin}
-        className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+        className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
       >
         Pray this verse · {durationMin} min
       </button>
 
-      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+      <div className="mt-5">
+        <PrayModePicker mode={mode} label="How would you like to pray it?" onChange={onChangeMode} />
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 border-t border-border-warm/70 pt-1 text-xs">
         <span className="py-2 text-stone-muted">There&rsquo;s no wrong way to sit with this.</span>
         <button
           type="button"

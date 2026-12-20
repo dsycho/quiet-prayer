@@ -2,7 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import sessionsJson from './data/sessions.json';
 import { PlayerScreen, type BreathPhraseOption } from './components/PlayerScreen';
 import { MomentScreen } from './components/MomentScreen';
-import { INITIAL_WEBSITE_HOME_UI, WebsiteHome, type WebsiteHomeUi } from './components/WebsiteHome';
+import { AboutPage } from './components/site/AboutPage';
+import { HomePage } from './components/site/HomePage';
+import { MomentsPage } from './components/site/MomentsPage';
+import { SiteLayout } from './components/site/SiteLayout';
+import { INITIAL_TRACKS_UI, TracksPage, type TracksUi } from './components/site/TracksPage';
+import { pageBackLabel, pageHash, type SitePage } from './components/site/siteUi';
 import { buildDailySession, getAppDate, getDailyDay } from './lib/dailyVerse';
 import {
   LEGACY_THEME_SESSIONS,
@@ -63,7 +68,7 @@ const breathPhraseChoices: BreathPhraseOption[] = (
   }));
 
 type AppRoute =
-  | { view: 'home' }
+  | { view: 'site'; page: SitePage }
   | { view: 'app'; screen: 'daily' }
   | { view: 'app'; screen: 'moment'; theme: MomentTheme }
   | { view: 'app'; screen: 'moment-verse'; theme: MomentTheme; verse: MomentVerse }
@@ -71,7 +76,7 @@ type AppRoute =
 
 interface RouteHistoryState {
   from?: string;
-  /** On a Home entry: how far down the page was when it opened a prayer screen. */
+  /** On a website page: how far down the page was when it was left. */
   scrollY?: number;
   /** The control used to leave this entry, so Back can return focus to it. */
   focus?: SavedFocus;
@@ -81,7 +86,18 @@ const SITE_NAME = 'Quiet Prayer';
 
 /** The browser tab title for each screen, so the tab and screen readers say where you are. */
 function titleFor(route: AppRoute): string {
-  if (route.view === 'home') return SITE_NAME;
+  if (route.view === 'site') {
+    switch (route.page) {
+      case 'home':
+        return SITE_NAME;
+      case 'tracks':
+        return `Tracks · ${SITE_NAME}`;
+      case 'moments':
+        return `Moments · ${SITE_NAME}`;
+      case 'about':
+        return `About · ${SITE_NAME}`;
+    }
+  }
   switch (route.screen) {
     case 'daily':
       return `Today's verse · ${SITE_NAME}`;
@@ -99,29 +115,39 @@ interface BackTarget {
   label: string;
 }
 
-const HOME_BACK: BackTarget = { hash: '', label: 'Home' };
+function pageBack(page: SitePage): BackTarget {
+  return { hash: pageHash(page), label: pageBackLabel(page) };
+}
 
-/** True for a dedicated prayer screen hash (legacy #app, #app/today, #app/right-now resolve to Home). */
-function isDedicatedAppHash(hash: string): boolean {
-  if (
-    hash === '#app' ||
-    hash === '#app/' ||
-    hash === '#app/today' ||
-    hash === '#app/right-now'
-  ) {
-    return false;
+/** The website page a hash shows, or null if it is a prayer screen. */
+function sitePageOf(hash: string | null): SitePage | null {
+  if (hash === null) return null;
+  const route = parseHashRoute(hash);
+  return route.view === 'site' ? route.page : null;
+}
+
+/**
+ * Back to the website page the screen was opened from (its exact history entry, so the
+ * browser keeps its place), or to `fallback` when it was opened some other way.
+ */
+function siteBack(from: string | null, fallback: SitePage): BackTarget {
+  const page = sitePageOf(from);
+  return page === null ? pageBack(fallback) : { hash: from!, label: pageBackLabel(page) };
+}
+
+/** One key per screen, so moving to another screen (not just re-rendering) can be noticed. */
+function routeKey(route: AppRoute): string {
+  if (route.view === 'site') return `site:${route.page}`;
+  switch (route.screen) {
+    case 'daily':
+      return 'daily';
+    case 'moment':
+      return `moment:${route.theme.id}`;
+    case 'moment-verse':
+      return `moment:${route.theme.id}:${route.verse.reference}`;
+    case 'player':
+      return `player:${route.session.id}`;
   }
-  return hash.startsWith('#app/');
-}
-
-/** True for a history entry on Home ('' or one of its section anchors such as #themes). */
-function isHomeHash(hash: string | null): hash is string {
-  return hash !== null && !isDedicatedAppHash(hash);
-}
-
-/** Back to the exact Home entry the screen was opened from, so the browser keeps its place. */
-function homeBack(from: string): BackTarget {
-  return { hash: from, label: 'Home' };
 }
 
 /** Whether this browser can speak the guide aloud (some in-app browsers cannot). */
@@ -137,14 +163,18 @@ function readRouteFrom(): string | null {
 /**
  * Where the Player's back button goes:
  * - a theme verse returns to its theme
- * - everything else returns directly to Home (preserving scroll & open track)
+ * - anything opened from a website page returns to that page, where you left it
+ * - otherwise (a shared link): resets go to Moments, track days to Tracks, the daily verse Home
  */
 function backTargetFor(route: AppRoute, from: string | null): BackTarget {
   if (route.view === 'app' && route.screen === 'moment-verse') {
     return { hash: momentHash(route.theme.id), label: route.theme.title };
   }
-  if (isHomeHash(from)) return homeBack(from);
-  return HOME_BACK;
+  let fallback: SitePage = 'home';
+  if (route.view === 'app' && route.screen === 'player') {
+    fallback = route.session.category === 'right-now' ? 'moments' : 'tracks';
+  }
+  return siteBack(from, fallback);
 }
 
 /** The 3-minute resets start sound at once; this says what they will play, or null if nothing. */
@@ -161,24 +191,27 @@ function normalizeHash(rawHash: string): string {
   return rawHash === '#' ? '' : rawHash;
 }
 
+const HOME_ROUTE: AppRoute = { view: 'site', page: 'home' };
+
 function parseHashRoute(rawHash: string): AppRoute {
   const hash = rawHash.replace(/^#/, '');
-  if (
-    hash === 'app' ||
-    hash === 'app/' ||
-    hash === 'app/today' ||
-    hash === 'app/right-now' ||
-    !hash.startsWith('app/')
-  ) {
-    return { view: 'home' };
+  if (!hash.startsWith('app/')) {
+    // Website pages. Old section links (#themes, #approach) open the page that replaced them.
+    if (hash === 'tracks') return { view: 'site', page: 'tracks' };
+    if (hash === 'moments' || hash === 'themes') return { view: 'site', page: 'moments' };
+    if (hash === 'about' || hash === 'approach') return { view: 'site', page: 'about' };
+    return HOME_ROUTE;
   }
+  // Earlier app screens that are now website pages
+  if (hash === 'app/' || hash === 'app/today') return HOME_ROUTE;
+  if (hash === 'app/right-now') return { view: 'site', page: 'moments' };
   if (hash === 'app/daily') {
     return { view: 'app', screen: 'daily' };
   }
   if (hash.startsWith('app/moment/')) {
     const [themeId, slug] = hash.slice('app/moment/'.length).split('/').map(decodeURIComponent);
     const theme = findMomentTheme(themeId);
-    if (!theme) return { view: 'home' };
+    if (!theme) return { view: 'site', page: 'moments' };
     const verse = slug ? findMomentVerse(theme, slug) : undefined;
     return verse
       ? { view: 'app', screen: 'moment-verse', theme, verse }
@@ -198,15 +231,26 @@ function parseHashRoute(rawHash: string): AppRoute {
       return { view: 'app', screen: 'moment-verse', theme, verse };
     }
   }
-  return { view: 'home' };
+  return HOME_ROUTE;
 }
 
-/** The address a route is shown at (old theme links rewrite cleanly). */
+/**
+ * The address a route is shown at, so old links (#themes, #app/today, old theme links)
+ * are rewritten to the current one. Null leaves the address as it is.
+ */
 function canonicalHash(route: AppRoute): string | null {
-  if (route.view === 'home') return null;
+  if (route.view === 'site') return pageHash(route.page);
   if (route.screen === 'moment-verse') return momentHash(route.theme.id, route.verse);
   if (route.screen === 'moment') return momentHash(route.theme.id);
   return null;
+}
+
+/** Shows the canonical address for the current location, if it differs. */
+function rewriteToCanonical(route: AppRoute): void {
+  const canonical = canonicalHash(route);
+  if (canonical === null || canonical === normalizeHash(window.location.hash)) return;
+  const url = canonical || window.location.pathname + window.location.search;
+  window.history.replaceState(window.history.state, '', url);
 }
 
 function playerHash(sessionId: string): string {
@@ -223,34 +267,24 @@ function resolveDefaultDuration(
   return preferredDurationMin;
 }
 
-function rewriteLegacyHomeHash(rawHash: string): 'themes' | null {
-  if (rawHash === '#app' || rawHash === '#app/' || rawHash === '#app/today') {
-    window.history.replaceState(
-      window.history.state,
-      '',
-      window.location.pathname + window.location.search
-    );
-    return null;
-  }
-  if (rawHash === '#app/right-now') {
-    window.history.replaceState(window.history.state, '', '#themes');
-    return 'themes';
-  }
-  return null;
+// The app restores each page's scroll position itself (see syncRouteFromLocation), so the
+// browser's own restoring, which runs before the page has rendered, must not fight it.
+if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+  window.history.scrollRestoration = 'manual';
 }
 
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
-    typeof window === 'undefined' ? { view: 'home' } : parseHashRoute(window.location.hash)
+    typeof window === 'undefined' ? HOME_ROUTE : parseHashRoute(window.location.hash)
   );
   const [routeFrom, setRouteFrom] = useState<string | null>(() => readRouteFrom());
-  const pendingHomeScrollRef = useRef<number | null>(null);
-  const pendingAnchorRef = useRef<string | null>(null);
+  // Where a website page should scroll to once it has rendered (its saved place, or the top).
+  const pendingSiteScrollRef = useRef<number | null>(null);
   // Set when the screen changes: where focus should go once the new screen has rendered.
   const pendingFocusRef = useRef<{ saved?: SavedFocus } | null>(null);
-  const routeViewRef = useRef<AppRoute['view']>(route.view);
-  // Which Home sections are open; kept here so Back returns to the page as it was.
-  const [homeUi, setHomeUi] = useState<WebsiteHomeUi>(INITIAL_WEBSITE_HOME_UI);
+  const routeKeyRef = useRef<string>(routeKey(route));
+  // Which tracks and days are open on Tracks; kept here so Back returns to the page as it was.
+  const [tracksUi, setTracksUi] = useState<TracksUi>(INITIAL_TRACKS_UI);
   // Resets always start with the hold-free pattern; a pattern chosen during a reset applies to it.
   const [resetBreathingPattern, setResetBreathingPattern] = useState<BreathingPatternId>('gentle');
   const [progress, setProgress] = useState<PrayerProgress>(() => loadProgress());
@@ -259,8 +293,7 @@ export default function App() {
     spokenCueIndex: number | null;
   }>({ prestarted: false, spokenCueIndex: null });
   const [playerDuration, setPlayerDuration] = useState<DurationMinutes>(() => {
-    const initial =
-      typeof window === 'undefined' ? { view: 'home' as const } : parseHashRoute(window.location.hash);
+    const initial = typeof window === 'undefined' ? HOME_ROUTE : parseHashRoute(window.location.hash);
     const saved = loadProgress();
     if (initial.view === 'app' && initial.screen === 'player') {
       return resolveDefaultDuration(initial.session, saved.preferredDurationMin);
@@ -283,45 +316,37 @@ export default function App() {
     }
 
     setAppDate(getAppDate());
-
-    const anchorTarget = rewriteLegacyHomeHash(rawHash);
-    if (anchorTarget) {
-      pendingAnchorRef.current = anchorTarget;
-    }
-
-    const canonical = canonicalHash(nextRoute);
-    if (canonical && canonical !== window.location.hash) {
-      window.history.replaceState(window.history.state, '', canonical);
-    }
+    rewriteToCanonical(nextRoute);
 
     if (nextRoute.view === 'app' && nextRoute.screen === 'player') {
       const s = nextRoute.session;
       setPlayerDuration((prev) => resolveDefaultDuration(s, prev));
     }
 
-    const previousView = routeViewRef.current;
-    routeViewRef.current = nextRoute.view;
-    if (!(previousView === 'home' && nextRoute.view === 'home')) {
+    const previousKey = routeKeyRef.current;
+    const nextKey = routeKey(nextRoute);
+    routeKeyRef.current = nextKey;
+    const state = window.history.state as RouteHistoryState | null;
+    if (previousKey !== nextKey) {
       // A new screen: going back returns focus to the control used to leave; otherwise the heading.
-      // (Moves between Home section anchors are left to the browser.)
-      pendingFocusRef.current = {
-        saved: isPopOrHashNav ? (window.history.state as RouteHistoryState | null)?.focus : undefined,
-      };
+      pendingFocusRef.current = { saved: isPopOrHashNav ? state?.focus : undefined };
     }
     setRoute(nextRoute);
     setRouteFrom(readRouteFrom());
     if (nextRoute.view === 'app') {
       window.scrollTo({ top: 0, behavior: 'instant' });
-    } else if (isPopOrHashNav && previousView === 'app' && !anchorTarget) {
-      // Coming back from a prayer screen: return to where the reader was, once the page has rendered.
-      const saved = (window.history.state as RouteHistoryState | null)?.scrollY;
-      pendingHomeScrollRef.current = typeof saved === 'number' ? saved : null;
+    } else if (previousKey !== nextKey) {
+      // A website page opens at the top; Back and Forward return to where the reader was,
+      // once the page has rendered.
+      const saved = isPopOrHashNav ? state?.scrollY : undefined;
+      pendingSiteScrollRef.current = typeof saved === 'number' ? saved : 0;
     }
   }, []);
 
-  // Keep the Home entry's scroll position current, so Back and Forward return to the right place.
+  // Keep each website page's scroll position current, so Back and Forward return to the right place.
+  const currentRouteKey = routeKey(route);
   useEffect(() => {
-    if (route.view !== 'home') return;
+    if (route.view !== 'site') return;
     let timer: number | null = null;
     const save = () => {
       timer = null;
@@ -341,20 +366,15 @@ export default function App() {
       window.removeEventListener('scroll', onScroll);
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [route.view]);
+    // One listener per page, so a save still waiting from the last page can't land on this one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentRouteKey]);
 
   useLayoutEffect(() => {
-    if (route.view !== 'home') return;
-    if (pendingAnchorRef.current) {
-      const id = pendingAnchorRef.current;
-      pendingAnchorRef.current = null;
-      pendingHomeScrollRef.current = null;
-      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
-      return;
-    }
-    const y = pendingHomeScrollRef.current;
+    if (route.view !== 'site') return;
+    const y = pendingSiteScrollRef.current;
     if (y === null) return;
-    pendingHomeScrollRef.current = null;
+    pendingSiteScrollRef.current = null;
     window.scrollTo({ top: y, behavior: 'instant' });
   }, [route]);
 
@@ -375,19 +395,10 @@ export default function App() {
     focusMainHeading();
   }, [route]);
 
-  // Rewrite legacy #app / #app/today / #app/right-now bookmarks and old theme URLs on load.
+  // Rewrite old bookmarks (#themes, #approach, #app/today, #app/right-now, old theme links) on load.
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const h = window.location.hash;
-    const anchorTarget = rewriteLegacyHomeHash(h);
-    if (anchorTarget) {
-      document.getElementById(anchorTarget)?.scrollIntoView({ behavior: 'instant' });
-      return;
-    }
-    const canonical = canonicalHash(parseHashRoute(h));
-    if (canonical && canonical !== h) {
-      window.history.replaceState(window.history.state, '', canonical);
-    }
+    rewriteToCanonical(parseHashRoute(window.location.hash));
   }, []);
 
   useEffect(() => {
@@ -406,11 +417,11 @@ export default function App() {
       const from = normalizeHash(window.location.hash);
       const next = normalizeHash(targetHash);
       if (from === next) return;
-      // Remember the control used to leave (and, on Home, the scroll position)
+      // Remember the control used to leave (and, on a website page, the scroll position)
       // so Back returns to the same place.
       const current = (window.history.state as RouteHistoryState | null) ?? {};
       const leaving: RouteHistoryState = { ...current, focus: captureFocus() };
-      if (!isDedicatedAppHash(from)) leaving.scrollY = window.scrollY;
+      if (sitePageOf(from) !== null) leaving.scrollY = window.scrollY;
       window.history.replaceState(leaving, '');
       const url = next || window.location.pathname + window.location.search;
       window.history.pushState({ from } satisfies RouteHistoryState, '', url);
@@ -516,7 +527,19 @@ export default function App() {
     [progress.preferredDurationMin, pushRoute]
   );
 
-  const handleOpenSessionFromHome = useCallback(
+  // The website menu: open another page, or go back to the top of this one.
+  const handleNavigate = useCallback(
+    (page: SitePage) => {
+      if (route.view === 'site' && route.page === page) {
+        window.scrollTo({ top: 0 });
+        return;
+      }
+      pushRoute(pageHash(page));
+    },
+    [route, pushRoute]
+  );
+
+  const handleOpenSessionFromSite = useCallback(
     (session: PrayerSession) => {
       if (session.category === 'right-now') {
         handleOpenUrgentReset(session);
@@ -527,7 +550,7 @@ export default function App() {
     [handleOpenTrackSession, handleOpenUrgentReset]
   );
 
-  const handleOpenTrackFromHome = useCallback(
+  const handleOpenTrackFromSite = useCallback(
     (track: PrayerTrack) => {
       handleSelectTrack(track.id);
       handleOpenTrackSession(getNextSession(track, progress.completedSessionIds));
@@ -608,34 +631,61 @@ export default function App() {
     setProgress((prev) => saveCheckInTag(prev, sessionId, tag));
   }, []);
 
-  if (route.view === 'home') {
+  if (route.view === 'site') {
+    const resetSound = describeResetSound(progress.voiceGuideEnabled, progress.ambientVolume);
     return (
-      <WebsiteHome
-        ui={homeUi}
-        onChangeUi={setHomeUi}
-        tracks={catalog.tracks}
-        rightNow={catalog.rightNow}
+      <SiteLayout
+        page={route.page}
         progress={progress}
-        dailyDay={dailyDay}
-        dailyMode={progress.dailyMode}
-        durationMin={progress.preferredDurationMin}
-        prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
-        resetSound={describeResetSound(progress.voiceGuideEnabled, progress.ambientVolume)}
-        onChangeDailyMode={handleChangeDailyMode}
-        onBeginDaily={handleOpenDaily}
-        onKeepDaily={handleKeepDaily}
-        onReleaseDaily={handleReleaseDaily}
-        onStartSession={handleOpenSessionFromHome}
-        onOpenTrack={handleOpenTrackFromHome}
-        onOpenMoment={handleOpenMoment}
+        onNavigate={handleNavigate}
         onClearData={handleClearData}
-      />
+      >
+        {route.page === 'home' && (
+          <HomePage
+            tracks={catalog.tracks}
+            rightNow={catalog.rightNow}
+            progress={progress}
+            dailyDay={dailyDay}
+            dailyMode={progress.dailyMode}
+            durationMin={progress.preferredDurationMin}
+            prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
+            resetSound={resetSound}
+            onChangeDailyMode={handleChangeDailyMode}
+            onBeginDaily={handleOpenDaily}
+            onKeepDaily={handleKeepDaily}
+            onReleaseDaily={handleReleaseDaily}
+            onStartSession={handleOpenSessionFromSite}
+            onOpenTrack={handleOpenTrackFromSite}
+            onNavigate={handleNavigate}
+          />
+        )}
+        {route.page === 'tracks' && (
+          <TracksPage
+            ui={tracksUi}
+            onChangeUi={setTracksUi}
+            tracks={catalog.tracks}
+            progress={progress}
+            onStartSession={handleOpenSessionFromSite}
+            onOpenTrack={handleOpenTrackFromSite}
+          />
+        )}
+        {route.page === 'moments' && (
+          <MomentsPage
+            rightNow={catalog.rightNow}
+            completedSessionIds={progress.completedSessionIds}
+            resetSound={resetSound}
+            onStartSession={handleOpenSessionFromSite}
+            onOpenMoment={handleOpenMoment}
+          />
+        )}
+        {route.page === 'about' && <AboutPage />}
+      </SiteLayout>
     );
   }
 
   if (route.screen === 'moment') {
     const { theme } = route;
-    const momentBack = isHomeHash(routeFrom) ? homeBack(routeFrom) : HOME_BACK;
+    const momentBack = siteBack(routeFrom, 'moments');
     return (
       <MomentScreen
         theme={theme}

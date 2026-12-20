@@ -1,6 +1,5 @@
 import { useRef } from 'react';
 import { useDialogFocus } from '../lib/useDialogFocus';
-import { CrisisLine } from './CrisisLine';
 
 interface GroundingDrawerProps {
   onClose: () => void;
@@ -85,12 +84,11 @@ export function GroundingDrawer({ onClose }: GroundingDrawerProps) {
           </p>
         </div>
 
-        <div className="shrink-0 border-t border-border-warm/80 px-5 pt-2.5 pb-4 sm:px-6 sm:pt-3 sm:pb-5">
-          <CrisisLine />
+        <div className="shrink-0 border-t border-border-warm/80 px-5 py-4 sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="mt-2 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sage px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+            className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-sage px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
             Back to prayer
           </button>

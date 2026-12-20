@@ -1,10 +1,6 @@
 import { isMomentVersePrayed } from '../lib/moments';
 import type { DailyMode, DurationMinutes, MomentTheme, MomentVerse } from '../types/prayer';
-import { CrisisLine } from './CrisisLine';
 import { PrayModePicker } from './PrayModePicker';
-
-/** Themes for the heaviest moments, where the crisis line sits near the top. */
-const CRISIS_LINE_THEMES = new Set(['grief', 'low', 'loneliness']);
 
 interface MomentScreenProps {
   theme: MomentTheme;
@@ -59,9 +55,6 @@ export function MomentScreen({
             {theme.title}
           </h1>
           <p className="mt-2 text-base leading-relaxed text-stone-muted">{theme.line}</p>
-          {CRISIS_LINE_THEMES.has(theme.id) && (
-            <CrisisLine className="mt-4 rounded-xl border border-border-warm/80 bg-surface/50 px-4 pt-3 pb-1" />
-          )}
         </section>
 
         <div className="mt-6">

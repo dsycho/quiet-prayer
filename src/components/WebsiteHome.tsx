@@ -16,7 +16,6 @@ import type {
   PrayerSession,
   PrayerTrack,
 } from '../types/prayer';
-import { CrisisLine } from './CrisisLine';
 import { DailyVerseCard } from './DailyVerseCard';
 
 /** Which parts of Home are open. App keeps it, so Back returns to the page as it was left. */
@@ -711,7 +710,6 @@ export function WebsiteHome({
             </div>
           )}
 
-          <CrisisLine />
           <p>
             Quiet Prayer supports everyday Christian prayer. It is not a substitute for medical
             care, ERP for OCD, or trauma therapy.

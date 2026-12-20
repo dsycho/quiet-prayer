@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { DAILY_MODE_OPTIONS, type DailyDay } from '../lib/dailyVerse';
+import { useState, type ReactNode } from 'react';
+import type { DailyDay } from '../lib/dailyVerse';
 import { MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
 import {
   getNextSession,
@@ -9,10 +9,17 @@ import {
   isTrackCompleted,
   isTrackUnlocked,
 } from '../lib/progression';
-import type { DailyMode, DurationMinutes, PrayerSession, PrayerTrack } from '../types/prayer';
+import type {
+  DailyMode,
+  DurationMinutes,
+  PrayerProgress,
+  PrayerSession,
+  PrayerTrack,
+} from '../types/prayer';
 import { CrisisLine } from './CrisisLine';
+import { DailyVerseCard } from './DailyVerseCard';
 
-/** Which parts of the homepage are open. App keeps it, so Back returns to the page as it was left. */
+/** Which parts of Home are open. App keeps it, so Back returns to the page as it was left. */
 export interface WebsiteHomeUi {
   openTrackId: string | null;
   peekDayId: string | null;
@@ -30,32 +37,27 @@ interface WebsiteHomeProps {
   onChangeUi: (update: (prev: WebsiteHomeUi) => WebsiteHomeUi) => void;
   tracks: PrayerTrack[];
   rightNow: PrayerSession[];
-  completedSessionIds: string[];
+  progress: PrayerProgress;
   dailyDay: DailyDay;
   dailyMode: DailyMode;
   durationMin: DurationMinutes;
   prayedDailyToday: boolean;
-  /** How the 3-minute resets sound when they start, e.g. "with music and a gentle voice"; null if silent. */
+  /** How the 3-minute resets sound when they start, e.g. "with soft music and a gentle voice"; null if silent. */
   resetSound: string | null;
-  onOpenApp: () => void;
+  onOpenRightNow: () => void;
   onChangeDailyMode: (mode: DailyMode) => void;
   onBeginDaily: () => void;
+  onKeepDaily: () => void;
+  onReleaseDaily: () => void;
   onStartSession: (session: PrayerSession) => void;
   onOpenTrack: (track: PrayerTrack) => void;
   onOpenMoment: (themeId: string) => void;
+  onClearData: () => void;
 }
 
 const DURATION_WORDS = { 3: 'Three', 5: 'Five', 10: 'Ten' } as const;
 
-/** Short labels so the four ways to pray fit on one line of a phone. */
-const SHORT_MODE_LABELS: Record<DailyMode, string> = {
-  read: 'Read',
-  breathe: 'Breathe',
-  word: 'One word',
-  silence: 'Silence',
-};
-
-/** The hardest moments first; the rest appear with "Show all". */
+/** The hardest moments first; the rest appear with "+7 more". */
 const FEATURED_THEME_IDS = [
   'grief',
   'fear',
@@ -132,6 +134,7 @@ interface DayListProps {
   track: PrayerTrack;
   tracks: PrayerTrack[];
   completedSessionIds: string[];
+  reflections: PrayerProgress['reflections'];
   peekDayId: string | null;
   onPeek: (sessionId: string | null) => void;
   onStartSession: (session: PrayerSession) => void;
@@ -142,6 +145,7 @@ function DayList({
   track,
   tracks,
   completedSessionIds,
+  reflections,
   peekDayId,
   onPeek,
   onStartSession,
@@ -227,6 +231,7 @@ function DayList({
                 </span>
                 <span className="block text-xs text-stone-muted">
                   {session.scripture.reference}
+                  {reflections[session.id]?.note ? ' · Note saved' : ''}
                 </span>
               </span>
             </button>
@@ -242,24 +247,39 @@ export function WebsiteHome({
   onChangeUi,
   tracks,
   rightNow,
-  completedSessionIds,
+  progress,
   dailyDay,
   dailyMode,
   durationMin,
   prayedDailyToday,
   resetSound,
-  onOpenApp,
+  onOpenRightNow,
   onChangeDailyMode,
   onBeginDaily,
+  onKeepDaily,
+  onReleaseDaily,
   onStartSession,
   onOpenTrack,
   onOpenMoment,
+  onClearData,
 }: WebsiteHomeProps) {
   const { openTrackId, peekDayId, showAllThemes } = ui;
+  const [showDataOptions, setShowDataOptions] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+
   const setPeekDayId = (id: string | null) => onChangeUi((prev) => ({ ...prev, peekDayId: id }));
   const toggleAllThemes = () => onChangeUi((prev) => ({ ...prev, showAllThemes: !prev.showAllThemes }));
 
+  const { completedSessionIds, reflections, pausedDates, heldDailyVerse } = progress;
   const isDone = (id: string) => completedSessionIds.includes(id);
+  const isEvening = typeof window !== 'undefined' && new Date().getHours() >= 18;
+  const daysInStillness = pausedDates.length;
+  const hasLocalData =
+    daysInStillness > 0 ||
+    completedSessionIds.length > 0 ||
+    Object.keys(reflections).length > 0 ||
+    heldDailyVerse !== null;
+
   const toggleTrack = (trackId: string) => {
     onChangeUi((prev) => ({
       ...prev,
@@ -267,9 +287,6 @@ export function WebsiteHome({
       peekDayId: null,
     }));
   };
-
-  const { entry, held } = dailyDay;
-  const activeMode = DAILY_MODE_OPTIONS.find((m) => m.id === dailyMode) ?? DAILY_MODE_OPTIONS[0];
 
   const [foundations, ...otherTracks] = tracks;
   const foundationsDone = foundations ? isTrackCompleted(foundations, completedSessionIds) : false;
@@ -285,20 +302,21 @@ export function WebsiteHome({
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-2">
           <a
             href="#top"
-            className="inline-flex min-h-[48px] items-center font-serif text-lg tracking-tight text-charcoal"
+            className={`inline-flex min-h-[48px] items-center rounded-lg font-serif text-lg tracking-tight text-charcoal ${focusRing}`}
           >
             Quiet Prayer
           </a>
-          <nav aria-label="Website sections" className="hidden items-center gap-6 md:flex">
+          <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
             {[
+              ['#top', 'Today'],
               ['#tracks', 'Tracks'],
-              ['#themes', 'Every moment'],
-              ['#approach', 'Approach'],
+              ['#themes', 'Moments'],
+              ['#approach', 'About'],
             ].map(([href, label]) => (
               <a
                 key={href}
                 href={href}
-                className="inline-flex min-h-[48px] items-center text-sm font-medium text-stone-muted transition-colors hover:text-charcoal"
+                className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal ${focusRing}`}
               >
                 {label}
               </a>
@@ -306,16 +324,16 @@ export function WebsiteHome({
           </nav>
           <button
             type="button"
-            onClick={onOpenApp}
-            className={`inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-full border border-border-warm bg-card px-4 text-sm font-medium text-charcoal transition-colors hover:bg-surface ${focusRing}`}
+            onClick={onOpenRightNow}
+            className={`inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-full border border-sage/35 bg-sage-soft/65 px-4 text-sm font-medium text-sage-dark transition-colors hover:bg-sage-soft ${focusRing}`}
           >
-            Open app
+            Right now
           </button>
         </div>
       </header>
 
       <main id="top">
-        {/* Hero: something to pray, before anything about the app */}
+        {/* Hero: Today's verse, right up front */}
         <section className="mx-auto grid max-w-4xl gap-8 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:items-start md:gap-12 md:pb-20">
           <div className="md:pt-6">
             <p
@@ -335,73 +353,41 @@ export function WebsiteHome({
             <p className="mt-4 text-lg leading-relaxed text-stone-muted">
               One verse, prayed slowly. No accounts, no streaks.
             </p>
+            <p className="mt-2 text-sm leading-relaxed text-stone-muted">
+              {dailyDay.season.line}
+            </p>
           </div>
 
-          <section
-            aria-label={held ? 'Your verse' : "Today's verse"}
-            className="rounded-2xl border border-border-warm bg-card p-5 shadow-[0_1px_3px_rgba(35,34,32,0.04)] sm:p-6"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold tracking-wider uppercase text-sage">
-                {held ? 'Your verse' : "Today's verse"}
-              </span>
-              {prayedDailyToday && (
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-sage">
-                  <CheckIcon />
-                  Prayed today
-                </span>
-              )}
-            </div>
-            <blockquote className="mt-3">
-              <p className="font-serif text-lg leading-relaxed text-charcoal sm:text-xl">“{entry.text}”</p>
-              <footer className="mt-2 text-xs text-stone-muted">{entry.reference} · BSB</footer>
-            </blockquote>
-
-            <div
-              role="group"
-              aria-label="How to pray it"
-              className="mt-5 grid grid-cols-2 gap-1.5 min-[360px]:grid-cols-4"
-            >
-              {DAILY_MODE_OPTIONS.map((opt) => {
-                const pressed = opt.id === activeMode.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    aria-pressed={pressed}
-                    onClick={() => onChangeDailyMode(opt.id)}
-                    className={`min-h-[40px] rounded-full border px-1 text-[13px] whitespace-nowrap transition-colors ${focusRing} ${
-                      pressed
-                        ? 'border-sage bg-sage-soft font-medium text-sage-dark'
-                        : 'border-border-warm bg-paper text-stone-muted hover:text-charcoal'
-                    }`}
-                  >
-                    {SHORT_MODE_LABELS[opt.id]}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-stone-muted" aria-live="polite">
-              {activeMode.hint}
-            </p>
-
-            <button
-              type="button"
-              onClick={onBeginDaily}
-              className={`mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark ${focusRing}`}
-            >
-              Pray this verse · {durationMin} min
-            </button>
-          </section>
+          <DailyVerseCard
+            day={dailyDay}
+            mode={dailyMode}
+            durationMin={durationMin}
+            prayedToday={prayedDailyToday}
+            onChangeMode={onChangeDailyMode}
+            onBegin={onBeginDaily}
+            onKeep={onKeepDaily}
+            onRelease={onReleaseDaily}
+          />
 
           {/* For someone arriving in a hard moment */}
           <div className="md:col-span-2">
-            <p className="text-sm font-medium text-charcoal">Need a moment right now?</p>
-            {resetSound && (
-              <p className="mt-0.5 text-xs text-stone-muted">
-                Each starts the moment you tap, {resetSound}.
-              </p>
-            )}
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <div>
+                <p className="text-sm font-medium text-charcoal">Need a moment right now?</p>
+                {resetSound && (
+                  <p className="mt-0.5 text-xs text-stone-muted">
+                    Each starts the moment you tap, {resetSound}.
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onOpenRightNow}
+                className={`inline-flex min-h-[48px] items-center rounded-xl px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
+              >
+                All resets &amp; {MOMENT_THEMES.length} moments →
+              </button>
+            </div>
             <div className="mt-2.5 grid grid-cols-3 gap-2 md:max-w-xl">
               {rightNow.map((session) => (
                 <button
@@ -468,7 +454,7 @@ export function WebsiteHome({
                       onClick={() => toggleTrack(foundations.id)}
                       aria-expanded={open}
                       aria-controls={open ? panelId : undefined}
-                      className={`mt-2 inline-flex min-h-[44px] items-center gap-1 rounded-lg px-1 text-sm font-medium text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
+                      className={`mt-2 inline-flex min-h-[48px] items-center gap-1 rounded-lg px-1 text-sm font-medium text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
                     >
                       {open ? 'Hide the days' : `See all ${foundations.sessions.length} days`}
                       <Chevron open={open} />
@@ -479,6 +465,7 @@ export function WebsiteHome({
                           track={foundations}
                           tracks={tracks}
                           completedSessionIds={completedSessionIds}
+                          reflections={reflections}
                           peekDayId={peekDayId}
                           onPeek={setPeekDayId}
                           onStartSession={onStartSession}
@@ -524,7 +511,7 @@ export function WebsiteHome({
                               {track.title}
                               {track.eveningSuggested && (
                                 <span className="text-xs font-normal text-stone-muted">
-                                  · evenings
+                                  · {isEvening ? 'tonight' : 'evenings'}
                                 </span>
                               )}
                             </span>
@@ -565,6 +552,7 @@ export function WebsiteHome({
                               track={track}
                               tracks={tracks}
                               completedSessionIds={completedSessionIds}
+                              reflections={reflections}
                               peekDayId={peekDayId}
                               onPeek={setPeekDayId}
                               onStartSession={onStartSession}
@@ -598,7 +586,7 @@ export function WebsiteHome({
                   <button
                     type="button"
                     onClick={() => onOpenMoment(theme.id)}
-                    className={`inline-flex min-h-[44px] items-center rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
+                    className={`inline-flex min-h-[48px] items-center rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
                   >
                     {theme.title}
                   </button>
@@ -610,13 +598,21 @@ export function WebsiteHome({
                     type="button"
                     onClick={toggleAllThemes}
                     aria-expanded={showAllThemes}
-                    className={`inline-flex min-h-[44px] items-center rounded-full border border-dashed border-border-warm px-4 text-sm text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
+                    className={`inline-flex min-h-[48px] items-center rounded-full border border-dashed border-border-warm px-4 text-sm text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
                   >
                     {showAllThemes ? 'Show fewer' : `+${otherThemes.length} more`}
                   </button>
                 </li>
               )}
             </ul>
+
+            <button
+              type="button"
+              onClick={onOpenRightNow}
+              className={`mt-4 inline-flex min-h-[48px] items-center rounded-xl px-1 text-sm font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
+            >
+              Browse all {MOMENT_THEMES.length} moments by category →
+            </button>
           </div>
         </section>
 
@@ -640,7 +636,72 @@ export function WebsiteHome({
       </main>
 
       <footer className="border-t border-border-warm/80 py-8">
-        <div className="mx-auto max-w-4xl space-y-3 px-6 text-xs leading-relaxed text-stone-muted">
+        <div className="mx-auto max-w-4xl space-y-4 px-6 text-xs leading-relaxed text-stone-muted">
+          {hasLocalData && (
+            <div className="border-b border-border-warm/70 pb-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDataOptions((prev) => !prev);
+                  setConfirmClear(false);
+                }}
+                aria-expanded={showDataOptions}
+                className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-1 text-xs font-medium text-charcoal transition-colors hover:text-sage ${focusRing}`}
+              >
+                <span className="inline-block h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
+                {daysInStillness > 0
+                  ? daysInStillness === 1
+                    ? '1 day in stillness · Your data on this device'
+                    : `${daysInStillness} days in stillness · Your data on this device`
+                  : 'Your saved verse & notes on this device'}
+              </button>
+
+              {showDataOptions && (
+                <div className="mt-2 max-w-md rounded-2xl border border-border-warm/80 bg-card/85 px-4 py-3.5">
+                  <p className="text-xs leading-relaxed text-stone-muted">
+                    Your progress and private prayer notes stay only on this device. Sabbath and
+                    rest days belong in a faithful rhythm.
+                  </p>
+                  <div className="mt-2.5 border-t border-border-warm/70 pt-2.5">
+                    {!confirmClear ? (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClear(true)}
+                        className={`inline-flex min-h-[48px] items-center rounded-xl px-1 text-xs font-medium text-charcoal underline decoration-border-warm underline-offset-4 transition-colors hover:text-sage ${focusRing}`}
+                      >
+                        Clear saved progress &amp; prayers on this device
+                      </button>
+                    ) : (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-charcoal">Clear all local notes &amp; progress?</span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmClear(false)}
+                            className={`min-h-[48px] rounded-xl px-3 text-xs font-medium text-stone-muted hover:bg-surface ${focusRing}`}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onClearData();
+                              setConfirmClear(false);
+                              setShowDataOptions(false);
+                            }}
+                            className={`min-h-[48px] rounded-xl bg-charcoal px-3 text-xs font-medium text-white hover:opacity-90 ${focusRing}`}
+                          >
+                            Clear
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <CrisisLine />
           <p>
             Quiet Prayer supports everyday Christian prayer. It is not a substitute for medical

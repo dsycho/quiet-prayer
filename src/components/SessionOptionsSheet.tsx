@@ -209,7 +209,7 @@ export function SessionOptionsSheet({
             </div>
 
             {voiceGuideEnabled && voiceOptions.length > 1 && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card px-3.5 py-1.5">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card px-3.5 py-0.5">
                 <label htmlFor="opt-voice-select" className="shrink-0 text-xs font-medium text-stone-muted">
                   Guide voice
                 </label>
@@ -217,7 +217,7 @@ export function SessionOptionsSheet({
                   id="opt-voice-select"
                   value={selectedVoiceName}
                   onChange={(e) => onSelectVoice(e.target.value)}
-                  className="min-h-[48px] max-w-[200px] truncate rounded-lg bg-transparent px-1 text-xs font-medium text-charcoal focus:outline-2 focus:outline-offset-0 focus:outline-sage"
+                  className="min-w-[140px] max-w-[210px] rounded-lg bg-transparent px-2 py-4 text-right text-xs leading-4 font-medium text-charcoal focus:outline-2 focus-visible:outline-offset-0 focus-visible:outline-sage"
                 >
                   {voiceOptions.map((opt) => (
                     <option key={opt.name} value={opt.name}>

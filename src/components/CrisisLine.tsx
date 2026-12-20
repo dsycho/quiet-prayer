@@ -3,7 +3,7 @@ interface CrisisLineProps {
 }
 
 const linkClass =
-  'inline-flex min-h-[44px] items-center rounded-lg px-2 text-sm font-medium text-charcoal underline decoration-border-warm underline-offset-4 transition-colors hover:bg-surface hover:text-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage';
+  'inline-flex min-h-[48px] items-center rounded-lg px-2 text-sm font-medium text-charcoal underline decoration-border-warm underline-offset-4 transition-colors hover:bg-surface hover:text-sage focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage';
 
 /**
  * One calm, tappable line for someone who may not be safe. Used wherever the

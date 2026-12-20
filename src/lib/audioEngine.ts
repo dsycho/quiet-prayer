@@ -313,6 +313,11 @@ export class QuietAudioEngine {
     return this.ctx && this.ctx.state === 'running' && !this.sleeping ? this.ctx.currentTime : null;
   }
 
+  /** True once a Web Audio context exists (even if momentarily interrupted or suspended). */
+  public hasAudioContext(): boolean {
+    return this.ctx !== null;
+  }
+
   private noteHymnStop(stopAt: number): void {
     if (stopAt > this.hymnNotesEndAt) this.hymnNotesEndAt = stopAt;
   }

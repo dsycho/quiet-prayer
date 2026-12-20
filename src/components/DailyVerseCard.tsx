@@ -7,6 +7,7 @@ interface DailyVerseCardProps {
   mode: DailyMode;
   durationMin: DurationMinutes;
   prayedToday: boolean;
+  className?: string;
   onChangeMode: (mode: DailyMode) => void;
   onBegin: () => void;
   onKeep: () => void;
@@ -47,6 +48,7 @@ export function DailyVerseCard({
   mode,
   durationMin,
   prayedToday,
+  className = '',
   onChangeMode,
   onBegin,
   onKeep,
@@ -57,11 +59,11 @@ export function DailyVerseCard({
   return (
     <section
       id="todays-verse"
-      aria-label="Today's verse"
-      className="mt-8 rounded-2xl border border-border-warm bg-card p-6 shadow-[0_1px_3px_rgba(35,34,32,0.04)]"
+      aria-label={held ? 'Your verse' : "Today's verse"}
+      className={`rounded-2xl border border-border-warm bg-card p-5 shadow-[0_1px_3px_rgba(35,34,32,0.04)] sm:p-6 ${className}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wider uppercase text-stone-muted">
+        <span className="text-xs font-semibold tracking-wider uppercase text-sage">
           {held ? 'Your verse' : "Today's verse"}
         </span>
         {prayedToday && (
@@ -73,31 +75,31 @@ export function DailyVerseCard({
       </div>
 
       {held && (
-        <p className="mt-3 text-xs leading-relaxed text-stone-muted">
+        <p className="mt-2.5 text-xs leading-relaxed text-stone-muted">
           You&rsquo;re staying with this verse {sinceLabel(held.since, day.dateKey)}.
         </p>
       )}
 
-      <blockquote className="mt-4">
-        <p className="font-serif text-lg leading-relaxed text-charcoal">“{entry.text}”</p>
-        <footer className="mt-2 text-xs font-semibold tracking-wider uppercase text-stone-muted">
+      <blockquote className="mt-3">
+        <p className="font-serif text-lg leading-relaxed text-charcoal sm:text-xl">“{entry.text}”</p>
+        <footer className="mt-2 text-xs text-stone-muted">
           {entry.reference} · BSB
         </footer>
       </blockquote>
 
-      <div className="mt-6">
+      <div className="mt-5">
         <PrayModePicker mode={mode} label="How would you like to pray it?" onChange={onChangeMode} />
       </div>
 
       <button
         type="button"
         onClick={onBegin}
-        className="mt-5 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
+        className="mt-4 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-sage px-5 py-3 text-base font-medium text-white transition-colors hover:bg-sage-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
       >
-        Begin · {durationMin} min
+        Pray this verse · {durationMin} min
       </button>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-xs">
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 text-xs">
         <span className="py-2 text-stone-muted">There&rsquo;s no wrong way to sit with this.</span>
         <button
           type="button"

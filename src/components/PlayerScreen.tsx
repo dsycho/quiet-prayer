@@ -195,17 +195,20 @@ export function PlayerScreen({
     if (!isPlaying || isResponding) return;
 
     // While sound runs, follow the audio clock the bells and hymn use, so they stay together
-    // and a phone call (which stops that clock) can't jump the session ahead. Without it,
-    // follow the page clock, but never jump more than a second at once.
+    // and a phone call (which stops that clock) can't jump the session ahead. Only fall back
+    // to the page clock when Web Audio itself is unavailable; if a context exists but is
+    // suspended or interrupted, hold still until it recovers or pauses.
     let lastWall = performance.now();
     let lastAudio = audioRef.current.getClockTime();
     const intervalId = window.setInterval(() => {
       const wall = performance.now();
       const audioNow = audioRef.current.getClockTime();
-      const deltaSec =
-        audioNow !== null && lastAudio !== null
-          ? Math.max(0, audioNow - lastAudio)
-          : Math.min(1, (wall - lastWall) / 1000);
+      let deltaSec = 0;
+      if (audioNow !== null) {
+        deltaSec = lastAudio !== null ? Math.max(0, audioNow - lastAudio) : 0;
+      } else if (!audioRef.current.hasAudioContext()) {
+        deltaSec = Math.min(1, (wall - lastWall) / 1000);
+      }
       lastWall = wall;
       lastAudio = audioNow;
 

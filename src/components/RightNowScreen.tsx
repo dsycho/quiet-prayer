@@ -9,7 +9,7 @@ interface RightNowScreenProps {
   resetSound: string | null;
   onSelectUrgentReset: (session: PrayerSession) => void;
   onOpenMoment: (themeId: string) => void;
-  onBackToToday: () => void;
+  onBackHome: () => void;
 }
 
 export function RightNowScreen({
@@ -18,7 +18,7 @@ export function RightNowScreen({
   resetSound,
   onSelectUrgentReset,
   onOpenMoment,
-  onBackToToday,
+  onBackHome,
 }: RightNowScreenProps) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 pt-8 pb-10">
@@ -26,7 +26,7 @@ export function RightNowScreen({
         <header className="flex items-center">
           <button
             type="button"
-            onClick={onBackToToday}
+            onClick={onBackHome}
             className="-ml-2 inline-flex min-h-[48px] min-w-[48px] items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-charcoal transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage"
           >
             <svg
@@ -41,7 +41,7 @@ export function RightNowScreen({
                 clipRule="evenodd"
               />
             </svg>
-            Today
+            Home
           </button>
         </header>
 

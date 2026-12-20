@@ -40,6 +40,9 @@ export function startSessionPlaybackInGesture(
 
   voice.setEnabled(voiceGuideEnabled);
   voice.stop();
+  if (voiceGuideEnabled) {
+    voice.unlockAudioInGesture();
+  }
   audio.resetHymnPosition();
   audio.startHymn(ambientVolume);
 

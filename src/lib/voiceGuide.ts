@@ -132,7 +132,11 @@ interface SpeechRun {
 }
 
 export class QuietVoiceGuide {
+  // Single persistent <audio playsinline> element reused across cues so iOS Safari
+  // keeps autoplay unlocked after the initial Play/Reset tap gesture.
   private audioEl: HTMLAudioElement | null = null;
+  private audioPaused = false;
+  private audioCallbacks?: VoiceCallbacks;
   private preferredVoice: SpeechSynthesisVoice | null = null;
   private customVoiceName: string | null = null;
   private enabled = true;
@@ -217,6 +221,48 @@ export class QuietVoiceGuide {
     }
   }
 
+  private getOrCreateAudioEl(): HTMLAudioElement | null {
+    if (typeof Audio === 'undefined') return null;
+    if (!this.audioEl) {
+      const el = new Audio();
+      el.preload = 'auto';
+      el.setAttribute('playsinline', '');
+      el.volume = 0.95;
+      this.audioEl = el;
+    }
+    return this.audioEl;
+  }
+
+  /**
+   * Unlocks the reusable <audio> element synchronously inside a user tap gesture
+   * so later cues triggered by the session timer can play without iOS blocking them.
+   */
+  public unlockAudioInGesture(): void {
+    const el = this.getOrCreateAudioEl();
+    if (!el || (!el.paused && el.currentSrc)) return;
+    try {
+      // Tiny silent 8-bit PCM WAV data URI (46 bytes) to unlock iOS media playback
+      if (!el.currentSrc) {
+        el.src =
+          'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+      }
+      const p = el.play();
+      if (p) {
+        void p
+          .then(() => {
+            if (!this.isSpeakingNow && el.src.startsWith('data:')) {
+              el.pause();
+            }
+          })
+          .catch(() => {
+            // Ignore if already superseded by real clip playback
+          });
+      }
+    } catch {
+      // Ignore browser quirks
+    }
+  }
+
   public speak(
     text: string,
     audioSrc: string | null,
@@ -226,10 +272,27 @@ export class QuietVoiceGuide {
     this.stop();
     const token = ++this.runToken;
 
-    // Drop-in path for future recorded human/studio MP3 clips
+    const fallbackToSpeech = () => {
+      if (this.runToken !== token || !this.enabled) return;
+      if (!this.isSpeechSupported()) {
+        callbacks?.onEnd?.();
+        return;
+      }
+      if (!this.preferredVoice) {
+        this.refreshVoices();
+      }
+      this.speakPhrases(splitIntoGentlePhrases(text), 0, callbacks, token);
+    };
+
+    // Recorded studio / neural MP3 clip path (reuses one unlocked element for iOS reliability)
     if (audioSrc) {
-      const audio = new Audio(audioSrc);
-      this.audioEl = audio;
+      const audio = this.getOrCreateAudioEl();
+      if (!audio) {
+        fallbackToSpeech();
+        return;
+      }
+      this.audioPaused = false;
+      this.audioCallbacks = callbacks;
       audio.onplay = () => {
         if (this.runToken !== token) return;
         this.isSpeakingNow = true;
@@ -238,17 +301,25 @@ export class QuietVoiceGuide {
       audio.onended = () => {
         if (this.runToken !== token) return;
         this.isSpeakingNow = false;
+        this.audioPaused = false;
+        this.audioCallbacks = undefined;
         callbacks?.onEnd?.();
       };
       audio.onerror = () => {
         if (this.runToken !== token) return;
         this.isSpeakingNow = false;
-        callbacks?.onEnd?.();
+        this.audioPaused = false;
+        this.audioCallbacks = undefined;
+        fallbackToSpeech();
       };
+      audio.src = audioSrc;
+      audio.currentTime = 0;
       void audio.play().catch(() => {
         if (this.runToken !== token) return;
         this.isSpeakingNow = false;
-        callbacks?.onEnd?.();
+        this.audioPaused = false;
+        this.audioCallbacks = undefined;
+        fallbackToSpeech();
       });
       return;
     }
@@ -369,8 +440,10 @@ export class QuietVoiceGuide {
       window.clearTimeout(this.pauseTimer);
       this.pauseTimer = null;
     }
-    if (this.audioEl && !this.audioEl.paused) {
+    if (this.audioEl && !this.audioEl.paused && !this.audioEl.src.startsWith('data:')) {
       this.audioEl.pause();
+      this.audioPaused = true;
+      this.isSpeakingNow = false;
     }
     if (!this.currentRun && this.cutOffAt !== null && Date.now() - this.cutOffAt > 8000) {
       this.resumePoint = null;
@@ -393,8 +466,18 @@ export class QuietVoiceGuide {
 
   public resume(): void {
     if (!this.enabled) return;
-    if (this.audioEl && this.audioEl.paused && !this.audioEl.ended) {
-      void this.audioEl.play();
+    if (
+      this.audioPaused &&
+      this.audioEl &&
+      this.audioEl.paused &&
+      !this.audioEl.ended &&
+      !this.audioEl.src.startsWith('data:')
+    ) {
+      this.audioPaused = false;
+      void this.audioEl.play().catch(() => {
+        this.audioCallbacks?.onEnd?.();
+      });
+      return;
     }
     const point = this.resumePoint;
     this.resumePoint = null;
@@ -415,14 +498,17 @@ export class QuietVoiceGuide {
       window.clearTimeout(this.pauseTimer);
       this.pauseTimer = null;
     }
+    this.audioPaused = false;
+    this.audioCallbacks = undefined;
     if (this.audioEl) {
+      this.audioEl.onplay = null;
+      this.audioEl.onended = null;
+      this.audioEl.onerror = null;
       try {
         this.audioEl.pause();
-        this.audioEl.currentTime = 0;
       } catch {
         // Ignore
       }
-      this.audioEl = null;
     }
     if (this.isSpeechSupported()) {
       try {

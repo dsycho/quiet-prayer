@@ -374,6 +374,8 @@ export function PlayerScreen({
       const firstCue = timeline.items[0];
       if (firstCue && firstCue.cue.type === 'voice') {
         speakCueNow(firstCue.index, firstCue.cue.text, firstCue.cue.audioSrc);
+      } else if (voiceGuideEnabled) {
+        voiceRef.current.unlockAudioInGesture();
       }
       return;
     }
@@ -393,6 +395,7 @@ export function PlayerScreen({
       ) {
         speakCueNow(activeCue.index, activeCue.cue.text, activeCue.cue.audioSrc);
       } else {
+        if (voiceGuideEnabled) voiceRef.current.unlockAudioInGesture();
         // Finish whatever was interrupted, even if its words ran past their cue into the silence.
         voiceRef.current.resume();
       }
@@ -484,8 +487,14 @@ export function PlayerScreen({
 
   const cueKind = !activeCue ? 'idle' : activeCue.cue.type;
 
+  const hasStudioVoice = useMemo(
+    () => session.cues.some((c) => c.type === 'voice' && Boolean(c.audioSrc)),
+    [session.cues]
+  );
+
   // Screen readers hear the captions only when the app's own voice isn't already saying them.
-  const voiceIsSpeaking = voiceGuideEnabled && voiceRef.current.isSpeechSupported();
+  const voiceIsSpeaking =
+    voiceGuideEnabled && (hasStudioVoice || voiceRef.current.isSpeechSupported());
   const announcedCaption = isPlaying && !isResponding && !voiceIsSpeaking ? captionText : '';
 
   return (
@@ -887,6 +896,7 @@ export function PlayerScreen({
           breathingPattern={breathingPattern}
           ambientVolume={ambientVolume}
           voiceGuideEnabled={voiceGuideEnabled}
+          hasStudioVoice={hasStudioVoice}
           openEyesMode={openEyesMode}
           voiceOptions={voiceOptions}
           selectedVoiceName={selectedVoiceName}

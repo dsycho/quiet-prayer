@@ -9,6 +9,7 @@ interface SessionOptionsSheetProps {
   breathingPattern: BreathingPatternId;
   ambientVolume: number;
   voiceGuideEnabled: boolean;
+  hasStudioVoice?: boolean;
   openEyesMode: boolean;
   voiceOptions: VoiceOption[];
   selectedVoiceName: string;
@@ -28,6 +29,7 @@ export function SessionOptionsSheet({
   breathingPattern,
   ambientVolume,
   voiceGuideEnabled,
+  hasStudioVoice = false,
   openEyesMode,
   voiceOptions,
   selectedVoiceName,
@@ -208,7 +210,14 @@ export function SessionOptionsSheet({
               </button>
             </div>
 
-            {voiceGuideEnabled && voiceOptions.length > 1 && (
+            {voiceGuideEnabled && hasStudioVoice && (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card px-3.5 py-3">
+                <span className="text-xs font-medium text-stone-muted">Guide voice</span>
+                <span className="text-xs font-medium text-charcoal">Recorded calm guide</span>
+              </div>
+            )}
+
+            {voiceGuideEnabled && !hasStudioVoice && voiceOptions.length > 1 && (
               <div className="flex items-center justify-between gap-3 rounded-xl border border-border-warm bg-card px-3.5 py-0.5">
                 <label htmlFor="opt-voice-select" className="shrink-0 text-xs font-medium text-stone-muted">
                   Guide voice

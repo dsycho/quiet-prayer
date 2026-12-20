@@ -16,9 +16,8 @@ export function SiteLayout({ page, progress, onNavigate, onClearData, children }
   const [confirmClear, setConfirmClear] = useState(false);
 
   const { completedSessionIds, reflections, pausedDates, heldDailyVerse } = progress;
-  const daysInStillness = pausedDates.length;
   const hasLocalData =
-    daysInStillness > 0 ||
+    pausedDates.length > 0 ||
     completedSessionIds.length > 0 ||
     Object.keys(reflections).length > 0 ||
     heldDailyVerse !== null;
@@ -73,11 +72,7 @@ export function SiteLayout({ page, progress, onNavigate, onClearData, children }
                 className={`inline-flex min-h-[48px] items-center gap-2 rounded-xl px-1 text-xs font-medium text-charcoal transition-colors hover:text-sage ${focusRing}`}
               >
                 <span className="inline-block h-1.5 w-1.5 rounded-full bg-sage" aria-hidden="true" />
-                {daysInStillness > 0
-                  ? daysInStillness === 1
-                    ? '1 day in stillness · Your data on this device'
-                    : `${daysInStillness} days in stillness · Your data on this device`
-                  : 'Your saved verse & notes on this device'}
+                Your data on this device
               </button>
 
               {showDataOptions && (

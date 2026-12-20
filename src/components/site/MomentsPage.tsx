@@ -12,7 +12,7 @@ const STAGE_META: Record<string, { order: number; image: string; description: st
   storm: {
     order: 1,
     image: './stage-storm.jpg',
-    description: 'When life feels heavy or breaks open—honest lament, grief, and 3-minute resets.',
+    description: 'When life feels heavy or breaks open—honest lament, grief, and immediate prayer.',
   },
   valley: {
     order: 2,
@@ -89,7 +89,7 @@ export function MomentsPage({
                 )}
                 {isStorm && resetSound && (
                   <p className="mt-1 text-xs text-stone-muted">
-                    3-minute resets start right away, {resetSound}.
+                    Anxiety, Exhaustion, and Frustration begin right away, {resetSound}.
                   </p>
                 )}
                 <ul aria-labelledby={headingId} className="mt-4 flex flex-wrap gap-2">
@@ -102,7 +102,6 @@ export function MomentsPage({
                           className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-paper px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/70 ${focusRing}`}
                         >
                           <span>{session.title}</span>
-                          <span className="text-xs text-stone-muted">· 3 min</span>
                           {isDone(session.id) && (
                             <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
                           )}

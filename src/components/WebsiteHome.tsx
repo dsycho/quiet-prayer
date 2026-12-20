@@ -53,13 +53,37 @@ interface WebsiteHomeProps {
 
 const DURATION_WORDS = { 3: 'Three', 5: 'Five', 10: 'Ten' } as const;
 
-/** Hardest moments directly beneath the 3-minute resets, then light and renewal. */
-const MOMENT_GROUP_ORDER = ['storm', 'valley', 'light', 'renewal'];
+/** Natural Psalms movement: Light (Orientation) -> Storm (Disorientation) -> Valley -> Renewal. */
+const STAGE_META: Record<
+  string,
+  { order: number; image: string; description: string }
+> = {
+  light: {
+    order: 0,
+    image: './stage-light.jpg',
+    description: 'When life feels steady—pausing to receive joy, gratitude, and wonder.',
+  },
+  storm: {
+    order: 1,
+    image: './stage-storm.jpg',
+    description: 'When life feels heavy or breaks open—honest lament, grief, and 3-minute resets.',
+  },
+  valley: {
+    order: 2,
+    image: './stage-valley.jpg',
+    description: 'In the slow middle—enduring weariness, waiting quietly, and learning peace.',
+  },
+  renewal: {
+    order: 3,
+    image: './stage-renewal.jpg',
+    description: 'Emerging on the other side—deeper hope, wisdom, and steady faith.',
+  },
+};
 
 const ORDERED_MOMENT_GROUPS = [...MOMENT_GROUPS].sort((a, b) => {
-  const ia = MOMENT_GROUP_ORDER.indexOf(a.id);
-  const ib = MOMENT_GROUP_ORDER.indexOf(b.id);
-  return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  const ia = STAGE_META[a.id]?.order ?? 99;
+  const ib = STAGE_META[b.id]?.order ?? 99;
+  return ia - ib;
 });
 
 const PROMISES = [
@@ -531,7 +555,7 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* Scripture for every moment: quick 3-min resets + all 19 life moments in one place */}
+        {/* Scripture for every moment: four stages of prayer with 3-min resets folded into Storm & shadow */}
         <section id="themes" className="border-t border-border-warm/80 bg-card/55 py-14 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
             <Eyebrow>Scripture for every moment</Eyebrow>
@@ -539,79 +563,90 @@ export function WebsiteHome({
               Pray what you&rsquo;re carrying
             </h2>
             <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-              Start with a 3-minute reset, or choose from {MOMENT_THEMES.length} moments of life
-              with {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
+              Four stages of honest prayer across {MOMENT_THEMES.length} moments of life, with{' '}
+              {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
             </p>
 
-            {/* Quick resets + all 19 life moments in one calm, uniform list */}
-            <div className="mt-8 space-y-7">
-              <div>
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h3
-                    id="quick-resets-heading"
-                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
-                  >
-                    3-minute resets
-                  </h3>
-                  {resetSound && (
-                    <span className="text-xs text-stone-muted">
-                      Starts right away, {resetSound}
-                    </span>
-                  )}
-                </div>
-                <ul
-                  aria-labelledby="quick-resets-heading"
-                  className="mt-3 flex flex-wrap gap-2"
-                >
-                  {rightNow.map((session) => (
-                    <li key={session.id}>
-                      <button
-                        type="button"
-                        onClick={() => onStartSession(session)}
-                        className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
-                      >
-                        <span>{session.title}</span>
-                        {isDone(session.id) && (
-                          <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {ORDERED_MOMENT_GROUPS.map((group) => (
-                <div key={group.id}>
-                  <h3
-                    id={`home-moment-group-${group.id}`}
-                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
-                  >
-                    {group.title}
-                  </h3>
-                  <ul
+            <div className="mt-8 grid gap-6 md:grid-cols-2">
+              {ORDERED_MOMENT_GROUPS.map((group) => {
+                const meta = STAGE_META[group.id];
+                const isStorm = group.id === 'storm';
+                return (
+                  <article
+                    key={group.id}
                     aria-labelledby={`home-moment-group-${group.id}`}
-                    className="mt-3 flex flex-wrap gap-2"
+                    className="flex flex-col overflow-hidden rounded-2xl border border-border-warm bg-card shadow-[0_1px_2px_rgba(35,34,32,0.03)]"
                   >
-                    {group.themes.map((theme) => {
-                      const prayedBefore = countPrayedVerses(theme, completedSessionIds) > 0;
-                      return (
-                        <li key={theme.id}>
-                          <button
-                            type="button"
-                            onClick={() => onOpenMoment(theme.id)}
-                            className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
-                          >
-                            <span>{theme.title}</span>
-                            {prayedBefore && (
-                              <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
+                    {meta?.image && (
+                      <img
+                        src={meta.image}
+                        alt=""
+                        width={960}
+                        height={540}
+                        loading="lazy"
+                        decoding="async"
+                        className="block h-32 w-full object-cover sm:h-36"
+                      />
+                    )}
+                    <div className="flex flex-1 flex-col p-5">
+                      <h3
+                        id={`home-moment-group-${group.id}`}
+                        className="font-serif text-xl font-normal text-charcoal"
+                      >
+                        {group.title}
+                      </h3>
+                      {meta?.description && (
+                        <p className="mt-1 text-sm leading-relaxed text-stone-muted">
+                          {meta.description}
+                        </p>
+                      )}
+                      {isStorm && resetSound && (
+                        <p className="mt-1 text-xs text-stone-muted">
+                          3-minute resets start right away, {resetSound}.
+                        </p>
+                      )}
+                      <ul
+                        aria-labelledby={`home-moment-group-${group.id}`}
+                        className="mt-4 flex flex-wrap gap-2"
+                      >
+                        {isStorm &&
+                          rightNow.map((session) => (
+                            <li key={session.id}>
+                              <button
+                                type="button"
+                                onClick={() => onStartSession(session)}
+                                className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-paper px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/70 ${focusRing}`}
+                              >
+                                <span>{session.title}</span>
+                                <span className="text-xs text-stone-muted">· 3 min</span>
+                                {isDone(session.id) && (
+                                  <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
+                                )}
+                              </button>
+                            </li>
+                          ))}
+                        {group.themes.map((theme) => {
+                          const prayedBefore = countPrayedVerses(theme, completedSessionIds) > 0;
+                          return (
+                            <li key={theme.id}>
+                              <button
+                                type="button"
+                                onClick={() => onOpenMoment(theme.id)}
+                                className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-paper px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/70 ${focusRing}`}
+                              >
+                                <span>{theme.title}</span>
+                                {prayedBefore && (
+                                  <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>

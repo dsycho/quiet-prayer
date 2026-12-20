@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { DailyDay } from '../lib/dailyVerse';
-import { MOMENT_THEMES, MOMENT_VERSE_COUNT } from '../lib/moments';
+import { MOMENT_GROUPS, MOMENT_THEMES, MOMENT_VERSE_COUNT, countPrayedVerses } from '../lib/moments';
 import {
   getNextSession,
   getSessionLockReason,
@@ -23,13 +23,11 @@ import { DailyVerseCard } from './DailyVerseCard';
 export interface WebsiteHomeUi {
   openTrackId: string | null;
   peekDayId: string | null;
-  showAllThemes: boolean;
 }
 
 export const INITIAL_WEBSITE_HOME_UI: WebsiteHomeUi = {
   openTrackId: null,
   peekDayId: null,
-  showAllThemes: false,
 };
 
 interface WebsiteHomeProps {
@@ -44,7 +42,6 @@ interface WebsiteHomeProps {
   prayedDailyToday: boolean;
   /** How the 3-minute resets sound when they start, e.g. "with soft music and a gentle voice"; null if silent. */
   resetSound: string | null;
-  onOpenRightNow: () => void;
   onChangeDailyMode: (mode: DailyMode) => void;
   onBeginDaily: () => void;
   onKeepDaily: () => void;
@@ -57,21 +54,14 @@ interface WebsiteHomeProps {
 
 const DURATION_WORDS = { 3: 'Three', 5: 'Five', 10: 'Ten' } as const;
 
-/** The hardest moments first; the rest appear with "+7 more". */
-const FEATURED_THEME_IDS = [
-  'grief',
-  'fear',
-  'loneliness',
-  'low',
-  'weariness',
-  'peace',
-  'hope',
-  'joy',
-  'gratitude',
-  'waiting',
-  'doubt',
-  'guilt',
-];
+/** Hardest moments directly beneath the 3-minute resets, then light and renewal. */
+const MOMENT_GROUP_ORDER = ['storm', 'valley', 'light', 'renewal'];
+
+const ORDERED_MOMENT_GROUPS = [...MOMENT_GROUPS].sort((a, b) => {
+  const ia = MOMENT_GROUP_ORDER.indexOf(a.id);
+  const ib = MOMENT_GROUP_ORDER.indexOf(b.id);
+  return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+});
 
 const PROMISES = [
   {
@@ -253,7 +243,6 @@ export function WebsiteHome({
   durationMin,
   prayedDailyToday,
   resetSound,
-  onOpenRightNow,
   onChangeDailyMode,
   onBeginDaily,
   onKeepDaily,
@@ -263,12 +252,11 @@ export function WebsiteHome({
   onOpenMoment,
   onClearData,
 }: WebsiteHomeProps) {
-  const { openTrackId, peekDayId, showAllThemes } = ui;
+  const { openTrackId, peekDayId } = ui;
   const [showDataOptions, setShowDataOptions] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
 
   const setPeekDayId = (id: string | null) => onChangeUi((prev) => ({ ...prev, peekDayId: id }));
-  const toggleAllThemes = () => onChangeUi((prev) => ({ ...prev, showAllThemes: !prev.showAllThemes }));
 
   const { completedSessionIds, reflections, pausedDates, heldDailyVerse } = progress;
   const isDone = (id: string) => completedSessionIds.includes(id);
@@ -291,44 +279,42 @@ export function WebsiteHome({
   const [foundations, ...otherTracks] = tracks;
   const foundationsDone = foundations ? isTrackCompleted(foundations, completedSessionIds) : false;
 
-  const featuredThemes = FEATURED_THEME_IDS.map((id) => MOMENT_THEMES.find((t) => t.id === id))
-    .filter((t): t is (typeof MOMENT_THEMES)[number] => Boolean(t));
-  const otherThemes = MOMENT_THEMES.filter((t) => !FEATURED_THEME_IDS.includes(t.id));
-  const shownThemes = showAllThemes ? [...featuredThemes, ...otherThemes] : featuredThemes;
-
   return (
     <div className="min-h-dvh bg-paper text-charcoal">
       <header className="sticky top-0 z-30 border-b border-border-warm/80 bg-paper/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-6 py-2">
+        <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-4 py-2 sm:px-6">
           <a
             href="#top"
-            className={`inline-flex min-h-[48px] items-center rounded-lg font-serif text-lg tracking-tight text-charcoal ${focusRing}`}
+            className={`inline-flex min-h-[48px] shrink-0 items-center rounded-lg font-serif text-lg tracking-tight text-charcoal ${focusRing}`}
           >
             Quiet Prayer
           </a>
-          <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
-            {[
-              ['#top', 'Today'],
-              ['#tracks', 'Tracks'],
-              ['#themes', 'Moments'],
-              ['#approach', 'About'],
-            ].map(([href, label]) => (
-              <a
-                key={href}
-                href={href}
-                className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal ${focusRing}`}
-              >
-                {label}
-              </a>
-            ))}
+          <nav aria-label="Sections" className="flex items-center gap-0.5 sm:gap-1">
+            <a
+              href="#top"
+              className={`hidden min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal sm:inline-flex ${focusRing}`}
+            >
+              Today
+            </a>
+            <a
+              href="#tracks"
+              className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-2.5 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal sm:px-3 ${focusRing}`}
+            >
+              Tracks
+            </a>
+            <a
+              href="#themes"
+              className={`inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-2.5 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal sm:px-3 ${focusRing}`}
+            >
+              Moments
+            </a>
+            <a
+              href="#approach"
+              className={`hidden min-h-[48px] min-w-[48px] items-center justify-center rounded-xl px-3 text-sm font-medium text-stone-muted transition-colors hover:bg-surface/60 hover:text-charcoal sm:inline-flex ${focusRing}`}
+            >
+              About
+            </a>
           </nav>
-          <button
-            type="button"
-            onClick={onOpenRightNow}
-            className={`inline-flex min-h-[48px] shrink-0 items-center justify-center rounded-full border border-sage/35 bg-sage-soft/65 px-4 text-sm font-medium text-sage-dark transition-colors hover:bg-sage-soft ${focusRing}`}
-          >
-            Right now
-          </button>
         </div>
       </header>
 
@@ -368,40 +354,6 @@ export function WebsiteHome({
             onKeep={onKeepDaily}
             onRelease={onReleaseDaily}
           />
-
-          {/* For someone arriving in a hard moment */}
-          <div className="md:col-span-2">
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <div>
-                <p className="text-sm font-medium text-charcoal">Need a moment right now?</p>
-                {resetSound && (
-                  <p className="mt-0.5 text-xs text-stone-muted">
-                    Each starts the moment you tap, {resetSound}.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={onOpenRightNow}
-                className={`inline-flex min-h-[48px] items-center rounded-xl px-2 text-xs font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
-              >
-                All resets &amp; {MOMENT_THEMES.length} moments →
-              </button>
-            </div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 md:max-w-xl">
-              {rightNow.map((session) => (
-                <button
-                  key={session.id}
-                  type="button"
-                  onClick={() => onStartSession(session)}
-                  className={`flex min-h-[60px] flex-col justify-center rounded-xl border border-border-warm bg-card px-3 py-2 text-left transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
-                >
-                  <span className="text-sm font-medium text-charcoal">{session.title}</span>
-                  <span className="text-xs text-stone-muted">3 min</span>
-                </button>
-              ))}
-            </div>
-          </div>
         </section>
 
         {/* Tracks: Foundations first, then any path */}
@@ -568,7 +520,7 @@ export function WebsiteHome({
           </div>
         </section>
 
-        {/* Scripture for every moment */}
+        {/* Scripture for every moment: quick 3-min resets + all 19 life moments in one place */}
         <section id="themes" className="border-t border-border-warm/80 bg-card/55 py-14 sm:py-20">
           <div className="mx-auto max-w-4xl px-6">
             <Eyebrow>Scripture for every moment</Eyebrow>
@@ -576,43 +528,88 @@ export function WebsiteHome({
               Pray what you&rsquo;re carrying
             </h2>
             <p className="mt-2 max-w-xl text-base leading-relaxed text-stone-muted">
-              {MOMENT_THEMES.length} moments of life, from grief to joy to growing older, with{' '}
-              {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
+              Start with a 3-minute reset, or choose from {MOMENT_THEMES.length} moments of life
+              with {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
             </p>
 
-            <ul className="mt-6 flex flex-wrap gap-2" aria-label="Moments">
-              {shownThemes.map((theme) => (
-                <li key={theme.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenMoment(theme.id)}
-                    className={`inline-flex min-h-[48px] items-center rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
-                  >
-                    {theme.title}
-                  </button>
-                </li>
-              ))}
-              {otherThemes.length > 0 && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={toggleAllThemes}
-                    aria-expanded={showAllThemes}
-                    className={`inline-flex min-h-[48px] items-center rounded-full border border-dashed border-border-warm px-4 text-sm text-stone-muted transition-colors hover:text-charcoal ${focusRing}`}
-                  >
-                    {showAllThemes ? 'Show fewer' : `+${otherThemes.length} more`}
-                  </button>
-                </li>
-              )}
-            </ul>
+            {/* Quick 3-minute resets */}
+            <div className="mt-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h3
+                  id="quick-resets-heading"
+                  className="text-xs font-semibold tracking-wider uppercase text-sage"
+                >
+                  Quick 3-minute resets
+                </h3>
+                {resetSound && (
+                  <p className="text-xs text-stone-muted">
+                    Starts the moment you tap, {resetSound}.
+                  </p>
+                )}
+              </div>
+              <ul
+                aria-labelledby="quick-resets-heading"
+                className="mt-3 grid gap-2.5 sm:grid-cols-3"
+              >
+                {rightNow.map((session) => (
+                  <li key={session.id}>
+                    <button
+                      type="button"
+                      onClick={() => onStartSession(session)}
+                      className={`flex min-h-[76px] w-full flex-col justify-between rounded-2xl border border-sage/30 bg-card px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(35,34,32,0.03)] transition-colors hover:border-sage hover:bg-sage-soft/35 ${focusRing}`}
+                    >
+                      <span className="flex w-full items-center justify-between gap-2">
+                        <span className="font-serif text-lg font-normal text-charcoal">
+                          {session.title}
+                        </span>
+                        <span className="shrink-0 rounded-full bg-sage-soft px-2.5 py-0.5 text-xs font-medium text-sage">
+                          3 min
+                        </span>
+                      </span>
+                      <span className="mt-1 text-xs text-stone-muted">
+                        {session.scripture.reference}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-            <button
-              type="button"
-              onClick={onOpenRightNow}
-              className={`mt-4 inline-flex min-h-[48px] items-center rounded-xl px-1 text-sm font-medium text-sage underline decoration-sage/40 underline-offset-4 transition-colors hover:text-sage-dark ${focusRing}`}
-            >
-              Browse all {MOMENT_THEMES.length} moments by category →
-            </button>
+            {/* All 19 life moments grouped cleanly so users can scroll straight to what fits */}
+            <div className="mt-10 space-y-7">
+              {ORDERED_MOMENT_GROUPS.map((group) => (
+                <div key={group.id}>
+                  <h3
+                    id={`home-moment-group-${group.id}`}
+                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
+                  >
+                    {group.title}
+                  </h3>
+                  <ul
+                    aria-labelledby={`home-moment-group-${group.id}`}
+                    className="mt-3 flex flex-wrap gap-2"
+                  >
+                    {group.themes.map((theme) => {
+                      const prayedBefore = countPrayedVerses(theme, completedSessionIds) > 0;
+                      return (
+                        <li key={theme.id}>
+                          <button
+                            type="button"
+                            onClick={() => onOpenMoment(theme.id)}
+                            className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
+                          >
+                            <span>{theme.title}</span>
+                            {prayedBefore && (
+                              <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import sessionsJson from './data/sessions.json';
 import { PlayerScreen, type BreathPhraseOption } from './components/PlayerScreen';
 import { MomentScreen } from './components/MomentScreen';
-import { RightNowScreen } from './components/RightNowScreen';
 import { INITIAL_WEBSITE_HOME_UI, WebsiteHome, type WebsiteHomeUi } from './components/WebsiteHome';
 import { buildDailySession, getAppDate, getDailyDay } from './lib/dailyVerse';
 import {
@@ -35,7 +34,6 @@ import type {
   PrayerProgress,
   PrayerSession,
   PrayerTrack,
-  ScreenId,
   SessionsCatalog,
 } from './types/prayer';
 
@@ -66,7 +64,6 @@ const breathPhraseChoices: BreathPhraseOption[] = (
 
 type AppRoute =
   | { view: 'home' }
-  | { view: 'app'; screen: 'right-now' }
   | { view: 'app'; screen: 'daily' }
   | { view: 'app'; screen: 'moment'; theme: MomentTheme }
   | { view: 'app'; screen: 'moment-verse'; theme: MomentTheme; verse: MomentVerse }
@@ -86,8 +83,6 @@ const SITE_NAME = 'Quiet Prayer';
 function titleFor(route: AppRoute): string {
   if (route.view === 'home') return SITE_NAME;
   switch (route.screen) {
-    case 'right-now':
-      return `Right now · ${SITE_NAME}`;
     case 'daily':
       return `Today's verse · ${SITE_NAME}`;
     case 'moment':
@@ -105,15 +100,21 @@ interface BackTarget {
 }
 
 const HOME_BACK: BackTarget = { hash: '', label: 'Home' };
-const RIGHT_NOW_BACK: BackTarget = { hash: '#app/right-now', label: 'Right Now' };
 
-/** True for a dedicated prayer screen hash (excludes legacy #app / #app/today which resolve to Home). */
+/** True for a dedicated prayer screen hash (legacy #app, #app/today, #app/right-now resolve to Home). */
 function isDedicatedAppHash(hash: string): boolean {
-  if (hash === '#app' || hash === '#app/' || hash === '#app/today') return false;
+  if (
+    hash === '#app' ||
+    hash === '#app/' ||
+    hash === '#app/today' ||
+    hash === '#app/right-now'
+  ) {
+    return false;
+  }
   return hash.startsWith('#app/');
 }
 
-/** True for a history entry on Home ('' or one of its section anchors such as #tracks). */
+/** True for a history entry on Home ('' or one of its section anchors such as #themes). */
 function isHomeHash(hash: string | null): hash is string {
   return hash !== null && !isDedicatedAppHash(hash);
 }
@@ -136,7 +137,6 @@ function readRouteFrom(): string | null {
 /**
  * Where the Player's back button goes:
  * - a theme verse returns to its theme
- * - a reset opened from Right Now returns to Right Now
  * - everything else returns directly to Home (preserving scroll & open track)
  */
 function backTargetFor(route: AppRoute, from: string | null): BackTarget {
@@ -144,9 +144,6 @@ function backTargetFor(route: AppRoute, from: string | null): BackTarget {
     return { hash: momentHash(route.theme.id), label: route.theme.title };
   }
   if (isHomeHash(from)) return homeBack(from);
-  if (route.view === 'app' && route.screen === 'player' && route.session.category === 'right-now') {
-    return RIGHT_NOW_BACK;
-  }
   return HOME_BACK;
 }
 
@@ -166,11 +163,14 @@ function normalizeHash(rawHash: string): string {
 
 function parseHashRoute(rawHash: string): AppRoute {
   const hash = rawHash.replace(/^#/, '');
-  if (hash === 'app' || hash === 'app/' || hash === 'app/today' || !hash.startsWith('app/')) {
+  if (
+    hash === 'app' ||
+    hash === 'app/' ||
+    hash === 'app/today' ||
+    hash === 'app/right-now' ||
+    !hash.startsWith('app/')
+  ) {
     return { view: 'home' };
-  }
-  if (hash === 'app/right-now') {
-    return { view: 'app', screen: 'right-now' };
   }
   if (hash === 'app/daily') {
     return { view: 'app', screen: 'daily' };
@@ -178,7 +178,7 @@ function parseHashRoute(rawHash: string): AppRoute {
   if (hash.startsWith('app/moment/')) {
     const [themeId, slug] = hash.slice('app/moment/'.length).split('/').map(decodeURIComponent);
     const theme = findMomentTheme(themeId);
-    if (!theme) return { view: 'app', screen: 'right-now' };
+    if (!theme) return { view: 'home' };
     const verse = slug ? findMomentVerse(theme, slug) : undefined;
     return verse
       ? { view: 'app', screen: 'moment-verse', theme, verse }
@@ -201,7 +201,7 @@ function parseHashRoute(rawHash: string): AppRoute {
   return { view: 'home' };
 }
 
-/** The address a route is shown at (old theme and #app/today links rewrite cleanly). */
+/** The address a route is shown at (old theme links rewrite cleanly). */
 function canonicalHash(route: AppRoute): string | null {
   if (route.view === 'home') return null;
   if (route.screen === 'moment-verse') return momentHash(route.theme.id, route.verse);
@@ -209,10 +209,8 @@ function canonicalHash(route: AppRoute): string | null {
   return null;
 }
 
-function getHashForScreen(screen: ScreenId, sessionId?: string): string {
-  if (screen === 'today') return '';
-  if (screen === 'right-now') return '#app/right-now';
-  return `#app/player/${encodeURIComponent(sessionId ?? catalog.tracks[0].sessions[0].id)}`;
+function playerHash(sessionId: string): string {
+  return `#app/player/${encodeURIComponent(sessionId)}`;
 }
 
 function resolveDefaultDuration(
@@ -225,12 +223,29 @@ function resolveDefaultDuration(
   return preferredDurationMin;
 }
 
+function rewriteLegacyHomeHash(rawHash: string): 'themes' | null {
+  if (rawHash === '#app' || rawHash === '#app/' || rawHash === '#app/today') {
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search
+    );
+    return null;
+  }
+  if (rawHash === '#app/right-now') {
+    window.history.replaceState(window.history.state, '', '#themes');
+    return 'themes';
+  }
+  return null;
+}
+
 export default function App() {
   const [route, setRoute] = useState<AppRoute>(() =>
     typeof window === 'undefined' ? { view: 'home' } : parseHashRoute(window.location.hash)
   );
   const [routeFrom, setRouteFrom] = useState<string | null>(() => readRouteFrom());
   const pendingHomeScrollRef = useRef<number | null>(null);
+  const pendingAnchorRef = useRef<string | null>(null);
   // Set when the screen changes: where focus should go once the new screen has rendered.
   const pendingFocusRef = useRef<{ saved?: SavedFocus } | null>(null);
   const routeViewRef = useRef<AppRoute['view']>(route.view);
@@ -260,7 +275,8 @@ export default function App() {
 
   const syncRouteFromLocation = useCallback((isPopOrHashNav = false) => {
     if (typeof window === 'undefined') return;
-    const nextRoute = parseHashRoute(window.location.hash);
+    const rawHash = window.location.hash;
+    const nextRoute = parseHashRoute(rawHash);
 
     if (isPopOrHashNav) {
       setPrestartState({ prestarted: false, spokenCueIndex: null });
@@ -268,13 +284,9 @@ export default function App() {
 
     setAppDate(getAppDate());
 
-    const rawHash = window.location.hash;
-    if (rawHash === '#app' || rawHash === '#app/' || rawHash === '#app/today') {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        window.location.pathname + window.location.search
-      );
+    const anchorTarget = rewriteLegacyHomeHash(rawHash);
+    if (anchorTarget) {
+      pendingAnchorRef.current = anchorTarget;
     }
 
     const canonical = canonicalHash(nextRoute);
@@ -300,7 +312,7 @@ export default function App() {
     setRouteFrom(readRouteFrom());
     if (nextRoute.view === 'app') {
       window.scrollTo({ top: 0, behavior: 'instant' });
-    } else if (isPopOrHashNav && previousView === 'app') {
+    } else if (isPopOrHashNav && previousView === 'app' && !anchorTarget) {
       // Coming back from a prayer screen: return to where the reader was, once the page has rendered.
       const saved = (window.history.state as RouteHistoryState | null)?.scrollY;
       pendingHomeScrollRef.current = typeof saved === 'number' ? saved : null;
@@ -332,8 +344,16 @@ export default function App() {
   }, [route.view]);
 
   useLayoutEffect(() => {
+    if (route.view !== 'home') return;
+    if (pendingAnchorRef.current) {
+      const id = pendingAnchorRef.current;
+      pendingAnchorRef.current = null;
+      pendingHomeScrollRef.current = null;
+      document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
     const y = pendingHomeScrollRef.current;
-    if (route.view !== 'home' || y === null) return;
+    if (y === null) return;
     pendingHomeScrollRef.current = null;
     window.scrollTo({ top: y, behavior: 'instant' });
   }, [route]);
@@ -355,16 +375,13 @@ export default function App() {
     focusMainHeading();
   }, [route]);
 
-  // Rewrite legacy #app / #app/today bookmarks cleanly to Home, and old theme URLs to their canonical hash.
+  // Rewrite legacy #app / #app/today / #app/right-now bookmarks and old theme URLs on load.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const h = window.location.hash;
-    if (h === '#app' || h === '#app/' || h === '#app/today') {
-      window.history.replaceState(
-        window.history.state,
-        '',
-        window.location.pathname + window.location.search
-      );
+    const anchorTarget = rewriteLegacyHomeHash(h);
+    if (anchorTarget) {
+      document.getElementById(anchorTarget)?.scrollIntoView({ behavior: 'instant' });
       return;
     }
     const canonical = canonicalHash(parseHashRoute(h));
@@ -463,7 +480,7 @@ export default function App() {
       }
       setPrestartState({ prestarted: false, spokenCueIndex: null });
       setPlayerDuration(resolveDefaultDuration(session, progress.preferredDurationMin));
-      pushRoute(getHashForScreen('player', session.id));
+      pushRoute(playerHash(session.id));
     },
     [progress.activeTrackId, progress.preferredDurationMin, pushRoute]
   );
@@ -478,7 +495,7 @@ export default function App() {
       setPrestartState({ prestarted: true, spokenCueIndex });
       setResetBreathingPattern('gentle');
       setPlayerDuration(3);
-      pushRoute(getHashForScreen('player', session.id));
+      pushRoute(playerHash(session.id));
     },
     [progress.ambientVolume, progress.voiceGuideEnabled, pushRoute]
   );
@@ -604,7 +621,6 @@ export default function App() {
         durationMin={progress.preferredDurationMin}
         prayedDailyToday={progress.completedSessionIds.includes(dailySession.id)}
         resetSound={describeResetSound(progress.voiceGuideEnabled, progress.ambientVolume)}
-        onOpenRightNow={() => pushRoute('#app/right-now')}
         onChangeDailyMode={handleChangeDailyMode}
         onBeginDaily={handleOpenDaily}
         onKeepDaily={handleKeepDaily}
@@ -617,23 +633,9 @@ export default function App() {
     );
   }
 
-  if (route.screen === 'right-now') {
-    const rightNowBack = isHomeHash(routeFrom) ? homeBack(routeFrom) : HOME_BACK;
-    return (
-      <RightNowScreen
-        resets={catalog.rightNow}
-        completedSessionIds={progress.completedSessionIds}
-        resetSound={describeResetSound(progress.voiceGuideEnabled, progress.ambientVolume)}
-        onSelectUrgentReset={handleOpenUrgentReset}
-        onOpenMoment={handleOpenMoment}
-        onBackHome={() => navigateBackTo(rightNowBack.hash)}
-      />
-    );
-  }
-
   if (route.screen === 'moment') {
     const { theme } = route;
-    const momentBack = isHomeHash(routeFrom) ? homeBack(routeFrom) : RIGHT_NOW_BACK;
+    const momentBack = isHomeHash(routeFrom) ? homeBack(routeFrom) : HOME_BACK;
     return (
       <MomentScreen
         theme={theme}

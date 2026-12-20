@@ -3,7 +3,9 @@
 > A minimal, calm, progressive Christian prayer web app prototype and companion editorial website built with Vite, React, TypeScript, and Tailwind CSS.
 
 - **Live App & Site:** https://dsycho.github.io/quiet-prayer/
-- **Moments & 3-Minute Resets:** https://dsycho.github.io/quiet-prayer/#themes
+- **Tracks:** https://dsycho.github.io/quiet-prayer/#tracks
+- **Moments & 3-Minute Resets:** https://dsycho.github.io/quiet-prayer/#moments
+- **About:** https://dsycho.github.io/quiet-prayer/#about
 - **GitHub Repository:** https://github.com/dsycho/quiet-prayer
 - **Spec Document:** https://github.com/dsycho/quiet-prayer/blob/main/PLAN.md
 
@@ -16,7 +18,7 @@
 - **Grace-Based Progress (localStorage only):** Single quiet cumulative running total ("X days in stillness") + gentle checkmarks + device "Clear saved progress & prayers" option. Zero accounts, backend, analytics, empty-dot scorecards, or streak punishment.
 
 ## 3 Core Screens
-1. **Home (`/` — `#app`, `#app/today`, and `#app/right-now` resolve cleanly here / `#themes`):** One unified scrollable front door with a calm header (`Quiet Prayer` + `Today / Tracks / Moments / About`). Opens with the church day and **Today's verse** (one BSB verse a day prayed four ways: Read & rest, Breathe it, Stay with a word, Just silence, plus "Keep praying this one"), followed by all five **Tracks** (Foundations featured + Tracks 2–5 expandable), **Scripture for every moment** (`#themes` — four illustrated stage cards: *Light and belonging*, *Storm and shadow* with the 3-minute resets for Anxiety, Exhaustion, and Frustration folded directly in, *Through the valley*, and *Renewal and purpose*), three calm promises, and a footer with `"X days in stillness"` + `"Clear saved progress & prayers on this device"`.
+1. **Website pages (`/` Today, `#tracks`, `#moments`, `#about`; older links `#themes`, `#approach`, `#app`, `#app/today`, and `#app/right-now` open the matching page):** Each menu item opens its own page under a calm header (`Quiet Prayer` + `Today / Tracks / Moments / About`). **Today** opens with the church day and **Today's verse** (one BSB verse a day prayed four ways: Read & rest, Breathe it, Stay with a word, Just silence, plus "Keep praying this one"), then two short cards: continue your track, and the three 3-minute resets with a link to all Moments. **Tracks** lists all five tracks (Foundations featured + Tracks 2–5 expandable). **Moments** is *Scripture for every moment*: four illustrated stage cards (*Light and belonging*, *Storm and shadow* with the 3-minute resets for Anxiety, Exhaustion, and Frustration folded directly in, *Through the valley*, and *Renewal and purpose*). **About** holds three calm promises. Every page ends with a footer with `"X days in stillness"` + `"Clear saved progress & prayers on this device"`.
 2. **Moment (`#app/moment/<theme>`):** Lists 6–8 BSB verses with context notes for any of the 19 life moments, prayed in any of the same four ways (`#app/moment/<theme>/<verse>`).
 3. **Player (`#app/player/<id>`):** Three sequential, uncluttered phases — **Settle** (breathing ring + ambient hymn pad) → **Sit** (single BSB verse center stage + compact breathing ring) → **Respond** (primary one-tap `Amen — rest here` + optional expandable `Write a private line`). Persistent `Ground` escape hatch and a subtle `Session Options` sheet holding remembered duration, breathing pace, hymn volume, voice guide, and Open-Eyes settings.
 

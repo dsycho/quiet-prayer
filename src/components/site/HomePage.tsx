@@ -129,12 +129,8 @@ export function HomePage({
               <Eyebrow>Tracks</Eyebrow>
               <p className="mt-3 flex items-center gap-1 text-xs text-stone-muted">
                 {trackDone && <CheckIcon className="h-3.5 w-3.5 text-sage" />}
-                {trackDone
-                  ? 'Walked through'
-                  : trackDoneCount > 0
-                    ? `${trackDoneCount} of ${track.sessions.length} days prayed`
-                    : 'Start here'}
-                {' · '}
+                {/* No "N of M days prayed" count: only where you are, never a score. */}
+                {trackDone ? 'Walked through · ' : trackDoneCount === 0 ? 'Start here · ' : ''}
                 {track.sessions.length} days · {track.defaultDurationMin} min
               </p>
               <h2 className="mt-1 font-serif text-2xl font-normal text-charcoal">{track.title}</h2>

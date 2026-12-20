@@ -186,12 +186,8 @@ export function TracksPage({
               <div className="rounded-2xl border border-border-warm bg-card p-5">
                 <p className="flex items-center gap-1 text-xs text-stone-muted">
                   {foundationsDone && <CheckIcon className="h-3.5 w-3.5 text-sage" />}
-                  {foundationsDone
-                    ? 'Walked through'
-                    : started
-                      ? `${doneCount} of ${foundations.sessions.length} days prayed`
-                      : 'Start here'}
-                  {' · '}
+                  {/* No "N of M days prayed" count: only where you are, never a score. */}
+                  {foundationsDone ? 'Walked through · ' : started ? '' : 'Start here · '}
                   {foundations.sessions.length} days · {foundations.defaultDurationMin} min
                 </p>
                 <h2 className="mt-1.5 font-serif text-2xl font-normal text-charcoal">
@@ -285,9 +281,7 @@ export function TracksPage({
                     <span className="flex shrink-0 items-center gap-1 text-xs text-stone-muted">
                       {!unlocked && <LockIcon />}
                       {finished && <CheckIcon className="h-3.5 w-3.5 text-sage" />}
-                      {unlocked && doneCount > 0 && !finished
-                        ? `${doneCount} of ${track.sessions.length}`
-                        : `${track.sessions.length} days`}
+                      {track.sessions.length} days
                       <Chevron open={open} />
                     </span>
                   </button>

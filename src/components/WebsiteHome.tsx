@@ -319,7 +319,7 @@ export function WebsiteHome({
 
       <main id="top">
         {/* Hero: Today's verse, right up front */}
-        <section className="mx-auto grid max-w-4xl gap-8 px-6 pt-10 pb-14 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:grid-rows-[auto_1fr] md:items-start md:gap-x-12 md:gap-y-7 md:pb-20">
+        <section className="mx-auto grid max-w-4xl gap-6 px-6 pt-8 pb-14 sm:gap-8 sm:pt-16 md:grid-cols-[1fr_1.15fr] md:grid-rows-[auto_1fr] md:items-start md:gap-x-12 md:gap-y-7 md:pb-20">
           <div className="md:col-start-1 md:row-start-1 md:pt-4">
             <p
               className="flex items-center gap-2 text-xs font-semibold tracking-widest uppercase"
@@ -332,10 +332,10 @@ export function WebsiteHome({
               />
               {dailyDay.label}
             </p>
-            <h1 className="mt-4 font-serif text-[2.4rem] leading-[1.1] font-normal tracking-tight text-charcoal sm:text-5xl">
+            <h1 className="mt-3 font-serif text-[2.4rem] leading-[1.1] font-normal tracking-tight text-charcoal sm:mt-4 sm:text-5xl">
               {DURATION_WORDS[durationMin]} quiet minutes with God
             </h1>
-            <p className="mt-4 text-lg leading-relaxed text-stone-muted">
+            <p className="mt-3 text-lg leading-relaxed text-stone-muted sm:mt-4">
               One verse, prayed slowly. No accounts, no streaks.
             </p>
             <p className="mt-2 text-sm leading-relaxed text-stone-muted">
@@ -543,51 +543,43 @@ export function WebsiteHome({
               with {MOMENT_VERSE_COUNT} Berean Standard Bible verses to pray slowly.
             </p>
 
-            {/* Quick 3-minute resets */}
-            <div className="mt-8">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <h3
-                  id="quick-resets-heading"
-                  className="text-xs font-semibold tracking-wider uppercase text-sage"
+            {/* Quick resets + all 19 life moments in one calm, uniform list */}
+            <div className="mt-8 space-y-7">
+              <div>
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h3
+                    id="quick-resets-heading"
+                    className="text-xs font-semibold tracking-wider uppercase text-stone-muted"
+                  >
+                    3-minute resets
+                  </h3>
+                  {resetSound && (
+                    <span className="text-xs text-stone-muted">
+                      Starts right away, {resetSound}
+                    </span>
+                  )}
+                </div>
+                <ul
+                  aria-labelledby="quick-resets-heading"
+                  className="mt-3 flex flex-wrap gap-2"
                 >
-                  Quick 3-minute resets
-                </h3>
-                {resetSound && (
-                  <p className="text-xs text-stone-muted">
-                    Starts the moment you tap, {resetSound}.
-                  </p>
-                )}
+                  {rightNow.map((session) => (
+                    <li key={session.id}>
+                      <button
+                        type="button"
+                        onClick={() => onStartSession(session)}
+                        className={`inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-border-warm bg-card px-4 text-sm text-charcoal transition-colors hover:border-sage/50 hover:bg-surface/60 ${focusRing}`}
+                      >
+                        <span>{session.title}</span>
+                        {isDone(session.id) && (
+                          <CheckIcon className="h-3.5 w-3.5 shrink-0 text-sage" />
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul
-                aria-labelledby="quick-resets-heading"
-                className="mt-3 grid gap-2.5 sm:grid-cols-3"
-              >
-                {rightNow.map((session) => (
-                  <li key={session.id}>
-                    <button
-                      type="button"
-                      onClick={() => onStartSession(session)}
-                      className={`flex min-h-[76px] w-full flex-col justify-between rounded-2xl border border-sage/30 bg-card px-4 py-3.5 text-left shadow-[0_1px_2px_rgba(35,34,32,0.03)] transition-colors hover:border-sage hover:bg-sage-soft/35 ${focusRing}`}
-                    >
-                      <span className="flex w-full items-center justify-between gap-2">
-                        <span className="font-serif text-lg font-normal text-charcoal">
-                          {session.title}
-                        </span>
-                        <span className="shrink-0 rounded-full bg-sage-soft px-2.5 py-0.5 text-xs font-medium text-sage">
-                          3 min
-                        </span>
-                      </span>
-                      <span className="mt-1 text-xs text-stone-muted">
-                        {session.scripture.reference}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
 
-            {/* All 19 life moments grouped cleanly so users can scroll straight to what fits */}
-            <div className="mt-10 space-y-7">
               {ORDERED_MOMENT_GROUPS.map((group) => (
                 <div key={group.id}>
                   <h3
